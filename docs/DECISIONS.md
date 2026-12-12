@@ -42,8 +42,9 @@ Taken while building; the owner can change any of them.
 - **Right-click a spin**: mute / unmute (guide convention).
 - **Space**: pause / resume every rotation (the sounding hits go on); also shown as a PAUSED badge.
 - **Look**: default background `#dde1e7` (light grey-blue, the guide's palette); spin size linear in dB between
-  52 and 112 px (the original's range), scaled with the field; shape 7 flashes `#9600c8` instead of the
-  original's colour, too close to another one. With many squares the squares get smaller so they never touch.
+  52 and 112 px (the original's range), scaled with the field; each shape (number of squares) flashes in
+  its colour from the original's `gBlinkColors` table; shape 7 flashes `#9600c8` because the original gave it
+  the same blue as shape 5. With many squares the squares get smaller so they never touch.
 - **Time**: a free clock anchored to the sample count (the same hits whatever the block size); with Sync to
   host and the host playing, every spin is placed by the song position. Each spin's offset is saved with the
   session / DAW project, so a project plays the same hits every time it is opened.
