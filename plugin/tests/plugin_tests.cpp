@@ -363,6 +363,21 @@ struct Runner : private Timer
                 snapshot ("editor_scale.png");
                 m.setParam ("pitchGrid", (float) PitchGrid::Harmonic);
                 snapshot ("editor_harmonic.png");
+                {
+                    // dragging several spins: each one sticks to the grid (not only the grabbed one)
+                    auto& field = editor->getField();
+                    m.setParam ("pitchGrid", (float) PitchGrid::Scale);
+                    m.setSelection ({ m.spins[0].id, m.spins[1].id });
+                    m.spins[0].y = 0.413f; m.spins[1].y = 0.271f;     // off the grid
+                    const auto c0 = field.centreOf (m.spins[0]);
+                    field.mouseDown (mouseAt (field, c0));
+                    const auto pos = field.draggedPositions ({ 7.0f, -23.0f });
+                    field.mouseUp (mouseAt (field, c0));
+                    bool onGrid = pos.size() == 2;
+                    for (auto& [id, p] : pos) onGrid = onGrid && std::abs (p.y - m.snapY (p.y)) < 1.0e-5f;   // a scale note
+                    onGrid = onGrid && std::abs (pos[0].second.y - pos[1].second.y) > 0.01f;               // each its own
+                    check (onGrid, "dragging two spins: both stick to the pitch grid");
+                }
                 m.setParam ("pitchGrid", 0.0f);
                 ++step; return;
             case 11:

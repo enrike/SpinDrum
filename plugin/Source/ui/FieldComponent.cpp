@@ -309,25 +309,25 @@ void FieldComponent::mouseDown (const MouseEvent& e)
     startTimerHz (60);
 }
 
+std::vector<std::pair<int, Point<float>>> FieldComponent::draggedPositions (Point<float> delta) const
+{
+    const float dx = delta.x / std::max (1.0f, (float) getWidth());
+    const float dy = -delta.y / std::max (1.0f, (float) getHeight());
+    // every dragged spin sticks to the pitch grid on its own (as Lauki's pads): only the vertical axis
+    std::vector<std::pair<int, Point<float>>> pos;
+    for (auto& [id, from] : dragFrom)
+        pos.push_back ({ id, { from.x + dx, model.snapY (jlimit (0.0f, 1.0f, from.y + dy)) } });
+    return pos;
+}
+
 void FieldComponent::mouseDrag (const MouseEvent& e)
 {
     if (! ModifierKeys::getCurrentModifiersRealtime().isAnyMouseButtonDown()) { endDrag(); return; }
     if (drag == Drag::Spins)
     {
-        const float dx = (e.position.x - dragStart.x) / std::max (1.0f, (float) getWidth());
-        float dy = -(e.position.y - dragStart.y) / std::max (1.0f, (float) getHeight());
-        // the grabbed spin sticks to the pitch grid; the others keep their distance to it
-        for (auto& [id, from] : dragFrom)
-            if (id == grabbedId)
-            {
-                const float y = jlimit (0.0f, 1.0f, from.y + dy);
-                dy = model.snapY (y) - from.y;
-            }
         if (! moved && e.position.getDistanceFrom (dragStart) < 2.0f) return;
         moved = true;
-        std::vector<std::pair<int, Point<float>>> pos;
-        for (auto& [id, from] : dragFrom) pos.push_back ({ id, { from.x + dx, from.y + dy } });
-        model.moveSpins (pos);
+        model.moveSpins (draggedPositions (e.position - dragStart));
     }
     else if (drag == Drag::Box)
     {
