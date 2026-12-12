@@ -4,17 +4,26 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 ## Where things are (2026-12-12)
 
-- New app: port of SpinDrum (ixi software, Macromedia Director 8.5, 2003, "public beta 0.9") to JUCE,
-  following https://github.com/enrike/ixi-juce-guide. Target version v0.1.0.
-- Branch `original-analysis`: `docs/ORIGINAL.md`, the analysis of the original (objects, sound process,
-  handlers, Director limitations, bugs, questions). The owner answered §7 (see `docs/DECISIONS.md`).
-- `docs/DESIGN.md`: proposed app structure. **Waiting for the owner's approval**, and for the open points:
-  speed / tempo / sync (§3), keys R / S / Space (§5).
-- The original files (`spinDrum9.dir`) are not in the repo (owner rule: ask first). They were decompiled with
-  ProjectorRays (built from source in the session); the Lingo source with comments is also inside the movie.
+- Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
+  https://github.com/enrike/ixi-juce-guide. Version **v0.1.0** (not released).
+- Branches (local, not pushed): `original-analysis` (docs/ORIGINAL.md, DESIGN.md, decisions) and
+  `first-version` (on top of it): the whole first version.
+- First version done, built and tested here (Linux):
+  - `dsp/SpinEngine` — spins, free / host clock, Q on the next beat, hold / pause, 32 voices, region, pitch,
+    pan, mute / stop fades, saved offsets. `plugin/tests/engine_tests.cpp`: 101 checks at 44.1 / 48 / 96 kHz.
+  - `Model` (spins, selection, library, sessions, sampling), `PluginProcessor` (host tempo / position, Rec WAV),
+    editor: TopBar, field (`ui/FieldComponent`), panel (`ui/InspectorComponent`: SPIN, GENERAL, SAMPLING,
+    SETTINGS & SESSIONS), help, keys and mouse as docs/DESIGN.md §5 and DECISIONS.md.
+  - `plugin/tests/plugin_tests.cpp` (processor + editor, snapshots) and `host_tests.cpp` (the built VST3 and
+    LV2 loaded by a JUCE host: state, Sync repeatability, hit on the beat, editor). `ctest` 5/5 under
+    `scripts/run-gui-tests.sh`.
+  - `.github/workflows/build.yml` from the guide (CI on demand), README, `docs/screenshot.png`.
+- The original files (`spinDrum9.dir`) are not in the repo; only `plugin/tests/data/Rided0.wav` (owner's word).
 
 ## Pending
 
-- Owner approval of docs/DESIGN.md, then v0.1.0 in the order of DESIGN.md §8.
-- Extract `Rided0` from the original movie (sound cast) as the demo sample.
+- The owner tries the first version (push of `first-version` builds the Linux Standalone when the owner says
+  "sube"), then the full CI run (Windows / macOS / pluginval have not run yet).
+- Not tried in a real DAW yet: Sync with Ardour / Reaper / Bitwig (LV2 computes the beats from samples, see
+  DECISIONS.md), sampling from a host input.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.

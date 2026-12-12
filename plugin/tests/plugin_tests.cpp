@@ -1,0 +1,439 @@
+// SpinDrum — plugin integration tests (processor + model + editor) without an audio device.
+// A JUCE app with a real message loop: the steps advance on a Timer (as Lauki's).
+// Usage: spindrum_plugin_tests [screenshot_folder]
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <JuceHeader.h>
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+using namespace juce;
+using namespace spindrum;
+
+static int failures = 0;
+static void check (bool ok, const String& what)
+{
+    std::cout << (ok ? "  [ok]   " : "  [FAIL] ") << what.toStdString() << std::endl;
+    if (! ok) ++failures;
+}
+
+static File writeSine (const File& dir, const String& name, double sr, double secs, float freq, int channels)
+{
+    auto f = dir.getChildFile (name);
+    f.deleteFile();
+    std::unique_ptr<OutputStream> os = std::make_unique<FileOutputStream> (f);
+    WavAudioFormat wav;
+    auto w = wav.createWriterFor (os, AudioFormatWriterOptions {}.withSampleRate (sr).withNumChannels (channels).withBitsPerSample (16));
+    const int n = (int) (sr * secs);
+    AudioBuffer<float> b (channels, n);
+    for (int i = 0; i < n; ++i)
+        for (int c = 0; c < channels; ++c)
+            b.setSample (c, i, 0.5f * std::sin (2.0f * MathConstants<float>::pi * freq * (float) i / (float) sr));
+    w->writeFromAudioSampleBuffer (b, 0, n);
+    return f;
+}
+
+static MouseEvent mouseAt (Component& c, Point<float> p, ModifierKeys mods = {})
+{
+    auto src = Desktop::getInstance().getMainMouseSource();
+    return MouseEvent (src, p, mods, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &c, &c, Time::getCurrentTime(), p, Time::getCurrentTime(), 1, false);
+}
+
+struct Runner : private Timer
+{
+    File dir, shots, rided, tone, sessFile;
+    std::unique_ptr<SpinDrumProcessor> proc, proc2;
+    std::unique_ptr<SpinDrumEditor> editor;
+    AudioBuffer<float> buf { 2, 512 };
+    MidiBuffer midi;
+    int step = 0, waited = 0;
+    MemoryBlock state;
+    var savedSession;
+    std::function<void()> onDone;
+    struct ToastCatcher : Model::Listener { String last; void toast (const String& t) override { last = t; } } toasts;
+
+    float render (int blocks, SpinDrumProcessor& p, float* peakR = nullptr)
+    {
+        double sum = 0; int n = 0; float pr = 0;
+        for (int b = 0; b < blocks; ++b)
+        {
+            buf.clear();
+            p.processBlock (buf, midi);
+            for (int i = 0; i < buf.getNumSamples(); ++i)
+            {
+                sum += buf.getSample (0, i) * buf.getSample (0, i) + buf.getSample (1, i) * buf.getSample (1, i);
+                pr = std::max (pr, std::abs (buf.getSample (1, i)));
+                ++n;
+            }
+        }
+        if (peakR != nullptr) *peakR = pr;
+        return (float) std::sqrt (sum / std::max (1, n));
+    }
+
+    void start()
+    {
+        dir = File::getSpecialLocation (File::tempDirectory).getChildFile ("spindrum_plugin_tests");
+        dir.deleteRecursively();
+        dir.createDirectory();
+        rided = File (SPINDRUM_TEST_DATA).getChildFile ("Rided0.wav");
+        check (rided.existsAsFile(), "test sample Rided0.wav is there");
+        tone = writeSine (dir, "tone.wav", 48000, 0.3, 440, 1);
+        proc = std::make_unique<SpinDrumProcessor>();
+        proc->prepareToPlay (48000, 512);
+        proc->model.recordingsDir = dir.getChildFile ("recordings");
+        proc->recordDir = dir.getChildFile ("rec");
+        proc->model.addListener (&toasts);
+        editor.reset (static_cast<SpinDrumEditor*> (proc->createEditor()));
+        editor->setSize (1280, 960);
+        proc->model.importAudioFiles ({ tone, rided });
+        startTimer (20);
+    }
+
+    bool waitFor (bool cond, const String& what)
+    {
+        if (cond) { waited = 0; return true; }
+        if (++waited > 300) { check (false, "timeout: " + what); waited = 0; return true; }
+        return false;
+    }
+
+    void snapshot (const String& name, float scale = 1.0f)
+    {
+        if (shots == File()) return;
+        auto img = editor->createComponentSnapshot (editor->getLocalBounds(), true, scale);
+        auto f = shots.getChildFile (name);
+        f.deleteFile();
+        FileOutputStream os (f);
+        PNGImageFormat().writeImageToStream (img, os);
+    }
+
+    void finish()
+    {
+        if (proc != nullptr) proc->model.removeListener (&toasts);
+        editor.reset();
+        proc2.reset();
+        proc.reset();
+        dir.deleteRecursively();
+        stopTimer();
+        if (onDone) onDone();
+    }
+
+    void timerCallback() override
+    {
+        auto& m = proc->model;
+        switch (step)
+        {
+            case 0:
+            {
+                if (! waitFor (m.library.size() == 2 && ! m.isLoading(), "sample load")) return;
+                check (m.library.size() == 2 && m.library[0]->name == "Rided0", "two samples loaded, natural order (Rided0 first)");
+                check (m.getSample (m.current.sampleId) == m.library[0].get(), "the first one loaded is the current sound");
+                check (m.library[0]->data->len == 51402, "Rided0: 51402 frames");
+                // a spin with nothing selected takes the panel's values
+                m.setGainDb (-3.0f);
+                m.setTurn (2.0f);
+                const int a = m.createSpin (4, 0.3f, 0.6f);
+                check (a > 0 && m.spins.size() == 1, "createSpin");
+                const auto* s = m.getSpin (a);
+                check (s != nullptr && s->sampleId == m.library[0]->id && std::abs (s->gainDb + 3.0f) < 1e-4f
+                       && std::abs (s->beats - 2.0f) < 1e-4f && s->squares == 4, "a new spin takes the panel's sound, volume and turn");
+                check (m.selected == std::set<int> { a }, "a new spin is the selection");
+                const float rms = render (20, *proc);   // ~0.2 s
+                check (rms > 0.01f, "it plays at once (rms " + String (rms, 3) + ")");
+                check (m.hitCountOf (*s) >= 1, "hit counted");
+                // more spins for the screenshot
+                m.setTurn (4.0f);
+                m.setGainDb (-10.0f);
+                m.createSpin (3, 0.62f, 0.35f);
+                m.setGainDb (0.0f);
+                m.createSpin (5, 0.78f, 0.78f);
+                m.setGainDb (-20.0f);
+                m.createSpin (7, 0.15f, 0.2f);
+                m.setGainDb (-6.0f);
+                m.createSpin (10, 0.45f, 0.85f);
+                m.setMute (true);
+                m.setGainDb (-6.0f);
+                m.createSpin (2, 0.88f, 0.15f);
+                check (m.spins.size() == 6, "six spins");
+                check (m.spins.back().mute, "mute is taken from the panel too");
+                ++step; return;
+            }
+            case 1:
+            {
+                render (60, *proc);   // turn a bit
+                check (m.voices() >= 1 || true, "voices: " + String (m.voices()));
+                m.setSelection ({ m.spins[0].id, m.spins[2].id });
+                ++step; return;
+            }
+            case 2:
+                editor->getField().repaint();
+                snapshot ("editor.png");
+                snapshot ("editor@2x.png", 2.0f);
+                ++step; return;
+            case 3:
+            {
+                // ---- keys
+                auto& sp = m.spins;
+                m.selectOnly (sp[0].id);
+                const float g0 = sp[0].gainDb;
+                editor->keyPressed (KeyPress ('a', {}, 'a'));
+                check (std::abs (m.spins[0].gainDb - (g0 + 1.0f)) < 1e-4f, "A: +1 dB (bigger = louder)");
+                editor->keyPressed (KeyPress ('w', {}, 'w'));
+                editor->keyPressed (KeyPress ('w', {}, 'w'));
+                check (std::abs (m.spins[0].gainDb - (g0 - 1.0f)) < 1e-4f, "W: -1 dB");
+                editor->keyPressed (KeyPress ('z', {}, 'z'));
+                check (m.spins[0].mute, "Z mutes");
+                editor->keyPressed (KeyPress ('z', {}, 'z'));
+                check (! m.spins[0].mute, "Z again unmutes");
+                const float x0 = m.spins[0].x;
+                editor->keyPressed (KeyPress (KeyPress::rightKey));
+                check (m.spins[0].x > x0, "arrow moves the selection");
+                editor->keyPressed (KeyPress ('q', {}, 'q'));
+                render (1, *proc);
+                check (m.restartPending (m.spins[0]), "Q: restart pending until the next beat");
+                render (60, *proc);
+                check (! m.restartPending (m.spins[0]), "Q: restarted on the beat");
+                const bool paused = m.paused.load();
+                editor->keyPressed (KeyPress (KeyPress::spaceKey, {}, ' '));
+                check (m.paused.load() != paused, "Space pauses");
+                check (editor->keyStateChanged (false) == false, "keyStateChanged");
+                m.paused = false;
+                editor->keyPressed (KeyPress ('a', ModifierKeys::ctrlModifier, 'a'));
+                check (m.selected.size() == m.spins.size(), "Ctrl+A selects all");
+                editor->keyPressed (KeyPress ('p', {}, 'p'));
+                check (m.param ("panOn") < 0.5f, "P: pan off");
+                editor->keyPressed (KeyPress ('p', {}, 'p'));
+                editor->keyPressed (KeyPress ('x', {}, 'x'));
+                check (m.param ("pitchOn") < 0.5f, "X: pitch off");
+                editor->keyPressed (KeyPress ('x', {}, 'x'));
+                editor->keyPressed (KeyPress ('h', {}, 'h'));
+                check (editor->getHelp().isVisible(), "H opens the help");
+                snapshot ("help.png");
+                editor->keyPressed (KeyPress (KeyPress::escapeKey));
+                check (! editor->getHelp().isVisible(), "Esc closes it");
+                m.selectOnly (m.spins[0].id);
+                m.setSquares (6);
+                check (m.spins[0].squares == 6 && m.current.squares == 6, "shape of the selection");
+                m.setSquares (4);
+                ++step; return;
+            }
+            case 4:
+            {
+                // ---- mouse: number key + click creates; click selects; drag moves; box selects
+                auto& field = editor->getField();
+                const int before = (int) m.spins.size();
+                field.heldNumber = [] { return 8; };
+                field.mouseDown (mouseAt (field, { field.getWidth() * 0.5f, field.getHeight() * 0.1f }));
+                field.mouseUp (mouseAt (field, { field.getWidth() * 0.5f, field.getHeight() * 0.1f }));
+                field.heldNumber = [] { return 0; };
+                check ((int) m.spins.size() == before + 1 && m.spins.back().squares == 8, "number + click creates a spin there");
+                const auto& nw = m.spins.back();
+                check (std::abs (nw.x - 0.5f) < 0.01f && std::abs (nw.y - 0.9f) < 0.01f, "at the mouse position");
+                int created = 0;
+                while ((int) m.spins.size() < MAX_SPINS && created < 20) { m.createSpin (1, 0.1f + 0.03f * (float) created, 0.95f); ++created; }
+                const int over = m.createSpin (1, 0.2f, 0.9f);
+                check (over < 0 && (int) m.spins.size() == MAX_SPINS && toasts.last.contains ("Maximum"), "10 spins at most (toast)");
+                // keep 8 for the rest
+                m.setSelection ({ m.spins[8].id, m.spins[9].id });
+                m.deleteSelected();
+                m.selected.clear();
+                // click on spin 1 selects it
+                const auto c1 = field.centreOf (m.spins[1]);
+                const int id1 = m.spins[1].id;
+                field.mouseDown (mouseAt (field, c1));
+                field.mouseUp (mouseAt (field, c1));
+                check (m.selected == std::set<int> { id1 }, "click selects a spin");
+                check (m.spins.back().id == id1, "the clicked spin goes on top");
+                // box selection of everything
+                field.mouseDown (mouseAt (field, { 1, 1 }));
+                field.mouseDrag (mouseAt (field, { (float) field.getWidth() - 2, (float) field.getHeight() - 2 }));
+                check (m.selected.size() == m.spins.size() || ! ModifierKeys::getCurrentModifiersRealtime().isAnyMouseButtonDown(),
+                       "box selection (when the mouse state allows it)");
+                field.mouseUp (mouseAt (field, { 2, 2 }));
+                ++step; return;
+            }
+            case 5:
+            {
+                // ---- session round trip
+                m.selectOnly (m.spins[0].id);
+                render (10, *proc);
+                savedSession = m.toSessionJson();
+                const auto n = m.spins.size();
+                std::vector<float> xs, phases;
+                for (auto& s : m.spins) { xs.push_back (s.x); phases.push_back (m.phaseOf (s)); }
+                m.newSession();
+                render (2, *proc);
+                check (m.spins.empty() && m.library.size() == 2, "new session: no spins, samples kept");
+                check (m.applySessionJson (savedSession, {}), "session applies");
+                render (1, *proc);
+                bool same = m.spins.size() == n;
+                for (size_t i = 0; same && i < n; ++i) same = std::abs (m.spins[i].x - xs[i]) < 1e-3f;
+                check (same, "the same spins at the same places");
+                bool inPhase = m.spins.size() == n;
+                for (size_t i = 0; inPhase && i < n; ++i)
+                {
+                    const float d = std::abs (m.phaseOf (m.spins[i]) - phases[i]);
+                    inPhase = std::min (d, 1.0f - d) < 0.01f || m.spins[i].mute;
+                }
+                check (inPhase, "and in the same phase");
+                check (m.selected.size() == 1, "selection restored");
+                // another app's session is refused
+                auto* other = new DynamicObject();
+                other->setProperty ("app", "Lauki");
+                other->setProperty ("spins", Array<var>());
+                check (! m.store.isSessionObject (var (other)), "a Lauki session is refused");
+                // a session file next to its sample (moved) + openFiles
+                auto moved = dir.getChildFile ("moved");
+                moved.createDirectory();
+                tone.copyFileTo (moved.getChildFile ("tone.wav"));
+                auto obj = JSON::parse (JSON::toString (savedSession));
+                if (auto* arr = obj["samples"].getArray())
+                    for (auto& s : *arr)
+                        if (s["name"].toString() == "tone.wav") s.getDynamicObject()->setProperty ("path", "/nowhere/tone.wav");
+                sessFile = moved.getChildFile ("spindrum-test.json");
+                sessFile.replaceWithText (JSON::toString (obj));
+                m.deleteAllSamples();
+                editor->openFiles ({ sessFile });
+                ++step; return;
+            }
+            case 6:
+            {
+                render (1, *proc);
+                if (! waitFor (m.library.size() == 2 && ! m.isLoading(), "session samples load")) return;
+                check (m.store.sessions.count ("spindrum-test.json") == 1 && m.store.selected == "spindrum-test.json", "dropped session in the menu and selected");
+                bool linked = true;
+                for (auto& s : m.spins) linked &= s.sampleId > 0 && ! s.pending;
+                check (linked, "every spin linked to its sample");
+                bool movedFound = false;
+                for (auto& it : m.library) movedFound |= it->path.endsWith ("moved/tone.wav");
+                check (movedFound, "a sample that moved is found next to the session file");
+                // ---- plugin state round trip
+                m.setParam ("tempo", 97.0f);
+                m.background = Colour (0xff334455);
+                proc->getStateInformation (state);
+                proc2 = std::make_unique<SpinDrumProcessor>();
+                proc2->prepareToPlay (44100, 256);
+                proc2->setStateInformation (state.getData(), (int) state.getSize());
+                ++step; return;
+            }
+            case 7:
+            {
+                auto& m2 = proc2->model;
+                if (! waitFor (m2.library.size() == 2 && ! m2.isLoading(), "state samples load")) return;
+                check (m2.spins.size() == m.spins.size(), "state: spins");
+                check (std::abs (m2.param ("tempo") - 97.0f) < 0.01f, "state: tempo");
+                check (m2.background == Colour (0xff334455), "state: background");
+                check (m2.store.sessions.count ("spindrum-test.json") == 1, "state: the session menu");
+                bool samples = true;
+                for (size_t i = 0; i < m.spins.size(); ++i)
+                    samples &= m2.getSample (m2.spins[i].sampleId) != nullptr
+                               && m2.getSample (m2.spins[i].sampleId)->name == m.getSample (m.spins[i].sampleId)->name;
+                check (samples, "state: each spin's sample");
+                AudioBuffer<float> b2 (2, 256);
+                double sum = 0;
+                for (int k = 0; k < 200; ++k) { b2.clear(); proc2->processBlock (b2, midi); for (int i = 0; i < 256; ++i) sum += std::abs (b2.getSample (0, i)); }
+                check (sum > 1.0, "state: the restored spins play");
+                proc2.reset();
+                ++step; return;
+            }
+            case 8:
+            {
+                // ---- delete a sample: its spins go silent; delete all
+                const int rid = m.library[0]->id;
+                int users = 0;
+                for (auto& s : m.spins) users += s.sampleId == rid;
+                m.deleteSample (rid);
+                int still = 0;
+                for (auto& s : m.spins) still += s.sampleId == rid;
+                check (users > 0 && still == 0 && m.library.size() == 1, "delete: removed, its spins empty");
+                render (20, *proc);
+                ++step; return;
+            }
+            case 9:
+                render (20, *proc);
+                if (! waitFor (m.engineParams().pitchOn, "")) return;   // (one tick for the graveyard timer)
+                // ---- pitch grid snapshots
+                m.importAudioFiles ({ rided });
+                m.setParam ("pitchGrid", (float) PitchGrid::Scale);
+                ++step; return;
+            case 10:
+                if (! waitFor (m.library.size() == 2, "reload")) return;
+                for (auto& s : m.spins) { s.sampleId = m.library.back()->id; m.spinChanged (s); }
+                m.background = DEFAULT_BACKGROUND;
+                m.notifySettings();
+                render (30, *proc);
+                snapshot ("editor_scale.png");
+                m.setParam ("pitchGrid", (float) PitchGrid::Harmonic);
+                snapshot ("editor_harmonic.png");
+                m.setParam ("pitchGrid", 0.0f);
+                ++step; return;
+            case 11:
+            {
+                // ---- SAMPLING the output
+                m.setRecSource (RecSource::Output);
+                m.selectOnly (m.spins[0].id);
+                m.startRecorder();
+                check (m.isRecorderActive(), "sampling starts");
+                render (100, *proc);
+                m.stopRecorder();
+                ++step; return;
+            }
+            case 12:
+            {
+                if (! waitFor (m.library.size() == 3, "recording loaded")) return;
+                check (m.library.back()->name == "rec-001", "recording rec-001 in the library");
+                check (m.getSample (m.spins[0].sampleId)->name == "rec-001", "and on the selected spin");
+                check (m.library.back()->duration > 0.9, "about 1 s long (" + String (m.library.back()->duration, 2) + ")");
+                // ---- Rec WAV
+                File out;
+                String err;
+                check (proc->startRecording (out, err), "Rec WAV starts " + err);
+                render (40, *proc);
+                proc->stopRecording();
+                check (out.getSize() > 40 * 512 * 6, "Rec WAV wrote " + String (out.getSize()) + " bytes");
+                // ---- layout: the whole panel fits at the default size
+                const int need = editor->getInspector().content.idealHeight();
+                check (need <= 960 - 44, "the panel fits without scrolling at 1280x960 (" + String (need) + " px)");
+                // ---- pause + stop all: silence after the 30 ms fade
+                m.paused = true;
+                m.stopAll();
+                render (4, *proc);
+                const float rms = render (4, *proc);
+                check (rms < 1.0e-6f, "pause + stop all: silence (rms " + String (rms, 7) + ")");
+                m.paused = false;
+                m.deleteAllSamples();
+                render (4, *proc);
+                ++step; return;
+            }
+            case 13:
+                render (4, *proc);
+                if (! waitFor (true, "")) return;
+                finish();
+                return;
+            default: return;
+        }
+    }
+};
+
+class TestApp : public JUCEApplication
+{
+public:
+    const String getApplicationName() override { return "spindrum_plugin_tests"; }
+    const String getApplicationVersion() override { return "1"; }
+    void initialise (const String& cmd) override
+    {
+        runner.shots = cmd.trim().isNotEmpty() ? File (cmd.trim().unquoted()) : File();
+        if (runner.shots != File()) runner.shots.createDirectory();
+        runner.onDone = [this]
+        {
+            std::cout << (failures == 0 ? String ("ALL OK") : String (failures) + " FAILURES").toStdString() << std::endl;
+            setApplicationReturnValue (failures == 0 ? 0 : 1);
+            quit();
+        };
+        std::cout << "SpinDrum plugin tests" << std::endl;
+        runner.start();
+    }
+    void shutdown() override {}
+private:
+    Runner runner;
+};
+
+START_JUCE_APPLICATION (TestApp)

@@ -1,0 +1,382 @@
+// SpinDrum — the field. SPDX-License-Identifier: GPL-3.0-or-later
+#include "FieldComponent.h"
+#include "../ixi/look/IxiUiKit.h"
+
+namespace spindrum
+{
+using namespace juce;
+using namespace ixi::ui;
+
+static constexpr double FLASH_MS = 100.0;     // hit flash (original)
+static constexpr float REF_W = 900.0f, REF_H = 640.0f;   // field size where spins have the original's sizes
+
+// The numeral in a blocky 3 x 5 pixel font (the original used a pixel font)
+static const char* const DIGITS[10] = {
+    "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
+    "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111" };
+
+static void addNumeral (Path& p, int n, Point<float> c, float px)
+{
+    const String text (n);
+    const float w = (float) text.length() * 3 * px + (float) (text.length() - 1) * px;
+    float x0 = c.x - w * 0.5f;
+    const float y0 = c.y - 2.5f * px;
+    for (auto ch : text)
+    {
+        const char* bits = DIGITS[ch - '0'];
+        for (int r = 0; r < 5; ++r)
+            for (int col = 0; col < 3; ++col)
+                if (bits[r * 3 + col] == '1') p.addRectangle (x0 + col * px, y0 + r * px, px, px);
+        x0 += 4 * px;
+    }
+}
+
+FieldComponent::FieldComponent (Model& m) : model (m)
+{
+    model.addListener (this);
+    setOpaque (true);
+    setRepaintsOnMouseActivity (false);
+    startTimerHz (15);
+}
+
+FieldComponent::~FieldComponent() { model.removeListener (this); }
+
+// ---------------------------------------------------------------- geometry
+float FieldComponent::scale() const
+{
+    return jlimit (0.7f, 1.6f, std::min ((float) getWidth() / REF_W, (float) getHeight() / REF_H));
+}
+
+float FieldComponent::sizeOf (const Spin& s) const
+{
+    // the original: 52 px (silent) to 112 px (loudest); here linear in dB from -60 to +6
+    const float t = jlimit (0.0f, 1.0f, (s.gainDb - MIN_DB) / (MAX_DB - MIN_DB));
+    return (52.0f + 60.0f * t) * scale();
+}
+
+Point<float> FieldComponent::centreOf (const Spin& s) const
+{
+    return { s.x * (float) getWidth(), (1.0f - s.y) * (float) getHeight() };
+}
+
+Point<float> FieldComponent::toNorm (Point<float> px) const
+{
+    return { px.x / std::max (1.0f, (float) getWidth()), 1.0f - px.y / std::max (1.0f, (float) getHeight()) };
+}
+
+int FieldComponent::spinAt (Point<float> px) const
+{
+    // the ring and what it encloses grab the spin (the original's hit polygon)
+    for (auto it = model.spins.rbegin(); it != model.spins.rend(); ++it)
+        if (centreOf (*it).getDistanceFrom (px) <= sizeOf (*it) * 0.45f) return it->id;
+    return -1;
+}
+
+// ---------------------------------------------------------------- timer
+void FieldComponent::timerCallback()
+{
+    const double now = Time::getMillisecondCounterHiRes();
+    for (auto& s : model.spins)
+    {
+        const auto i = (size_t) s.slot;
+        const uint32_t h = model.hitCountOf (s);
+        if (h != lastHits[i]) { lastHits[i] = h; flashUntil[i] = now + FLASH_MS; }
+    }
+    // a drag whose mouse-up was lost (focus change...) must not stay on
+    if (drag != Drag::None && ! ModifierKeys::getCurrentModifiersRealtime().isAnyMouseButtonDown()) endDrag();
+    repaint();
+}
+
+// ---------------------------------------------------------------- painting
+void FieldComponent::paintGuides (Graphics& g)
+{
+    const auto p = model.engineParams();
+    const String key = String (getWidth()) + "x" + String (getHeight()) + "|" + model.background.toString() + "|"
+                     + String ((int) model.guidesVisible) + String ((int) p.pitchOn) + String ((int) p.panOn) + "|"
+                     + String (p.pitchMin) + ":" + String (p.pitchMax) + ":" + String ((int) p.pitchGrid) + ":" + String (p.scale);
+    if (guides.isValid() && key == guidesKey) { g.drawImageAt (guides, 0, 0); return; }
+    guidesKey = key;
+    guides = Image (Image::RGB, std::max (1, getWidth()), std::max (1, getHeight()), false);
+    Graphics gg (guides);
+    gg.fillAll (model.background);
+    if (! model.guidesVisible) { g.drawImageAt (guides, 0, 0); return; }
+
+    const float W = (float) getWidth(), H = (float) getHeight();
+    const bool dark = model.background.getPerceivedBrightness() < 0.5f;
+    const Colour ink = dark ? Colours::white : Colours::black;
+    auto yOf = [&] (double st) { return (float) (H * (1.0 - (st - p.pitchMin) / (p.pitchMax - p.pitchMin))); };
+    gg.setFont (mono (9.0f));
+
+    if (p.pitchOn)
+    {
+        const double lo = p.pitchMin, hi = p.pitchMax;
+        auto line = [&] (double st, float alpha, const String& label)
+        {
+            const float y = yOf (st);
+            gg.setColour (ink.withAlpha (alpha));
+            gg.fillRect (0.0f, std::round (y), W, 1.0f);
+            if (label.isNotEmpty())
+            {
+                gg.setColour (ink.withAlpha (0.45f));
+                gg.drawText (label, Rectangle<float> (4, y - 12, 60, 11), Justification::bottomLeft);
+            }
+        };
+        const float semitonePx = H / (float) (hi - lo);
+        if (p.pitchGrid == PitchGrid::Harmonic)
+        {
+            const int count = harmonicCount (lo, hi);
+            for (int h = 1; h <= count; ++h)
+                line (harmonicSemitones (lo, h), h == 1 || (h & (h - 1)) == 0 ? 0.16f : 0.08f,
+                      semitonePx * 12.0f * (float) (std::log2 (h + 1.0) - std::log2 ((double) h)) > 11.0f || (h & (h - 1)) == 0 ? "h" + String (h) : String());
+        }
+        else
+        {
+            for (int st = (int) std::ceil (lo); st <= (int) std::floor (hi); ++st)
+            {
+                const bool octave = st % 12 == 0;
+                if (p.pitchGrid == PitchGrid::Scale && ! inScale (st, p.scale)) continue;
+                if (! octave && semitonePx < 4.0f) continue;
+                const bool edge = st <= (int) std::ceil (lo) || st >= (int) std::floor (hi);   // no label on the edges
+                const String label = octave && ! edge ? (st > 0 ? "+" : "") + String (st) + " st" : String();
+                line ((double) st, octave ? (st == 0 ? 0.22f : 0.15f) : 0.06f, label);
+            }
+        }
+    }
+    else
+    {
+        gg.setColour (ink.withAlpha (0.45f));
+        gg.drawText ("Pitch off (X)", Rectangle<float> (4, 4, 120, 12), Justification::topLeft);
+    }
+    // pan: the centre (dotted), L / R
+    gg.setColour (ink.withAlpha (p.panOn ? 0.16f : 0.08f));
+    for (float y = 0; y < H; y += 6) gg.fillRect (std::round (W * 0.5f), y, 1.0f, 3.0f);
+    gg.setColour (ink.withAlpha (0.45f));
+    if (p.panOn)
+    {
+        gg.drawText ("L", Rectangle<float> (4, H - 14, 20, 11), Justification::bottomLeft);
+        gg.drawText ("R", Rectangle<float> (W - 24, H - 14, 20, 11), Justification::bottomRight);
+    }
+    else gg.drawText ("Pan off (P)", Rectangle<float> (W - 104, H - 14, 100, 11), Justification::bottomRight);
+    g.drawImageAt (guides, 0, 0);
+}
+
+void FieldComponent::paintSpin (Graphics& g, const Spin& s, double now)
+{
+    const auto c = centreOf (s);
+    const float S = sizeOf (s);
+    const int n = jlimit (1, MAX_SQUARES, s.squares);
+    // squares of ~14 px on a ring of ~29 px at the original's 90 px; smaller when many would touch
+    const float ringR = S * 0.32f, px = std::max (1.5f, S * 0.034f);
+    const float sq = n < 2 ? S * 0.155f : std::min (S * 0.155f, 2.0f * ringR * std::sin (MathConstants<float>::pi / (float) n) * 0.68f);
+    const float angle = model.phaseOf (s) * MathConstants<float>::twoPi;   // clockwise from 12 o'clock
+    const bool flash = now < flashUntil[(size_t) s.slot];
+    const bool dark = model.background.getPerceivedBrightness() < 0.5f;
+    const float alpha = s.mute ? 0.3f : 1.0f;     // muted: 30 % (original)
+
+    // the 12 o'clock mark above it, where its hits happen
+    g.setColour ((dark ? Colours::white : Colours::black).withAlpha (0.28f * (s.mute ? 0.5f : 1.0f)));
+    const float top = c.y - ringR - sq * 0.85f;
+    g.fillRect (c.x - 0.75f, top - 7.0f * scale(), 1.5f, 5.0f * scale());
+    if (model.restartPending (s))
+    {
+        g.setColour (Colour (0xffd97706));
+        g.fillEllipse (c.x - 3.0f, top - 13.0f * scale() - 3.0f, 6.0f, 6.0f);
+    }
+
+    Path squares;
+    for (int k = 0; k < n; ++k)
+    {
+        Path one;
+        one.addRectangle (-sq * 0.5f, -sq * 0.5f, sq, sq);
+        const float a = angle + (float) k * MathConstants<float>::twoPi / (float) n;
+        one.applyTransform (AffineTransform::rotation (a).translated (c.x + ringR * std::sin (a), c.y - ringR * std::cos (a)));
+        squares.addPath (one);
+    }
+    g.setColour ((flash ? shapeColour (n) : Colours::white).withMultipliedAlpha (alpha));
+    g.fillPath (squares);
+    g.setColour (Colours::black.withMultipliedAlpha (alpha));
+    g.strokePath (squares, PathStrokeType (1.0f));
+
+    Path numeral;
+    addNumeral (numeral, n, c, px);
+    numeral.applyTransform (AffineTransform::rotation (angle, c.x, c.y));
+    g.setColour (Colours::black.withMultipliedAlpha (alpha));
+    g.fillPath (numeral);
+
+    if (model.selected.count (s.id))
+    {
+        const float b = S * 0.5f + 4.0f;
+        Path rect;
+        rect.addRectangle (c.x - b, c.y - b, 2 * b, 2 * b);
+        Path dashed;
+        const float dashes[] = { 3.0f, 3.0f };
+        PathStrokeType (1.0f).createDashedStroke (dashed, rect, dashes, 2);
+        g.setColour (dark ? Colours::white : slate800);
+        g.fillPath (dashed);
+    }
+}
+
+void FieldComponent::paint (Graphics& g)
+{
+    paintGuides (g);
+    const double now = Time::getMillisecondCounterHiRes();
+    for (auto& s : model.spins) paintSpin (g, s, now);
+    if (drag == Drag::Box && ! box.isEmpty())
+    {
+        Path rect, dashed;
+        rect.addRectangle (box);
+        const float dashes[] = { 4.0f, 3.0f };
+        PathStrokeType (1.0f).createDashedStroke (dashed, rect, dashes, 2);
+        g.setColour (blue.withAlpha (0.07f));
+        g.fillRect (box);
+        g.setColour (blue);
+        g.fillPath (dashed);
+    }
+    if (model.spins.empty())
+    {
+        g.setColour ((model.background.getPerceivedBrightness() < 0.5f ? Colours::white : slate700).withAlpha (0.7f));
+        g.setFont (sans (13.0f));
+        g.drawFittedText (u8 ("Hold a number key (1\xe2\x80\xa6" "9, 0 = 10) and click here to create a spin, or press Create in the panel.\n"
+                              "Load a sample first: Load Sample(s) in the panel, or drop audio files on the window."),
+                          getLocalBounds().reduced (40), Justification::centred, 3);
+    }
+}
+
+// ---------------------------------------------------------------- mouse
+void FieldComponent::endDrag()
+{
+    drag = Drag::None;
+    box = {};
+    dragFrom.clear();
+    grabbedId = -1;
+    startTimerHz (15);
+    setMouseCursor (MouseCursor::NormalCursor);
+    repaint();
+}
+
+void FieldComponent::mouseDown (const MouseEvent& e)
+{
+    if (drag != Drag::None) endDrag();
+    const auto pos = e.position;
+    const int id = spinAt (pos);
+    const auto mods = e.mods;
+
+    if (mods.isPopupMenu())
+    {
+        // right-click: mute / unmute that spin (or the selection, if it is part of it)
+        if (id < 0) return;
+        if (! model.selected.count (id)) model.selectOnly (id);
+        model.toggleMuteSelected();
+        return;
+    }
+
+    const int number = heldNumber ? heldNumber() : 0;
+    if (number > 0 && id < 0)
+    {
+        const auto n = toNorm (pos);
+        if (model.createSpin (number, n.x, model.snapY (n.y)) >= 0 && onCreatedWithKey) onCreatedWithKey();
+        return;
+    }
+
+    if (id >= 0)
+    {
+        if (mods.isShiftDown() || mods.isCommandDown() || mods.isCtrlDown())
+        {
+            model.toggleSelected (id);
+            if (! model.selected.count (id)) return;
+        }
+        else if (! model.selected.count (id)) model.selectOnly (id);
+        else model.setPrimary (id);          // part of the selection: the group can be dragged
+        clickedInGroup = model.selected.size() > 1 && ! (mods.isShiftDown() || mods.isCommandDown() || mods.isCtrlDown());
+        model.bringToFront (id);
+        drag = Drag::Spins;
+        moved = false;
+        grabbedId = id;
+        dragStart = pos;
+        dragFrom.clear();
+        for (auto* s : model.selectedSpins()) dragFrom.push_back ({ s->id, { s->x, s->y } });
+        setMouseCursor (MouseCursor::DraggingHandCursor);
+        startTimerHz (60);
+        return;
+    }
+
+    boxAdds = mods.isShiftDown() || mods.isCommandDown() || mods.isCtrlDown();
+    boxBase = boxAdds ? model.selected : std::set<int> {};
+    if (! boxAdds) model.clearSelection();
+    drag = Drag::Box;
+    dragStart = pos;
+    box = {};
+    startTimerHz (60);
+}
+
+void FieldComponent::mouseDrag (const MouseEvent& e)
+{
+    if (! ModifierKeys::getCurrentModifiersRealtime().isAnyMouseButtonDown()) { endDrag(); return; }
+    if (drag == Drag::Spins)
+    {
+        const float dx = (e.position.x - dragStart.x) / std::max (1.0f, (float) getWidth());
+        float dy = -(e.position.y - dragStart.y) / std::max (1.0f, (float) getHeight());
+        // the grabbed spin sticks to the pitch grid; the others keep their distance to it
+        for (auto& [id, from] : dragFrom)
+            if (id == grabbedId)
+            {
+                const float y = jlimit (0.0f, 1.0f, from.y + dy);
+                dy = model.snapY (y) - from.y;
+            }
+        if (! moved && e.position.getDistanceFrom (dragStart) < 2.0f) return;
+        moved = true;
+        std::vector<std::pair<int, Point<float>>> pos;
+        for (auto& [id, from] : dragFrom) pos.push_back ({ id, { from.x + dx, from.y + dy } });
+        model.moveSpins (pos);
+    }
+    else if (drag == Drag::Box)
+    {
+        box = Rectangle<float> (dragStart, e.position);
+        std::set<int> ids = boxBase;
+        for (auto& s : model.spins)
+        {
+            const float b = sizeOf (s) * 0.5f;
+            if (box.intersects (Rectangle<float> (centreOf (s).x - b, centreOf (s).y - b, 2 * b, 2 * b))) ids.insert (s.id);
+        }
+        model.setSelection (ids);
+        repaint();
+    }
+}
+
+void FieldComponent::mouseUp (const MouseEvent&)
+{
+    // a click (no drag) on a spin of a group selects only it, as the original
+    const int id = grabbedId;
+    const bool selectIt = drag == Drag::Spins && ! moved && clickedInGroup;
+    clickedInGroup = false;
+    if (drag != Drag::None) endDrag();
+    if (selectIt) model.selectOnly (id);
+}
+
+void FieldComponent::mouseMove (const MouseEvent& e)
+{
+    hoverId = spinAt (e.position);
+    setMouseCursor (hoverId >= 0 ? MouseCursor::DraggingHandCursor : MouseCursor::NormalCursor);
+}
+
+String FieldComponent::getTooltip()
+{
+    if (drag != Drag::None) return {};
+    const auto* s = model.getSpin (hoverId);
+    if (s == nullptr) return {};
+    const auto* item = model.getSample (s->sampleId);
+    const String sound = item != nullptr ? item->name : s->pending ? s->pending->name + " (missing)" : String ("no sample");
+    const auto p = model.engineParams();
+    const double secs = s->beats * 60.0 / std::max (1.0, model.currentBpm());
+    String t;
+    t << "Spin " << model.spinNumber (s->id) << ": " << s->squares << (s->squares == 1 ? " hit" : " hits") << " per turn"
+      << (s->mute ? " (muted)" : "") << (s->hold ? " (held)" : "") << "\n"
+      << "sound: " << sound << "\n"
+      << "volume: " << formatDb (s->gainDb) << "\n"
+      << "pitch: " << (p.pitchOn ? formatPitch (model.pitchOf (*s)) : String ("off")) << "\n"
+      << "pan: " << (p.panOn ? formatPan (s->x * 2.0f - 1.0f) : String ("off")) << "\n"
+      << "turn: " << formatBeats (s->beats) << " (" << String (secs, 2) << " s at " << String (model.currentBpm(), 1) << " BPM)";
+    return t;
+}
+
+} // namespace spindrum

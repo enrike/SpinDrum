@@ -1,0 +1,73 @@
+// SpinDrum — the field: background, guides (pitch lines, pan centre), the spins (N squares on a ring + the
+// numeral, turning), the 12 o'clock marks, the hit flashes, selection and the mouse (docs/DESIGN.md §5).
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <JuceHeader.h>
+#include "../Model.h"
+
+namespace spindrum
+{
+
+class FieldComponent : public juce::Component,
+                       public juce::TooltipClient,
+                       private Model::Listener,
+                       private juce::Timer
+{
+public:
+    explicit FieldComponent (Model&);
+    ~FieldComponent() override;
+
+    /** The number key held now (1..10, 0 = none): number + click on the field creates a spin. */
+    std::function<int()> heldNumber;
+    /** Called when a spin was created with a held number key (so its release does not change shapes). */
+    std::function<void()> onCreatedWithKey;
+
+    void invalidateGuides() { guides = {}; repaint(); }
+
+    // geometry (also used by the tests)
+    float scale() const;
+    float sizeOf (const Spin& s) const;                    // px: 52..112 (as the original) x scale
+    juce::Point<float> centreOf (const Spin& s) const;
+    juce::Point<float> toNorm (juce::Point<float> px) const;
+    int spinAt (juce::Point<float> px) const;              // id, -1 = none (the top one)
+
+    void paint (juce::Graphics&) override;
+    void resized() override { invalidateGuides(); }
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override { hoverId = -1; }
+    juce::String getTooltip() override;
+
+private:
+    void timerCallback() override;
+    void spinsChanged() override { repaint(); }
+    void selectionChanged() override { repaint(); }
+    void settingsChanged() override { invalidateGuides(); }
+    void libraryChanged() override { repaint(); }
+
+    void paintGuides (juce::Graphics&);
+    void paintSpin (juce::Graphics&, const Spin&, double now);
+    void endDrag();
+
+    Model& model;
+    juce::Image guides;
+    juce::String guidesKey;
+
+    enum class Drag { None, Spins, Box } drag = Drag::None;
+    int grabbedId = -1, hoverId = -1;
+    juce::Point<float> dragStart;                          // px
+    std::vector<std::pair<int, juce::Point<float>>> dragFrom;   // id -> normalised position at mouse down
+    juce::Rectangle<float> box;
+    bool boxAdds = false, moved = false, clickedInGroup = false;
+    std::set<int> boxBase;
+
+    std::array<uint32_t, MAX_SPINS> lastHits {};
+    std::array<double, MAX_SPINS> flashUntil {};
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FieldComponent)
+};
+
+} // namespace spindrum

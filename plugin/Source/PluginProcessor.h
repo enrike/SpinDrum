@@ -1,0 +1,89 @@
+// SpinDrum — AudioProcessor: parameters, the engine, the model, WAV recording and the plugin state.
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <JuceHeader.h>
+
+#include "dsp/SpinEngine.h"
+#include "Model.h"
+#include "ixi/snippets/TimedMessageLock.h"
+
+class SpinDrumProcessor : public juce::AudioProcessor,
+                          private juce::AsyncUpdater,
+                          private juce::Timer
+{
+public:
+    SpinDrumProcessor();
+    ~SpinDrumProcessor() override;
+
+    void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    using AudioProcessor::processBlock;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return "SpinDrum"; }
+    bool acceptsMidi() const override { return true; }     // no MIDI yet (DECISIONS 11): kept so hosts see an instrument
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 1.0; }
+
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return {}; }
+    void changeProgramName (int, const juce::String&) override {}
+
+    void getStateInformation (juce::MemoryBlock& destData) override;
+    void setStateInformation (const void* data, int sizeInBytes) override;
+
+    // ---- Rec WAV (top bar) ----
+    bool startRecording (juce::File& fileOut, juce::String& error);
+    void stopRecording();
+    bool isRecording() const { return recording.load(); }
+    double recordingSeconds() const;
+    juce::File recordDir;                    // empty = Music/SpinDrum (tests use another)
+
+    // Declared first so that it is released after every other member (see TimedMessageLock.h)
+    std::unique_ptr<ixi::TimedMessageLock> destructionLock;
+
+    spindrum::SpinEngine engine;
+    juce::AudioProcessorValueTreeState apvts;
+    spindrum::Model model { engine, apvts };
+
+private:
+    static BusesProperties makeBuses();
+
+    void writeState (juce::MemoryBlock&);
+    void readState (const void* data, int size);
+    void refreshStateCache();
+    void handleAsyncUpdate() override;
+    void timerCallback() override { refreshStateCache(); }
+    juce::CriticalSection stateCacheLock;
+    juce::MemoryBlock stateCache, pendingState;
+    bool hasPendingState = false;
+
+    std::atomic<float>* pMaster = nullptr;
+    std::atomic<float>* pTempo = nullptr;
+    std::atomic<float>* pSync = nullptr;
+    std::atomic<float>* pPitchMin = nullptr;
+    std::atomic<float>* pPitchMax = nullptr;
+    std::atomic<float>* pPitchGrid = nullptr;
+    std::atomic<float>* pScale = nullptr;
+    std::atomic<float>* pPitchOn = nullptr;
+    std::atomic<float>* pPanOn = nullptr;
+
+    double currentSampleRate = 44100.0;
+    juce::AudioBuffer<float> monoScratch;
+
+    juce::TimeSliceThread writerThread { "SpinDrum recorder" };
+    std::unique_ptr<juce::AudioFormatWriter::ThreadedWriter> threadedWriter;
+    juce::SpinLock writerLock;
+    std::atomic<bool> recording { false };
+    std::atomic<juce::int64> recordedSamples { 0 };
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpinDrumProcessor)
+};

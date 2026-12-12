@@ -5,7 +5,7 @@ How the original's spins and sound process (`docs/ORIGINAL.md`) fit in the commo
 
 ## 1. Project
 
-- Same skeleton as Lauki: `CMakeLists.txt` (JUCE 9.0.6 FetchContent, C++20, Standalone + VST3 + LV2, AU on
+- Same skeleton as Lauki: `CMakeLists.txt` (JUCE 9.0.6 FetchContent, C++17 as the guide, Standalone + VST3 + LV2, AU on
   macOS, `JUCE_JACK=1` on Linux), `plugin/Source/` (`dsp/`, `ui/`), `plugin/Resources/` (ixi logo),
   `plugin/tests/`, `packaging/`, `docs/`, `.github/workflows/build.yml` from the guide's templates.
 - `PRODUCT_NAME "SpinDrum"`, `BUNDLE_ID net.ixi-audio.spindrum`, `PLUGIN_CODE Spdr`,
@@ -92,7 +92,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 - **Keys**: original meaning where it does not clash with the guide:
   1…9, 0 (+click create / change shape) · arrows move (Shift ×5) · A / W volume · E (held) hold ·
   Q restart · Z mute · Del/Backspace delete · Ctrl/Cmd+A select all · P pan on/off · X pitch on/off ·
-  H/? help · Esc close help / deselect · G guides.
+  H/? help · Esc close help / stop all sounds (guide) · G guides.
   Clashes: the guide's **R = Sampling** (the original used S to sample and R to stop sounds) → decided:
   **R = Sampling** (guide) and **S = stop the sounds of the selection**. M (microtones) goes away with the
   Grid. Space: pause / resume all rotations.

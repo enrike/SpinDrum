@@ -1,0 +1,120 @@
+// SpinDrum — quick help. SPDX-License-Identifier: GPL-3.0-or-later
+#include "HelpOverlay.h"
+
+namespace spindrum
+{
+using namespace juce;
+using namespace ixi::ui;
+
+const char* const HELP_TEXT = R"(THE IDEA
+SpinDrum is a rhythm machine of spinning wheels. Each spin is a ring of 1 to 10 squares (the number in the middle) that turns clockwise and plays its sample every time one of its squares passes 12 o'clock, where the small mark above it is. A spin with 3 squares plays 3 hits per turn; a 3 and a 4 with the same turn play 3 against 4. Where a spin is sets how it sounds: left <-> right = stereo pan, bottom <-> top = pitch (from the minimum to the maximum of the Pitch Range, -24 to +24 semitones by default); its size is its volume. Up to 10 spins.
+
+GET STARTED
+- Load a sample: Load Sample(s) in the SPIN card, or drop audio files on the window. The first one becomes the current sound and goes to the selected spins.
+- Hold a number key (1 to 9, 0 = 10) and click on the field: a spin with that many squares appears there and plays at once. Or press Create (it uses the shape chosen in the panel).
+- A new spin takes the panel's sound, region, volume, turn and mute.
+
+TIME
+- Every spin turns at the Tempo (GENERAL card, in BPM). Turn (SPIN card) is the length of one turn in beats: 4 beats = one bar of 4/4. A spin with N squares plays N hits every turn, so its hits fall on an even grid of the beat.
+- In a DAW the host's tempo is used. With Sync to host on, while the host plays every spin is placed by the song position: the hits fall on the beats and the song plays the same every time (also when rendering). When the host stops, the spins go on turning on their own from where they were. The badge of the GENERAL card says which clock the spins follow.
+- Restart (Q) starts the selected spins again from their first square on the next beat: spins restarted together play together.
+- Hold (or E while the key is down) stops the rotation of the selected spins; Pause all (Space) holds every spin, Space again resumes them.
+
+SPINS
+- Click selects a spin (its values show in the SPIN card). Shift / Ctrl / Cmd + click adds or removes spins; drag on empty space to box-select (with those keys it adds).
+- Drag a spin to move it (the selected spins move together). Arrow keys move the selection (Shift: faster). With a pitch Grid, a dragged spin sticks to it.
+- Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they only set the values of the next spins.
+- Shape 1-10 (or the number keys) = squares on the ring. Volume -60 to +6 dB (A / W: +1 / -1 dB); bigger = louder.
+- Mute (Z, or right-click the spin): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
+- Stop sounds (S) fades out the hits of the selected spins that are sounding; Esc fades out everything (the spins go on turning).
+- Delete (Del or Backspace) removes the selected spins. Ctrl / Cmd + A selects all.
+- Hits of the same spin overlap. Up to 32 hits sound at the same time: more stop the oldest (the top bar shows how many are sounding). Each hit flashes its spin's squares in the colour of its shape.
+- Hover over a spin to see its sound, volume, pitch, pan and turn.
+
+SAMPLE AND REGION
+- Sample: the sound of the selected spins (and of new spins). Under it: Load Sample(s); delete (click twice) removes the sample shown from the library and the spins that play it go silent; delete all (click twice) empties the library. The files on disk are never touched.
+- Region: the part of the sample each hit plays. Drag the dark handles for Start and End, drag the band to move it; Full or a double-click = the whole sample.
+
+PITCH AND PAN (GENERAL CARD)
+- Pitch Range sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-24). Pitch (X) off: every sample plays as it is.
+- Grid sets what a dragged spin sticks to (pitch only): Off = free, Cents = 10-cent steps, Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch).
+- Pan (P) off: every spin in the centre.
+- Background changes the field colour; Guides (G) shows or hides the pitch lines and the pan centre.
+
+SAMPLING
+- Records a sound into the library. Source: Input 1, Input 2, Input 1+2 (stereo), SpinDrum output (after the master Vol) or Input + SpinDrum output. Inputs 1 and 2 make mono samples, the rest stereo.
+- The inputs are the ones chosen in Options > Audio/MIDI Settings. In a plugin the host has to give SpinDrum an audio input (not every host does it for an instrument); SpinDrum output can always be recorded. The input is never heard through SpinDrum.
+- Start at (off when all the way left) waits until the sound reaches that level (the amber mark on the meter).
+- Sample (or R) starts, and again stops. Each recording is saved at once as Music/SpinDrum/recordings/rec-001.wav, rec-002.wav... (32-bit float), added to the library and given to the selected spins. Recordings stop by themselves after 1 minute.
+
+SETTINGS & SESSIONS, TOP BAR
+- Session: Save writes everything to a .json file (spindrum-<sample>-<date>.json): the settings, every spin with its phase (so the rhythm comes back in time) and the list of samples. The audio itself is not copied: samples are found by their path or, if they moved, next to the .json file; missing ones are listed and link automatically once you load them.
+- Saved and imported sessions go to the menu (kept when you close SpinDrum). Pick one to load it; pick the current one again to go back to how it was saved. Import accepts several files (also dropped .json files): the first one is loaded. Sessions of other apps are refused. The x removes the selected session from the menu (the file stays).
+- new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice): every setting back to default; spins, samples and sessions are kept.
+- The plugin state saved by your DAW includes the spins (with their place in the song) and the sample paths, which are reloaded automatically.
+- Top bar: voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
+- Standalone app: Options only has the audio settings; use Session to save and load.
+
+SHORTCUTS
+1 ... 9, 0 + click .... Create a spin with 1 ... 10 squares
+1 ... 9, 0 ............ Shape of the selected spins
+Arrows (+Shift) ....... Move the selected spins
+A / W ................. Volume +1 / -1 dB
+Q ..................... Restart on the next beat
+E (held) .............. Hold the selected spins
+Z ..................... Mute / unmute
+S ..................... Stop the sounds of the selection
+Space ................. Pause / resume every spin
+Del / Backspace ....... Delete the selected spins
+Ctrl / Cmd + A ........ Select all
+P / X ................. Pan / pitch on or off
+G ..................... Show / hide guides
+R ..................... Sampling on / off
+Esc ................... Close this help / stop all sounds
+H / ? ................. This help
+
+SpinDrum was first made by ixi software in 2003 (Macromedia Director); this is its JUCE version, by www.ixi-audio.net.
+SpinDrum is free software under the GNU GPL v3 or later.)";
+
+HelpOverlay::HelpOverlay()
+{
+    body.setMultiLine (true, true);
+    body.setReadOnly (true);
+    body.setScrollbarsShown (true);
+    body.setCaretVisible (false);
+    body.setFont (sans (12.5f));
+    body.setColour (TextEditor::backgroundColourId, Colours::white);
+    body.setColour (TextEditor::outlineColourId, Colours::transparentBlack);
+    body.setColour (TextEditor::focusedOutlineColourId, Colours::transparentBlack);
+    body.setColour (TextEditor::textColourId, slate700);
+    body.setText (String::fromUTF8 (HELP_TEXT), false);
+    body.setWantsKeyboardFocus (false);
+    addAndMakeVisible (body);
+    closeBtn.onClick = [this] { setVisible (false); };
+    addAndMakeVisible (closeBtn);
+}
+
+void HelpOverlay::paint (Graphics& g)
+{
+    g.fillAll (slate900.withAlpha (0.45f));
+    g.setColour (Colours::white); g.fillRoundedRectangle (panelArea.toFloat(), 8.0f);
+    g.setColour (slate800); g.drawRoundedRectangle (panelArea.toFloat().reduced (0.5f), 8.0f, 1.0f);
+    g.setColour (slate900); g.setFont (sans (15.0f, true));
+    g.drawText ("SpinDrum", panelArea.getX() + 16, panelArea.getY() + 10, 90, 22, Justification::centredLeft);
+    g.setColour (muted); g.setFont (sans (11.0f));
+    g.drawText ("quick help", panelArea.getX() + 104, panelArea.getY() + 10, 100, 22, Justification::centredLeft);
+    g.setFont (mono (9.0f));
+    g.drawText ("Esc to close", panelArea.getRight() - 116, panelArea.getY() + 10, 100, 22, Justification::centredRight);
+    g.setColour (slate200);
+    g.fillRect (panelArea.getX(), panelArea.getY() + 40, panelArea.getWidth(), 1);
+    g.fillRect (panelArea.getX(), panelArea.getBottom() - 48, panelArea.getWidth(), 1);
+}
+
+void HelpOverlay::resized()
+{
+    panelArea = getLocalBounds().reduced (16).withSizeKeepingCentre (std::min (680, getWidth() - 32), std::min (760, (int) (getHeight() * 0.88)));
+    body.setBounds (panelArea.getX() + 12, panelArea.getY() + 44, panelArea.getWidth() - 24, panelArea.getHeight() - 96);
+    closeBtn.setBounds (panelArea.getRight() - 16 - 70, panelArea.getBottom() - 38, 70, 28);
+}
+
+} // namespace spindrum
