@@ -54,7 +54,8 @@ Taken while building; the owner can change any of them.
   version may drift from the grid, VST3 / AU are exact).
 - **Recordings** (SAMPLING) go into the library, onto the selected spins and become the sample of the next new
   spins, as Lauki puts them on the selected pad.
-- **Pitch grid Cents** snaps to 10-cent steps (the grid lines stay on semitones).
+- **Pitch grid Cents** as Lauki: marks on the left of the field and spins stick to them, every 10 cents when
+  they are 2 px apart or more, else every 50 cents (10-cent steps alone were too small to see).
 - **Voices**: 32 voices; when all are busy the oldest is faded out in 5 ms.
 - **MIDI input** is declared (empty) so every host treats SpinDrum as an instrument; it does nothing yet
   (decision 11). In VST3 JUCE therefore also lists MIDI CC parameters, as in the other apps.

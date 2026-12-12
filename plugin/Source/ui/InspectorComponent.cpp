@@ -332,7 +332,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
         if (updating || g < 0) return;
         setParam ("pitchGrid", (float) g);
         static const char* msg[] = { "Pitch grid off: spins move freely.",
-                                     "Dragged spins snap to 10-cent steps.",
+                                     "Spins snap to the cent marks.",
                                      "Every spin plays in the scale (root = each sample's own pitch).",
                                      "Every spin plays on the harmonic series of the lowest pitch of the range." };
         model.notifyToast (msg[g]);

@@ -37,7 +37,7 @@ SAMPLE AND REGION
 
 PITCH AND PAN (GENERAL CARD)
 - Pitch Range sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-24). Pitch (X) off: every sample plays as it is.
-- Grid sets what a dragged spin sticks to (pitch only): Off = free, Cents = 10-cent steps, Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch).
+- Grid sets what a dragged spin sticks to (pitch only): Off = free, Cents = the cent marks on the left (10 or 50 cents, by the size of the window), Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch).
 - Pan (P) off: every spin in the centre.
 - Background changes the field colour; Guides (G) shows or hides the pitch lines and the pan centre.
 

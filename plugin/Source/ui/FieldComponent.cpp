@@ -88,6 +88,13 @@ void FieldComponent::timerCallback()
 }
 
 // ---------------------------------------------------------------- painting
+int FieldComponent::pitchStepCents() const
+{
+    const auto p = model.engineParams();
+    const float pxPerSt = (float) getHeight() / std::max (1.0f, (float) (p.pitchMax - p.pitchMin));
+    return pxPerSt / 10.0f >= 2.0f ? 10 : 50;
+}
+
 void FieldComponent::paintGuides (Graphics& g)
 {
     const auto p = model.engineParams();
@@ -122,6 +129,18 @@ void FieldComponent::paintGuides (Graphics& g)
             }
         };
         const float semitonePx = H / (float) (hi - lo);
+        if (p.pitchGrid == PitchGrid::Cents)
+        {
+            // the marks dragged spins stick to, on the left (as Lauki): semitones, half semitones, cents
+            const int tick = pitchStepCents();
+            for (int k = (int) std::ceil (lo * 100.0 / tick) * tick; k <= (int) std::floor (hi * 100.0); k += tick)
+            {
+                const bool semi = k % 100 == 0, half = k % 50 == 0;
+                const float tw = semi ? 11.0f : half ? 7.0f : 4.0f, th = semi ? 1.5f : 1.0f;
+                gg.setColour (ink.withAlpha (semi ? 0.35f : 0.22f));
+                gg.fillRect (0.0f, std::round (yOf (k / 100.0)) - th / 2, tw, th);
+            }
+        }
         if (p.pitchGrid == PitchGrid::Harmonic)
         {
             const int count = harmonicCount (lo, hi);
@@ -274,7 +293,7 @@ void FieldComponent::mouseDown (const MouseEvent& e)
     if (number > 0 && id < 0)
     {
         const auto n = toNorm (pos);
-        if (model.createSpin (number, n.x, model.snapY (n.y)) >= 0 && onCreatedWithKey) onCreatedWithKey();
+        if (model.createSpin (number, n.x, model.snapY (n.y, pitchStepCents())) >= 0 && onCreatedWithKey) onCreatedWithKey();
         return;
     }
 
@@ -316,7 +335,7 @@ std::vector<std::pair<int, Point<float>>> FieldComponent::draggedPositions (Poin
     // every dragged spin sticks to the pitch grid on its own (as Lauki's pads): only the vertical axis
     std::vector<std::pair<int, Point<float>>> pos;
     for (auto& [id, from] : dragFrom)
-        pos.push_back ({ id, { from.x + dx, model.snapY (jlimit (0.0f, 1.0f, from.y + dy)) } });
+        pos.push_back ({ id, { from.x + dx, model.snapY (jlimit (0.0f, 1.0f, from.y + dy), pitchStepCents()) } });
     return pos;
 }
 

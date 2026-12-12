@@ -127,7 +127,7 @@ public:
     void setParam (const char* id, float value);   // with a gesture, as a user edit
     Params engineParams() const;                   // the pitch/pan part, for SpinEngine::pitchFor
     double pitchOf (const Spin& s) const;          // semitones it plays (grid applied)
-    float snapY (float y) const;                   // where a dragged spin sticks for the pitch grid
+    float snapY (float y, int centsStep = 10) const;   // where a dragged spin sticks for the pitch grid (Cents: step)
 
     // ---- actions ----
     int createSpin (int squares, float x, float y); // id, or -1 (10 spins)

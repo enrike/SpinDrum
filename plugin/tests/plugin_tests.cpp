@@ -377,6 +377,23 @@ struct Runner : private Timer
                     for (auto& [id, p] : pos) onGrid = onGrid && std::abs (p.y - m.snapY (p.y)) < 1.0e-5f;   // a scale note
                     onGrid = onGrid && std::abs (pos[0].second.y - pos[1].second.y) > 0.01f;               // each its own
                     check (onGrid, "dragging two spins: both stick to the pitch grid");
+                    // Cents: on the marks (10 or 50 cents by the field's size), visibly
+                    m.setParam ("pitchGrid", (float) PitchGrid::Cents);
+                    const int step = field.pitchStepCents();
+                    m.setSelection ({ m.spins[0].id, m.spins[1].id });   // the click above left one selected
+                    field.mouseDown (mouseAt (field, field.centreOf (m.spins[0])));
+                    const auto pc = field.draggedPositions ({ 3.0f, -17.0f });
+                    field.mouseUp (mouseAt (field, field.centreOf (m.spins[0])));
+                    const auto pr = m.engineParams();
+                    bool onMarks = pc.size() == 2;
+                    for (auto& [id, p] : pc)
+                    {
+                        const double cents = (pr.pitchMin + p.y * (pr.pitchMax - pr.pitchMin)) * 100.0;
+                        onMarks = onMarks && std::abs (cents / step - std::round (cents / step)) < 1.0e-3;
+                    }
+                    check (onMarks && (step == 10 || step == 50), "Cents: spins stick to the " + String (step) + "-cent marks");
+                    for (auto& [id, p] : pc) if (auto* sp = m.getSpin (id)) { sp->x = p.x; sp->y = p.y; m.spinChanged (*sp); }
+                    snapshot ("editor_cents.png", 2.0f);
                 }
                 m.setParam ("pitchGrid", 0.0f);
                 ++step; return;

@@ -29,6 +29,7 @@ public:
     float scale() const;
     float sizeOf (const Spin& s) const;                    // px: 52..112 (as the original) x scale
     juce::Point<float> centreOf (const Spin& s) const;
+    int pitchStepCents() const;   // Cents grid: 10 when the marks are 2 px apart or more, else 50 (as Lauki)
     // where the spins grabbed at mouse down go for a mouse move of `delta` pixels (each one snapped to the grid)
     std::vector<std::pair<int, juce::Point<float>>> draggedPositions (juce::Point<float> delta) const;
     juce::Point<float> toNorm (juce::Point<float> px) const;

@@ -191,13 +191,14 @@ Params Model::engineParams() const
 
 double Model::pitchOf (const Spin& s) const { return SpinEngine::pitchFor (s.y, engineParams()); }
 
-float Model::snapY (float y) const
+float Model::snapY (float y, int centsStep) const
 {
     const auto p = engineParams();
     if (! p.pitchOn || p.pitchGrid == PitchGrid::Off) return y;
     const double lo = p.pitchMin, hi = p.pitchMax, st = lo + y * (hi - lo);
     double snapped = st;
-    if (p.pitchGrid == PitchGrid::Cents) snapped = std::round (st * 10.0) / 10.0;   // 10 cent steps
+    if (p.pitchGrid == PitchGrid::Cents)                                        // the cent marks (as Lauki)
+        snapped = std::round (st * 100.0 / centsStep) * centsStep / 100.0;
     else snapped = quantisePitch (p.pitchGrid, p.scale, st, lo, hi);
     return (float) jlimit (0.0, 1.0, (snapped - lo) / (hi - lo));
 }
