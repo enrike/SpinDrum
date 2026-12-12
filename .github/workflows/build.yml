@@ -110,7 +110,7 @@ jobs:
           esac
           mkdir -p "$RUNNER_TEMP/pluginval" && cd "$RUNNER_TEMP/pluginval"
           curl -sSL -o pv.zip "https://github.com/Tracktion/pluginval/releases/latest/download/$zipname"
-          unzip -q -o pv.zip
+          if [ "$RUNNER_OS" = Windows ]; then 7z x -y pv.zip > /dev/null; else unzip -q -o pv.zip; fi   # no unzip on Windows runners
           plugin="$GITHUB_WORKSPACE/$ARTEFACTS/VST3/SpinDrum.vst3"
           if [ "$RUNNER_OS" = Linux ]; then run=(xvfb-run -a "$exe"); else run=("$exe"); fi
           "${run[@]}" --strictness-level 5 --timeout-ms 300000 --validate "$plugin"

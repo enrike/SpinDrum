@@ -25,6 +25,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   (RIDED0.WAV). The owner says all is OK. Address + UB sanitizer run of the tests: clean.
 - Lauki, Slicer and SonicPen sessions were told about the case-sensitive Linux file chooser filter (owner's word).
 
+- CI: Windows runners no longer have `unzip`; pluginval's zip is opened with `7z` there (Lauki #20, the guide's
+  template fix pending). Not run yet: the first full run will check it.
+
 ## Pending
 
 - The owner tries the first version (push of `first-version` builds the Linux Standalone when the owner says
