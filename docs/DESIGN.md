@@ -1,4 +1,4 @@
-# SpinDrum — app structure (proposal, to be approved)
+# SpinDrum — app structure (approved 2026-12-12)
 
 How the original's spins and sound process (`docs/ORIGINAL.md`) fit in the common ixi app template
 (ixi-juce-guide). Decisions already taken are in `docs/DECISIONS.md`.
@@ -42,9 +42,9 @@ offline (guide §6).
 - **Master**: master volume in dB (−60…+6, as the other apps; fixes §6.1), L/R peak meters, Rec WAV,
   voice count for the top bar's meter (the original's "resource meter").
 
-## 3. Speed and tempo (decision 4, to agree)
+## 3. Speed and tempo (decision 4)
 
-Proposal: **a global tempo in BPM, and each spin's speed as the length of one turn in beats.**
+Decided: **a global tempo in BPM, and each spin's speed as the length of one turn in beats.**
 
 - Global **Tempo** (BPM, 20–300, default 120): a parameter in the standalone; in a DAW it follows the host's
   tempo.
@@ -54,10 +54,10 @@ Proposal: **a global tempo in BPM, and each spin's speed as the length of one tu
 - **Sync** (switch, default on in a DAW): while the host is playing, every spin's phase is computed from the
   host position (`ppq / beatsPerTurn`), so hits fall on the beat grid, restarting the song plays the same
   thing, and offline renders match. With the host stopped (and always in the standalone) the spins run free
-  at the tempo. Q restarts the spin at once (free) or on the next beat (synced)?
+  at the tempo. **Q restarts the selected spins on the next beat** (owner decision), synced or free (free spins use the
+  internal beat clock at the tempo), so restarted spins start together and on the beat.
 - Original speeds for reference: 2.16–28.8 s per turn (10.8 s default) = 4.3–57.6 beats at 120 BPM. A
   turn of 4 beats at 120 BPM = 2 s.
-- Alternative (simpler): no tempo, per-spin speed in turns per minute, free. Loses the alignment with the DAW.
 
 ## 4. Model (`Model`, message thread)
 
@@ -93,9 +93,9 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
   1…9, 0 (+click create / change shape) · arrows move (Shift ×5) · A / W volume · E (held) hold ·
   Q restart · Z mute · Del/Backspace delete · Ctrl/Cmd+A select all · P pan on/off · X pitch on/off ·
   H/? help · Esc close help / deselect · G guides.
-  Clashes: the guide's **R = Sampling** (the original used S to sample and R to stop sounds) → proposal:
+  Clashes: the guide's **R = Sampling** (the original used S to sample and R to stop sounds) → decided:
   **R = Sampling** (guide) and **S = stop the sounds of the selection**. M (microtones) goes away with the
-  Grid. Space: pause / resume all rotations (proposal).
+  Grid. Space: pause / resume all rotations.
 
 ## 6. Sessions
 
