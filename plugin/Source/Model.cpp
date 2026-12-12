@@ -320,8 +320,9 @@ void Model::createSpinFromPanel()
     createSpin (current.squares, x, y);
 }
 
-void Model::removeSpins (const std::set<int>& ids)
+void Model::removeSpins (std::set<int> ids)
 {
+    // `ids` is a copy: callers pass `selected`, which is changed below (erasing from the set being walked crashed)
     for (auto& s : spins)
         if (ids.count (s.id))
         {

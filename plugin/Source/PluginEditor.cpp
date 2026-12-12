@@ -254,7 +254,9 @@ void SpinDrumEditor::openFiles (const Array<File>& files)
 void SpinDrumEditor::chooseSamples()
 {
     chooser = std::make_unique<FileChooser> ("Load Sample(s)", File::getSpecialLocation (File::userMusicDirectory),
-                                             "*.wav;*.mp3;*.ogg;*.flac;*.aiff;*.aif;*.m4a;*.aac");
+                                             // both cases: zenity / kdialog (Linux) match the patterns case-sensitively
+                                             "*.wav;*.mp3;*.ogg;*.flac;*.aiff;*.aif;*.m4a;*.aac;"
+                                             "*.WAV;*.MP3;*.OGG;*.FLAC;*.AIFF;*.AIF;*.M4A;*.AAC");
     SafePointer<SpinDrumEditor> safe (this);
     chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles | FileBrowserComponent::canSelectMultipleItems,
                           [safe] (const FileChooser& fc)

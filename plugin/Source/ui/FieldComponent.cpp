@@ -236,9 +236,9 @@ void FieldComponent::paint (Graphics& g)
     {
         g.setColour ((model.background.getPerceivedBrightness() < 0.5f ? Colours::white : slate700).withAlpha (0.7f));
         g.setFont (sans (13.0f));
-        g.drawFittedText (u8 ("Hold a number key (1\xe2\x80\xa6" "9, 0 = 10) and click here to create a spin, or press Create in the panel.\n"
-                              "Load a sample first: Load Sample(s) in the panel, or drop audio files on the window."),
-                          getLocalBounds().reduced (40), Justification::centred, 3);
+        String hint = u8 ("Hold a number key (1\xe2\x80\xa6" "9, 0 = 10) and click here to create a spin, or press Create in the panel.");
+        if (model.library.empty()) hint << "\nLoad a sample first: Load Sample(s) in the panel, or drop audio files on the window.";
+        g.drawFittedText (hint, getLocalBounds().reduced (40), Justification::centred, 3);
     }
 }
 

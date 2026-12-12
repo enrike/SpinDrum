@@ -419,6 +419,38 @@ struct Runner : private Timer
                 ++step; return;
             }
             case 13:
+            {
+                // ---- owner's report: drop a wav on the window, create a spin, delete it (with sound running)
+                render (4, *proc);
+                m.newSession();
+                editor->filesDropped ({ rided.getFullPathName() }, 300, 300);
+                ++step; return;
+            }
+            case 14:
+            {
+                if (! waitFor (m.library.size() == 1 && ! m.isLoading(), "dropped sample load")) return;
+                auto& field = editor->getField();
+                m.createSpinFromPanel();
+                render (30, *proc);
+                const auto c = field.centreOf (m.spins.back());
+                field.mouseMove (mouseAt (field, c));
+                (void) field.getTooltip();
+                editor->keyPressed (KeyPress (KeyPress::deleteKey));
+                render (30, *proc);
+                (void) field.getTooltip();
+                field.repaint();
+                check (m.spins.empty(), "dropped wav, created a spin, deleted it: no crash");
+                field.heldNumber = [] { return 4; };
+                field.mouseDown (mouseAt (field, c));
+                field.mouseUp (mouseAt (field, c));
+                field.heldNumber = [] { return 0; };
+                render (30, *proc);
+                editor->keyPressed (KeyPress (KeyPress::backspaceKey));
+                render (30, *proc);
+                check (m.spins.empty(), "number + click, Backspace: no crash");
+                ++step; return;
+            }
+            case 15:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();

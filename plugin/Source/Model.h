@@ -213,7 +213,7 @@ public:
 private:
     void timerCallback() override;
     void sendCmd (Command::Type t, int slot, double value = 0.0, int flag = 0);
-    void removeSpins (const std::set<int>& ids);
+    void removeSpins (std::set<int> ids);   // by value: it may be given `selected`
     void syncCurrentFromPrimary();
     void applyToSelected (const std::function<void (Spin&)>& fn);
     enum class LoadKind { Restore, User, Recording };
