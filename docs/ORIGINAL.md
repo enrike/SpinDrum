@@ -3,7 +3,7 @@
 Source: `spinDrum9.dir`, Macromedia Director 8.5 movie, "SPINDRUM. version public beta 0.9 —
 www.ixi-software.net". The scripts were decompiled with ProjectorRays. The movie also keeps the Lingo source
 with the author's comments, read with `strings`. The ten spin shapes are Flash members embedded in the movie,
-parsed from their SWF data. The original files are **not** in this repository.
+parsed from their SWF data (shapes, button states, placement matrices, font glyphs). The original files are **not** in this repository.
 
 References such as **`obj.checkPlaySounds`** mean *script `obj` (cast member 2), handler
 `checkPlaySounds`*. `MOVIE` is the movie script (cast member 1). Script names are the cast member names; the
@@ -66,14 +66,22 @@ member `dummy` (`MOVIE.findFreeSp`). Creating an 11th does nothing.
 
 ### 2.2 Spin — look (reference only)
 
-- Shapes (cast `shapes`, members named `"1"`…`"10"`, Flash, 90 × 90 px frame): a hand-drawn,
-  roughly regular **polygon with N vertices**, filled `#0066cc` with a 1 px black outline, and a small white
-  square (~14 px) with a black outline at the centre (the pivot). 1 and 2 are tall bars, 3 a triangle,
-  4 a square, then pentagon… decagon. Rendered sheet: see the attached screenshot (not in the repo).
+- Shapes (cast `shapes`, members named `"1"`…`"10"`, Flash, 90 × 90 px frame). What is visible: **N small
+  squares** (~14 px, white fill, 1 px black outline) evenly spaced on a ring of radius ~24–32 px around the
+  centre, each one turned along the ring (diamonds or tilted squares), and the **numeral N** in the middle,
+  black, in a blocky pixel font (~15 px high). The whole member rotates, numeral included. Each Flash member is a
+  button: its *up/over/down* states show the squares; its *hit* state is an invisible polygon (`#0066cc` in
+  the file) that covers the ring, so a click anywhere inside the ring grabs the spin. Rendered sheet: see the
+  screenshot sent in the chat (not in the repo).
+- **Trigger mark**: at rotation 0 every shape has one square exactly at 12 o'clock (shape 2: top and
+  bottom). The trigger angles are `2° + k·360/N` (§3.1), so **a hit sounds each time a square passes 12
+  o'clock** (2° later). The rhythm is visible.
 - Size: the member is ~82 px wide. Size = `82 − 30 + volume / 4.25`, so **52 px (volume 0) to 112 px
   (volume 255)**, 82 px at the default 128. The saved displays confirm it: sizes 82, 90 and 112.
 - Drawn with ink 36 (background transparent). When it plays, the sprite colour turns `myBlinkColor` and goes
-  back to the stage colour after **100 ms** (`obj.playThis`, `obj.exitFrame`). Colours per shape 1…10:
+  back to the stage colour after **100 ms** (how Director tinted a Flash member with the sprite colour is not
+  certain: probably the squares flash in that colour; the 2026 HTML reconstruction instead paints every
+  square with that colour all the time) (`obj.playThis`, `obj.exitFrame`). Colours per shape 1…10:
   `(0,0,100) (100,0,0) (0,100,0) (255,100,0) (0,100,255) (100,255,0) (0,100,255) (100,255,10) (10,255,50)
   (255,150,50)` (5 and 7 are the same).
 - Muted: blend 30 % (`obj.doMute`).
@@ -274,7 +282,7 @@ sound (`gOverWrite`), so every spin that uses it plays the new recording.
 | volume 0–255, pan −100…100 | Director channel | gain in dB or linear 0–1 shown as size; pan law equal-power (like Lauki) |
 | Hard cut on stop | `sound.stop()` | 30 ms fade-out (guide §6) |
 | Pixels of an 800 × 600 stage | fixed stage | normalised coordinates (0–1) so the field can resize |
-| Flash members for the shapes | vector drawing in Director 8.5 | polygons drawn by code (regular N-gon, N = 1 and 2 as bars) |
+| Flash members for the shapes | vector drawing in Director 8.5 | drawn by code: N squares on a ring + the numeral; the ring (or a circle) as the hit area |
 | exitFrame at 15 fps for drags | movie tempo | guide: 15 fps animation, 60 fps while dragging |
 | Movie saved as `.spd` (`saveMovie`) with the samples inside | Director | JSON session of the common guide (samples by path), with the displays inside |
 | RecSndXtra, 11 s, overwrite option | Xtra | SAMPLING card of the guide (R, 1 min, files in ~/Music/SpinDrum/recordings) |
@@ -304,8 +312,9 @@ sound (`gOverWrite`), so every spin that uses it plays the new recording.
 
 ## 7. Questions for the owner
 
-1. **Designs**: you mentioned designs (drawings/mock-ups). I only have the `.dir`. Is there anything else
-   (sketches, screenshots of the 2003 app, the ReadMe the help mentions)?
+1. **Designs**: I have the `.dir` and the HTML reconstruction made by another AI (`spinDrum.html`, used only to
+   check the shapes and the palette layout). Anything else (screenshots of the 2003 app, the ReadMe the help
+   mentions)?
 2. **Spin count**: keep a limit (10 as in the original) or allow many more (e.g. 64)?
 3. **Pitch unit and range**: Director's `rateShift` is in semitones; the default range was −100…+100, which is
    absurd for semitones (Director probably clamped it). Proposal: semitones, default −24…+24, adjustable range
@@ -317,9 +326,10 @@ sound (`gOverWrite`), so every spin that uses it plays the new recording.
    the rhythm, only the look), or leave it?
 6. **Volume ↔ size**: keep size as the volume display (52–112 px)? Volume in dB (−60…+6, like Lauki's pads)
    or linear?
-7. **Trigger point**: in the original the hit happens at fixed angles of the spin's own rotation; nothing on
-   screen shows when. Proposal: draw the vertices and flash the one that hits when it passes a fixed
-   "12 o'clock" mark (the same timing as the original, now visible). OK?
+7. **Look of the spins**: squares on a ring + the numeral, as in the original. (a) Should the numeral keep
+   rotating with the spin (original) or stay upright (the HTML reconstruction)? (b) Colour: squares white
+   that flash in the shape's colour for 100 ms on each hit (my reading of the original), or always coloured
+   (HTML)? (c) Add a faint 12 o'clock mark on the field to show where hits happen?
 8. **Snapshots ("displays")**: keep them, inside the session (a list of named states you recall live,
    rotation phase included)? Or are the guide's sessions enough?
 9. **Bugs in §6**: fix all of them (my proposal), or keep any on purpose?
