@@ -20,6 +20,11 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   - `.github/workflows/build.yml` from the guide (CI on demand), README, `docs/screenshot.png`.
 - The original files (`spinDrum9.dir`) are not in the repo; only `plugin/tests/data/Rided0.wav` (owner's word).
 
+- Owner tests of the Linux Standalone: group drag now snaps every spin to the grid; the crash deleting a spin
+  (removeSpins erased from `selected` while walking it) is fixed; Load Sample(s) lists upper-case files
+  (RIDED0.WAV). The owner says all is OK. Address + UB sanitizer run of the tests: clean.
+- Lauki, Slicer and SonicPen sessions were told about the case-sensitive Linux file chooser filter (owner's word).
+
 ## Pending
 
 - The owner tries the first version (push of `first-version` builds the Linux Standalone when the owner says
