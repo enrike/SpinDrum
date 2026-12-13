@@ -30,6 +30,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-13) Session dialogs list upper-case files too: `"*.json;*.JSON"`, copied from the guide's
   `SessionStore.h` (ixi-juce-guide #9). README rewritten in the shape of Slicer's (how it works, building,
   GitHub builds, code structure, differences from the original, license).
+- First full CI run (manual, 93f50e8, run 49080324041): Linux and macOS pass (tests + pluginval); Windows built
+  but one plugin test failed: it looked for "moved/tone.wav" in the path, which uses backslashes there. Fixed in the
+  test (compare folder and file names); the app itself found the moved sample. Needs a new full run.
 
 ## Pending
 

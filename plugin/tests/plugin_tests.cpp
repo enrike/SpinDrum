@@ -303,7 +303,11 @@ struct Runner : private Timer
                 for (auto& s : m.spins) linked &= s.sampleId > 0 && ! s.pending;
                 check (linked, "every spin linked to its sample");
                 bool movedFound = false;
-                for (auto& it : m.library) movedFound |= it->path.endsWith ("moved/tone.wav");
+                for (auto& it : m.library)   // compare by parts: Windows paths use a backslash
+                {
+                    const File f (it->path);
+                    movedFound |= f.getFileName() == "tone.wav" && f.getParentDirectory().getFileName() == "moved";
+                }
                 check (movedFound, "a sample that moved is found next to the session file");
                 // ---- plugin state round trip
                 m.setParam ("tempo", 97.0f);
