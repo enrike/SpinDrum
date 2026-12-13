@@ -120,7 +120,7 @@ public:
                          const juce::String& sampleName, std::function<void (const juce::String& message)> done)
     {
         chooser = std::make_unique<juce::FileChooser> ("Save " + appName + " session",
-                                                       lastDirectory.getChildFile (suggestedFileName (sampleName)), "*.json");
+                                                       lastDirectory.getChildFile (suggestedFileName (sampleName)), "*.json;*.JSON");   // upper case too: README §10
         chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                   | juce::FileBrowserComponent::warnAboutOverwriting,
                               [this, &lastDirectory, done] (const juce::FileChooser& fc)
@@ -148,7 +148,7 @@ public:
     void importWithDialog (std::unique_ptr<juce::FileChooser>& chooser, juce::File& lastDirectory,
                            std::function<void (int indexToSelect, const juce::String& message)> done)
     {
-        chooser = std::make_unique<juce::FileChooser> ("Import " + appName + " session(s)", lastDirectory, "*.json");
+        chooser = std::make_unique<juce::FileChooser> ("Import " + appName + " session(s)", lastDirectory, "*.json;*.JSON");
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
                                   | juce::FileBrowserComponent::canSelectMultipleItems,
                               [this, &lastDirectory, done] (const juce::FileChooser& fc)

@@ -2,12 +2,12 @@
 
 Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md and docs/ORIGINAL.md.
 
-## Where things are (2026-12-12)
+## Where things are (2026-12-13)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
   https://github.com/enrike/ixi-juce-guide. Version **v0.1.0** (not released).
-- Branches (local, not pushed): `original-analysis` (docs/ORIGINAL.md, DESIGN.md, decisions) and
-  `first-version` (on top of it): the whole first version.
+- Branches: `original-analysis` (docs/ORIGINAL.md, DESIGN.md, decisions, local) and `first-version` (on top
+  of it, pushed, not merged): the whole first version.
 - First version done, built and tested here (Linux):
   - `dsp/SpinEngine` — spins, free / host clock, Q on the next beat, hold / pause, 32 voices, region, pitch,
     pan, mute / stop fades, saved offsets. `plugin/tests/engine_tests.cpp`: 101 checks at 44.1 / 48 / 96 kHz.
@@ -25,8 +25,11 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   (RIDED0.WAV). The owner says all is OK. Address + UB sanitizer run of the tests: clean.
 - Lauki, Slicer and SonicPen sessions were told about the case-sensitive Linux file chooser filter (owner's word).
 
-- CI: Windows runners no longer have `unzip`; pluginval's zip is opened with `7z` there (Lauki #20, the guide's
-  template fix pending). Not run yet: the first full run will check it.
+- CI: Windows runners no longer have `unzip`; pluginval's zip is opened with `7z` there (Lauki #20; now also in
+  the guide's template, ixi-juce-guide #11).
+- (2026-12-13) Session dialogs list upper-case files too: `"*.json;*.JSON"`, copied from the guide's
+  `SessionStore.h` (ixi-juce-guide #9). README rewritten in the shape of Slicer's (how it works, building,
+  GitHub builds, code structure, differences from the original, license).
 
 ## Pending
 

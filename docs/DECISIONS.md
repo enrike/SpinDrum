@@ -60,3 +60,9 @@ Taken while building; the owner can change any of them.
 - **Voices**: 32 voices; when all are busy the oldest is faded out in 5 ms.
 - **MIDI input** is declared (empty) so every host treats SpinDrum as an instrument; it does nothing yet
   (decision 11). In VST3 JUCE therefore also lists MIDI CC parameters, as in the other apps.
+
+## After the first tests (2026-12-13)
+
+- **Session dialogs**: `*.json;*.JSON`, as the guide's template (Linux file choosers are case-sensitive).
+- **README**: same shape as Slicer's README (intro, how it works, platforms, download / install, building,
+  GitHub builds, code structure, differences from the original, license).
