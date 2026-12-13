@@ -32,12 +32,14 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   GitHub builds, code structure, differences from the original, license).
 - First full CI run (manual, 93f50e8, run 49080324041): Linux and macOS pass (tests + pluginval); Windows built
   but one plugin test failed: it looked for "moved/tone.wav" in the path, which uses backslashes there. Fixed in the
-  test (compare folder and file names); the app itself found the moved sample. Needs a new full run.
+  test (compare folder and file names); the app itself found the moved sample.
+- Second full CI run (manual, 8863f87, run 49081889702): **all green**, Linux, macOS and Windows build every
+  format, pass the tests and pluginval (also the `7z` step on Windows).
 
 ## Pending
 
-- The owner tries the first version (push of `first-version` builds the Linux Standalone when the owner says
-  "sube"), then the full CI run (Windows / macOS / pluginval have not run yet).
+- The owner tries the Windows / macOS packages of run 49081889702, then the merge of `first-version` into
+  `main` ("mergea").
 - Not tried in a real DAW yet: Sync with Ardour / Reaper / Bitwig (LV2 computes the beats from samples, see
   DECISIONS.md), sampling from a host input.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.
