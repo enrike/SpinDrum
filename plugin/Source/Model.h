@@ -1,0 +1,250 @@
+// SpinDrum — model (message thread): the spins, the sample library, the selection, sessions and the bridge to
+// the engine. Lives in the AudioProcessor, so it survives closing the editor (docs/DESIGN.md §4).
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <JuceHeader.h>
+
+#include <optional>
+#include <set>
+
+#include "dsp/SpinEngine.h"
+#include "SampleRecorder.h"
+#include "ixi/session/SessionStore.h"
+
+namespace spindrum
+{
+
+// ---------------------------------------------------------------- parameters (automatable, APVTS)
+struct ParamDef
+{
+    const char* id;
+    const char* name;
+    float min, max, def, step;
+    const char* unit;
+    enum Kind { Float, Int, Bool, Choice } kind;
+};
+
+inline constexpr ParamDef PARAMS[] = {
+    { "masterVolume", "Master Volume",   -60.0f, 6.0f,   0.0f,   0.1f, "dB",  ParamDef::Float },
+    { "tempo",        "Tempo",           20.0f,  300.0f, 120.0f, 0.1f, "BPM", ParamDef::Float },
+    { "sync",         "Sync to Host",    0.0f,   1.0f,   1.0f,   1.0f, "",    ParamDef::Bool },
+    { "pitchMin",     "Pitch Range Min", -36.0f, 36.0f,  -24.0f, 1.0f, "st",  ParamDef::Int },
+    { "pitchMax",     "Pitch Range Max", -36.0f, 36.0f,  24.0f,  1.0f, "st",  ParamDef::Int },
+    { "pitchGrid",    "Pitch Grid",      0.0f,   (float) (kNumPitchGrids - 1), 0.0f, 1.0f, "", ParamDef::Choice },
+    { "scale",        "Scale",           0.0f,   (float) (kNumScales - 1), (float) kDefaultScale, 1.0f, "", ParamDef::Choice },
+    { "pitchOn",      "Pitch",           0.0f,   1.0f,   1.0f,   1.0f, "",    ParamDef::Bool },
+    { "panOn",        "Pan",             0.0f,   1.0f,   1.0f,   1.0f, "",    ParamDef::Bool },
+};
+
+juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+juce::StringArray choiceNames (const char* paramId);
+
+// ---------------------------------------------------------------- constants
+constexpr int NUM_PEAKS = 120;
+constexpr float MIN_REGION = 0.01f;                  // smallest region (1 % of the sample)
+constexpr float DEFAULT_SPIN_DB = -6.0f;
+constexpr float DEFAULT_TURN_BEATS = 4.0f;
+constexpr int DEFAULT_SQUARES = 4;
+inline constexpr float TURN_CHOICES[] = { 0.25f, 0.5f, 1, 1.5f, 2, 3, 4, 5, 6, 7, 8, 12, 16, 24, 32, 48, 64 };
+inline const juce::Colour DEFAULT_BACKGROUND { 0xffdde1e7 };
+
+/** Flash colour of each shape (1..10), from the original (7 made different from 5, which it repeated). */
+juce::Colour shapeColour (int squares);
+
+juce::String formatDb (float db);
+juce::String formatPitch (double st);
+juce::String formatPan (float pan);
+juce::String formatBeats (float beats);
+
+struct SampleRef { juce::String name, path; };
+
+struct Spin
+{
+    int id = 0;
+    int slot = -1;                  // engine slot
+    float x = 0.5f, y = 0.5f;       // 0..1: left -> right (pan), bottom -> top (pitch)
+    int squares = DEFAULT_SQUARES;
+    int sampleId = 0;               // 0 = none
+    std::optional<SampleRef> pending;   // sample of a session not loaded yet
+    float regionStart = 0, regionEnd = 1;
+    float gainDb = DEFAULT_SPIN_DB;
+    float beats = DEFAULT_TURN_BEATS;
+    bool mute = false, hold = false;
+};
+
+struct SampleItem
+{
+    int id = 0;
+    juce::String name, path;
+    double duration = 0;
+    std::unique_ptr<SampleData> data;
+    std::array<float, NUM_PEAKS> peaks {};
+    int engineSlot = -1;
+};
+
+class Model : private juce::Timer
+{
+public:
+    Model (SpinEngine& engine, juce::AudioProcessorValueTreeState& apvts);
+    ~Model() override;
+
+    struct Listener
+    {
+        virtual ~Listener() = default;
+        virtual void spinsChanged() {}          // added, removed, moved, any value
+        virtual void selectionChanged() {}
+        virtual void libraryChanged() {}
+        virtual void settingsChanged() {}
+        virtual void sessionsChanged() {}
+        virtual void recorderChanged() {}
+        virtual void toast (const juce::String&) {}
+    };
+    void addListener (Listener* l) { listeners.add (l); }
+    void removeListener (Listener* l) { listeners.remove (l); }
+
+    // ---- data ----
+    std::vector<Spin> spins;                 // drawing order: the last one is on top
+    std::set<int> selected;
+    int primaryId = -1;                      // the spin the panel shows (last clicked)
+    Spin current;                            // the panel's values: new spins take them (as the original)
+    std::vector<std::unique_ptr<SampleItem>> library;
+    juce::Colour background = DEFAULT_BACKGROUND;
+    bool guidesVisible = true;
+    std::atomic<bool> paused { false };      // Space: every rotation held (read by the audio thread)
+    std::atomic<bool> hostSync { false };    // the processor sees a host position (plugins)
+
+    Spin* getSpin (int id);
+    const Spin* getSpin (int id) const;
+    SampleItem* getSample (int id);
+    const SampleItem* getSample (int id) const;
+    std::vector<Spin*> selectedSpins();
+    Spin* primary() { return getSpin (primaryId); }
+    int spinNumber (int id) const;           // 1-based position in creation order (for messages)
+
+    // ---- parameters ----
+    float param (const char* id) const;
+    void setParam (const char* id, float value);   // with a gesture, as a user edit
+    Params engineParams() const;                   // the pitch/pan part, for SpinEngine::pitchFor
+    double pitchOf (const Spin& s) const;          // semitones it plays (grid applied)
+    float snapY (float y, int centsStep = 10) const;   // where a dragged spin sticks for the pitch grid (Cents: step)
+
+    // ---- actions ----
+    int createSpin (int squares, float x, float y); // id, or -1 (10 spins)
+    void createSpinFromPanel();                     // Create button: at the centre (moved if taken)
+    void deleteSelected();
+    void selectOnly (int id);
+    void toggleSelected (int id);
+    void setPrimary (int id);                      // the panel shows it; the selection stays
+    void setSelection (std::set<int> ids);
+    void selectAll();
+    void clearSelection();
+    void bringToFront (int id);
+    void moveSpins (const std::vector<std::pair<int, juce::Point<float>>>& positions);   // id -> new x, y
+    void nudgeSelected (float dx, float dy);       // normalised
+    void setSquares (int squares);                 // selected spins + current
+    void setTurn (float beats);
+    void setGainDb (float db);                     // absolute
+    void nudgeGainDb (float deltaDb);              // A / W
+    void setRegion (float start, float end);
+    void setMute (bool on);
+    void toggleMuteSelected();
+    void setHold (bool on);
+    void setKeyHold (bool on);                     // E held: holds the selected spins while held
+    bool isKeyHold() const { return keyHold; }
+    void restartSelected();                        // Q: on the next beat
+    void stopSoundsSelected();                     // S
+    void stopAll();
+    void setSampleForSelection (int sampleId);     // the Sample menu
+    void togglePause();
+    void spinChanged (Spin& s);                    // writes the engine table
+    void pushAll();                                // every spin to the engine
+
+    // ---- engine read-back (UI) ----
+    float phaseOf (const Spin& s) const;           // 0..1 turns, clockwise from 12 o'clock
+    uint32_t hitCountOf (const Spin& s) const;
+    bool restartPending (const Spin& s) const;
+    void takePeaks (float& l, float& r);
+    int voices() const { return engine.status.voices.load (std::memory_order_relaxed); }
+    double currentBpm() const { return engine.status.bpm.load (std::memory_order_relaxed); }   // the host's or ours
+    bool isSynced() const { return engine.status.synced.load (std::memory_order_relaxed) != 0; }
+
+    // ---- library ----
+    void importAudioFiles (const juce::Array<juce::File>& files);
+    void deleteSample (int sampleId);
+    void deleteAllSamples();
+    bool isLoading() const { return loadingJobs > 0; }
+
+    // ---- SAMPLING card (SampleRecorder.h) ----
+    SampleRecorder recorder;
+    RecSource recSource() const { return (RecSource) recorder.source.load(); }
+    void setRecSource (RecSource s);
+    float recThresholdDb() const { return recorder.thresholdDb.load(); }
+    void setRecThresholdDb (float db);
+    bool isRecorderActive() const { return recorder.getState() != SampleRecorder::State::Idle; }
+    void toggleRecorder();
+    void startRecorder();
+    void stopRecorder();
+    juce::File recordingsDir;                      // empty = Music/SpinDrum/recordings (tests use another)
+    juce::File recordingsFolder() const;
+    juce::File nextRecordingFile() const;
+
+    // ---- sessions (ixi::SessionStore) and plugin state ----
+    ixi::SessionStore store { "SpinDrum" };
+    juce::var toSessionJson() const;
+    bool applySessionJson (const juce::var& data, const juce::File& sessionFile);
+    juce::String selectSession (int index);        // applies a stored session; returns the toast message
+    juce::String lastSessionNote;                  // "loading 2 samples · missing: a" of the last session applied
+    juce::String currentSampleName() const;
+    void newSession();
+    void resetToDefault();
+    juce::ValueTree toValueTree() const;
+    void fromValueTree (const juce::ValueTree& v);
+
+    void notifySpins()     { listeners.call ([] (Listener& l) { l.spinsChanged(); }); }
+    void notifySelection() { listeners.call ([] (Listener& l) { l.selectionChanged(); }); }
+    void notifySettings()  { listeners.call ([] (Listener& l) { l.settingsChanged(); }); }
+    void notifySessions()  { listeners.call ([] (Listener& l) { l.sessionsChanged(); }); }
+    void notifyRecorder()  { listeners.call ([] (Listener& l) { l.recorderChanged(); }); }
+    void notifyToast (const juce::String& s) { listeners.call ([&s] (Listener& l) { l.toast (s); }); }
+
+    juce::AudioFormatManager formats;
+
+private:
+    void timerCallback() override;
+    void sendCmd (Command::Type t, int slot, double value = 0.0, int flag = 0);
+    void removeSpins (std::set<int> ids);   // by value: it may be given `selected`
+    void syncCurrentFromPrimary();
+    void applyToSelected (const std::function<void (Spin&)>& fn);
+    enum class LoadKind { Restore, User, Recording };
+    void loadFilesAsync (juce::Array<juce::File> files, LoadKind kind, juce::String activePath = {});
+    void onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const juce::String& activePath);
+    SampleItem* findSample (const SampleRef& ref);
+    int relinkPending();
+    void retire (std::unique_ptr<SampleItem> item);
+    struct SpinRecord { Spin spin; double phase = 0; };
+    void restoreSpins (const std::vector<SpinRecord>& records, bool playNow);
+    std::vector<SpinRecord> parseSpins (const juce::var& arr, const juce::var& samples, const juce::File& sessionFile,
+                                        juce::Array<juce::File>& toLoad, juce::StringArray& missing);
+    void applySettingsJson (const juce::var& settings);
+
+    SpinEngine& engine;
+    juce::AudioProcessorValueTreeState& apvts;
+    juce::ListenerList<Listener> listeners;
+
+    int nextSpinId = 1, nextSampleId = 1;
+    std::vector<int> freeSampleSlots;
+    bool keyHold = false, restoringState = false;
+    int loadingJobs = 0;
+
+    // retired samples: freed once no voice uses them (status.retiredRefs == 0 after a few blocks)
+    std::vector<std::unique_ptr<SampleItem>> graveyard;
+    int64_t graveyardFrames = 0;
+
+    juce::ThreadPool loader { juce::ThreadPoolOptions {}.withNumberOfThreads (1).withThreadName ("SpinDrum loader") };
+
+    JUCE_DECLARE_WEAK_REFERENCEABLE (Model)
+    JUCE_DECLARE_NON_COPYABLE (Model)
+};
+
+} // namespace spindrum

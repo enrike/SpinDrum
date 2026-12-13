@@ -1,0 +1,68 @@
+# Decisions
+
+Decisions taken with the owner while building SpinDrum. Shared ones go to ixi-juce-guide.
+Numbers refer to the questions in `docs/ORIGINAL.md` §7.
+
+## From the analysis of the original (2026-12-12)
+
+- **Port scope**: the spins (objects, interaction) and the sound process are ported; the Director GUI is not.
+  The UI follows ixi-juce-guide (top bar, right panel in cards, toasts, sessions…).
+- **(2) Spins**: at most **10**, as in the original.
+- **(3) Pitch**: semitones; adjustable range (`pitchMin` / `pitchMax`, default −24…+24) and the common pitch
+  Grid (Off / Cents / Scale / Harmonic + Scale menu, same as Slicer and Lauki) instead of "Microtones".
+- **(4) Speed**: a global tempo in BPM (follows the host in a DAW) and per spin the length of a turn in beats;
+  Sync to the host position while its transport plays, free at the tempo otherwise (`docs/DESIGN.md` §3).
+- **(5) Direction**: clockwise only.
+- **(6) Volume**: in dB, as the other apps; the spin's size still shows it.
+- **(7) Look**: N squares on a ring + the numeral, as the original; the numeral turns with the spin; squares
+  white, flashing in the shape's colour for 100 ms on each hit; a faint 12 o'clock mark on the field.
+- **(8) Snapshots**: no "displays"; sessions as in the guide.
+- **(9) Bugs of the original** (`ORIGINAL.md` §6): all fixed.
+- **(10) Polyphony**: hits of the same spin overlap (no retrigger cut).
+- **(11) MIDI**: none for now. Keep in mind for later (MIDI out of the hits, MIDI in to create / restart spins).
+- **(12) Demo sample**: only `Rided0`, extracted from the original movie, goes into the repository.
+
+## App structure (2026-12-12)
+
+- `docs/DESIGN.md` approved by the owner.
+- **Keys**: R = Sampling (guide, as every app); S = stop the sounds of the selected spins (R in the original);
+  Space = pause / resume all rotations; M removed (the pitch Grid replaces Microtones). The rest as the original.
+- **Q (restart)**: on the next beat, so restarted spins start together on the beat.
+
+## First version, v0.1.0 (2026-12-12)
+
+Taken while building; the owner can change any of them.
+
+- **Number keys**: a number held + click creates a spin with that many squares; releasing the number without
+  having created a spin changes the shape of the selected spins (and of the next new spins). So one key does
+  both without clashing.
+- **Hold**: the panel's Hold is a toggle per spin; E held is momentary for the selected spins, like the
+  original's Hold button.
+- **Esc**: closes the help, otherwise stops all sounds (as every ixi app), not "deselect".
+- **Right-click a spin**: mute / unmute (guide convention).
+- **Space**: pause / resume every rotation (the sounding hits go on); also shown as a PAUSED badge.
+- **Look**: default background `#dde1e7` (light grey-blue, the guide's palette); spin size linear in dB between
+  52 and 112 px (the original's range), scaled with the field; each shape (number of squares) flashes in
+  its colour from the original's `gBlinkColors` table; shape 7 flashes `#9600c8` because the original gave it
+  the same blue as shape 5. With many squares the squares get smaller so they never touch.
+- **Time**: a free clock anchored to the sample count (the same hits whatever the block size); with Sync to
+  host and the host playing, every spin is placed by the song position. Each spin's offset is saved with the
+  session / DAW project, so a project plays the same hits every time it is opened.
+- **Exact beats**: square positions use a tiny epsilon (1e-9 of a square), so a hit that falls exactly on a
+  beat sounds on that sample even when the host's position has rounding noise.
+- **LV2**: JUCE's LV2 wrapper passes the song position in samples but not in beats; SpinDrum then computes
+  the beats from the current tempo (exact for songs at one tempo; with tempo changes in the song the LV2
+  version may drift from the grid, VST3 / AU are exact).
+- **Recordings** (SAMPLING) go into the library, onto the selected spins and become the sample of the next new
+  spins, as Lauki puts them on the selected pad.
+- **Pitch grid Cents** as Lauki: marks on the left of the field and spins stick to them, every 10 cents when
+  they are 2 px apart or more, else every 50 cents (10-cent steps alone were too small to see).
+- **Voices**: 32 voices; when all are busy the oldest is faded out in 5 ms.
+- **MIDI input** is declared (empty) so every host treats SpinDrum as an instrument; it does nothing yet
+  (decision 11). In VST3 JUCE therefore also lists MIDI CC parameters, as in the other apps.
+
+## After the first tests (2026-12-13)
+
+- **Session dialogs**: `*.json;*.JSON`, as the guide's template (Linux file choosers are case-sensitive).
+- **README**: same shape as Slicer's README (intro, how it works, platforms, download / install, building,
+  GitHub builds, code structure, differences from the original, license).
