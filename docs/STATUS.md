@@ -39,8 +39,11 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 ## Pending
 
-- Branch `selection-mark` (from `next`, local): the guide's new selection mark (blue circle, selected on top).
-  Built, tests 5/5, screenshot shown to the owner.
+- Branch `selection-mark` (from `next`, pushed 2026-12-14, not merged): the guide's new selection mark (blue
+  circle, selected spins on top). Built, tests 5/5, screenshot shown to the owner. Local branch `next` is
+  contained in it: continue from `selection-mark` and merge it when the owner says "mergea".
+- Guide: branch `session-context` of ixi-juce-guide (pushed, not merged): new working rule "say when a
+  session's context is getting too long" (README §1, templates/CLAUDE.md).
 - Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
 - Not tried in a real DAW yet: Sync with Ardour / Reaper / Bitwig (LV2 computes the beats from samples, see
   DECISIONS.md), sampling from a host input.
