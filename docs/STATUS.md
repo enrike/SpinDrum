@@ -6,8 +6,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
   https://github.com/enrike/ixi-juce-guide. Version **v0.1.0** (not released).
-- Branches: `original-analysis` (docs/ORIGINAL.md, DESIGN.md, decisions, local) and `first-version` (on top
-  of it, pushed, not merged): the whole first version.
+- `first-version` (the whole first version, with the analysis of the original) merged into `main`
+  (enrike/SpinDrum#1, 2026-12-13). Next work on the branch `next`. Not released yet: a `v0.1.0` tag on `main`
+  would publish it (the owner creates the tag).
 - First version done, built and tested here (Linux):
   - `dsp/SpinEngine` — spins, free / host clock, Q on the next beat, hold / pause, 32 voices, region, pitch,
     pan, mute / stop fades, saved offsets. `plugin/tests/engine_tests.cpp`: 101 checks at 44.1 / 48 / 96 kHz.
@@ -38,8 +39,12 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 ## Pending
 
-- The owner tries the Windows / macOS packages of run 49081889702, then the merge of `first-version` into
-  `main` ("mergea").
+- Branch `selection-mark` (from `next`, pushed 2026-12-14, not merged): the guide's new selection mark (blue
+  circle, selected spins on top). Built, tests 5/5, screenshot shown to the owner. Local branch `next` is
+  contained in it: continue from `selection-mark` and merge it when the owner says "mergea".
+- Guide: branch `session-context` of ixi-juce-guide (pushed, not merged): new working rule "say when a
+  session's context is getting too long" (README §1, templates/CLAUDE.md).
+- Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
 - Not tried in a real DAW yet: Sync with Ardour / Reaper / Bitwig (LV2 computes the beats from samples, see
   DECISIONS.md), sampling from a host input.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.

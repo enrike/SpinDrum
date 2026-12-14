@@ -67,8 +67,11 @@ Point<float> FieldComponent::toNorm (Point<float> px) const
 int FieldComponent::spinAt (Point<float> px) const
 {
     // the ring and what it encloses grab the spin (the original's hit polygon)
-    for (auto it = model.spins.rbegin(); it != model.spins.rend(); ++it)
-        if (centreOf (*it).getDistanceFrom (px) <= sizeOf (*it) * 0.45f) return it->id;
+    // the selected spins are drawn on top, so they are found first
+    for (const bool selected : { true, false })
+        for (auto it = model.spins.rbegin(); it != model.spins.rend(); ++it)
+            if ((model.selected.count (it->id) > 0) == selected && centreOf (*it).getDistanceFrom (px) <= sizeOf (*it) * 0.45f)
+                return it->id;
     return -1;
 }
 
@@ -224,14 +227,12 @@ void FieldComponent::paintSpin (Graphics& g, const Spin& s, double now)
 
     if (model.selected.count (s.id))
     {
-        const float b = S * 0.5f + 4.0f;
-        Path rect;
-        rect.addRectangle (c.x - b, c.y - b, 2 * b, 2 * b);
-        Path dashed;
-        const float dashes[] = { 3.0f, 3.0f };
-        PathStrokeType (1.0f).createDashedStroke (dashed, rect, dashes, 2);
-        g.setColour (dark ? Colours::white : slate800);
-        g.fillPath (dashed);
+        // selection mark (ixi-juce-guide §3): apart from the spin, 3 px outside its squares, blue + white inner line
+        const float r = ringR + sq * 0.7071f + 3.0f;
+        g.setColour (Colour (0xff2563eb));
+        g.drawEllipse (c.x - r, c.y - r, 2 * r, 2 * r, 1.0f);
+        g.setColour (Colours::white);
+        g.drawEllipse (c.x - r + 1.0f, c.y - r + 1.0f, 2 * r - 2.0f, 2 * r - 2.0f, 1.0f);
     }
 }
 
@@ -239,7 +240,8 @@ void FieldComponent::paint (Graphics& g)
 {
     paintGuides (g);
     const double now = Time::getMillisecondCounterHiRes();
-    for (auto& s : model.spins) paintSpin (g, s, now);
+    for (auto& s : model.spins) if (! model.selected.count (s.id)) paintSpin (g, s, now);
+    for (auto& s : model.spins) if (model.selected.count (s.id)) paintSpin (g, s, now);   // selected on top
     if (drag == Drag::Box && ! box.isEmpty())
     {
         Path rect, dashed;

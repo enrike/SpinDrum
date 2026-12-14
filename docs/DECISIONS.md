@@ -66,3 +66,6 @@ Taken while building; the owner can change any of them.
 - **Session dialogs**: `*.json;*.JSON`, as the guide's template (Linux file choosers are case-sensitive).
 - **README**: same shape as Slicer's README (intro, how it works, platforms, download / install, building,
   GitHub builds, code structure, differences from the original, license).
+- **Selection mark** (guide §3, common rule from the Circles session, owner's word): a circle apart from the
+  spin, blue `#2563eb`, 1 px, 3 px outside its squares, with a 1 px white line inside (was a dotted square);
+  the selected spins are drawn on top of the others and are found first by a click.

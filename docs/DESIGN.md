@@ -78,7 +78,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 - **Field** (`ui/FieldComponent`): background colour (setting); a faint tick above each spin at 12 o'clock
   (where its hits happen, decision 7); optional pitch grid lines (G, as Slicer/Lauki). Spins drawn by code: N squares on a
   ring + numeral, size from the volume (dB → the original's 52–112 px range, scaled with the field), mute
-  = 30 % opacity, hit = squares flash in the shape colour 100 ms, selection = dotted box, hover tooltip
+  = 30 % opacity, hit = squares flash in the shape colour 100 ms, selection = blue circle 3 px outside (guide §3), selected spins on top, hover tooltip
   (sound, volume dB, pitch, pan, turn). Redraw 15 fps, 60 while dragging.
 - **Right panel cards**:
   - **SPIN** (selected spins): Create (N) · Delete · shape 1–10 · Turn · Volume dB · Mute · Hold ·
