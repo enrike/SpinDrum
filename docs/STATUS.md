@@ -2,7 +2,7 @@
 
 Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md and docs/ORIGINAL.md.
 
-## Where things are (2026-12-13)
+## Where things are (2026-12-14)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
   https://github.com/enrike/ixi-juce-guide. Version **v0.1.0** (not released).
@@ -36,12 +36,12 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   test (compare folder and file names); the app itself found the moved sample.
 - Second full CI run (manual, 8863f87, run 49081889702): **all green**, Linux, macOS and Windows build every
   format, pass the tests and pluginval (also the `7z` step on Windows).
+- (2026-12-14) `selection-mark` (the guide's selection mark: blue circle 3 px outside the spin, selected spins on
+  top) tried by the owner on the Linux Standalone (run 49388298767) and merged into `main` (enrike/SpinDrum#2).
+  Next work on the branch `next`, started from `main`.
 
 ## Pending
 
-- Branch `selection-mark` (from `next`, pushed 2026-12-14, not merged): the guide's new selection mark (blue
-  circle, selected spins on top). Built, tests 5/5, screenshot shown to the owner. Local branch `next` is
-  contained in it: continue from `selection-mark` and merge it when the owner says "mergea".
 - Guide: branch `session-context` of ixi-juce-guide (pushed, not merged): new working rule "say when a
   session's context is getting too long" (README §1, templates/CLAUDE.md).
 - Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
