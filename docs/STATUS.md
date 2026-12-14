@@ -39,11 +39,11 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-14) `selection-mark` (the guide's selection mark: blue circle 3 px outside the spin, selected spins on
   top) tried by the owner on the Linux Standalone (run 49388298767) and merged into `main` (enrike/SpinDrum#2).
   Next work on the branch `next`, started from `main`.
+- (2026-12-14) Guide: `session-context` merged (ixi-juce-guide #18): say when a session's context is getting
+  too long; the rule is copied into CLAUDE.md.
 
 ## Pending
 
-- Guide: branch `session-context` of ixi-juce-guide (pushed, not merged): new working rule "say when a
-  session's context is getting too long" (README §1, templates/CLAUDE.md).
 - Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
 - Not tried in a real DAW yet: Sync with Ardour / Reaper / Bitwig (LV2 computes the beats from samples, see
   DECISIONS.md), sampling from a host input.

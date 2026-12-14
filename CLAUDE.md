@@ -16,6 +16,8 @@
   from the session, tell the owner and let them do it.
 - Same rules as the other ixi apps; shared decisions live in https://github.com/enrike/ixi-juce-guide (read it first,
   reuse `templates/`).
+- When the session's context gets too long (long conversation, many builds and logs, earlier parts summarised),
+  tell the owner, bring `docs/STATUS.md` up to date, commit it, and offer a prompt for a fresh session (guide §1).
 
 ## Releases
 
