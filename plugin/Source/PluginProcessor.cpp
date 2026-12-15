@@ -50,6 +50,7 @@ void SpinDrumProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     currentSampleRate = sampleRate;
     monoScratch.setSize (2, std::max (1, samplesPerBlock) * 2, false, true, false);
     engine.prepare (sampleRate);
+    framesNextSample = -1;
     model.recorder.prepare (sampleRate, samplesPerBlock);
 }
 
@@ -95,10 +96,16 @@ void SpinDrumProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& mi
                 else if (const auto samples = pos->getTimeInSamples(); samples.hasValue() && pos->getBpm().hasValue()
                                                                      && *pos->getBpm() > 0 && getSampleRate() > 0)
                 {
-                    // JUCE's LV2 wrapper gives the song position in samples but no ppq: beats from the
-                    // current tempo, exact for songs at one tempo (DECISIONS.md)
+                    // JUCE's LV2 wrapper gives the song position in samples but no ppq. While the song plays on
+                    // (this block starts where the last one ended) the beats are added up at each block's
+                    // tempo, so they follow the tempo changes of the song. After a start, seek or loop they
+                    // come from the current tempo: exact when the song has one tempo up to there (DECISIONS.md).
+                    const double beatsPerSample = *pos->getBpm() / 60.0 / getSampleRate();
                     p.hostHasPosition = true;
-                    p.hostPpq = (double) *samples / getSampleRate() * *pos->getBpm() / 60.0;
+                    p.hostPpq = pos->getIsPlaying() && *samples == framesNextSample ? framesNextPpq
+                                                                                    : (double) *samples * beatsPerSample;
+                    framesNextSample = pos->getIsPlaying() ? *samples + n : -1;
+                    framesNextPpq = p.hostPpq + (double) n * beatsPerSample;
                 }
                 p.hostPlaying = pos->getIsPlaying();
             }

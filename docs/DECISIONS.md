@@ -37,7 +37,7 @@ Taken while building; the owner can change any of them.
   having created a spin changes the shape of the selected spins (and of the next new spins). So one key does
   both without clashing.
 - **Hold**: the panel's Hold is a toggle per spin; E held is momentary for the selected spins, like the
-  original's Hold button.
+  original's Hold button. (Changed 2026-12-15, see below.)
 - **Esc**: closes the help, otherwise stops all sounds (as every ixi app), not "deselect".
 - **Right-click a spin**: mute / unmute (guide convention).
 - **Space**: pause / resume every rotation (the sounding hits go on); also shown as a PAUSED badge.
@@ -50,9 +50,9 @@ Taken while building; the owner can change any of them.
   session / DAW project, so a project plays the same hits every time it is opened.
 - **Exact beats**: square positions use a tiny epsilon (1e-9 of a square), so a hit that falls exactly on a
   beat sounds on that sample even when the host's position has rounding noise.
-- **LV2**: JUCE's LV2 wrapper passes the song position in samples but not in beats; SpinDrum then computes
-  the beats from the current tempo (exact for songs at one tempo; with tempo changes in the song the LV2
-  version may drift from the grid, VST3 / AU are exact).
+- **LV2**: JUCE's LV2 wrapper passes the song position in samples but not in beats (it drops the host's
+  `time:beat`); SpinDrum then computes the beats itself (VST3 / AU get them from the host). See "LV2 and tempo
+  changes" below (2026-12-15).
 - **Recordings** (SAMPLING) go into the library, onto the selected spins and become the sample of the next new
   spins, as Lauki puts them on the selected pad.
 - **Pitch grid Cents** as Lauki: marks on the left of the field and spins stick to them, every 10 cents when
@@ -69,3 +69,20 @@ Taken while building; the owner can change any of them.
 - **Selection mark** (guide §3, common rule from the Circles session, owner's word): a circle apart from the
   spin, blue `#2563eb`, 1 px, 3 px outside its squares, with a 1 px white line inside (was a dotted square);
   the selected spins are drawn on top of the others and are found first by a click.
+
+## Tests in Ardour (2026-12-15)
+
+- **Play on a hit**: when the host starts, loops or seeks right onto a square, that hit sounds on the first
+  sample, as it would if the song had been playing before it (play from bar 1, a loop that starts on a beat).
+  Anywhere else a jump still places the spins silently. A spin created in the same block follows its own
+  phase and play-now flag. Before, the first downbeat was silent when playing from the start of the song.
+- **LV2 and tempo changes** (owner: "corrige el desfase LV2"): while the song plays on (each block starts
+  where the last one ended) the beats are added up block by block at each block's tempo; after a start, seek
+  or loop they come from the position in samples at the current tempo. Play from the start of a song with
+  tempo changes: on the grid, within one block at the old tempo per change (Ardour, blocks of 1024,
+  120 -> 100 BPM: 153 samples = 3 ms, was 19200 = 0.4 s). Starting in the middle of the song after a tempo
+  change is still off the grid (the wrapper gives no beat to start from); VST3 / AU are exact there.
+- **Hold is momentary** (owner, 2026-12-15): the panel's Hold is a button that holds the selected spins while it
+  is down, the same as E held, as the original's Hold button; the per-spin Hold switch is gone (and the
+  `hold` field of sessions: ignored when read, no longer written). It is how a spin is left a little behind
+  another one, as a DJ's hand on a record; with Sync the lag is kept as the spin's offset in the song.

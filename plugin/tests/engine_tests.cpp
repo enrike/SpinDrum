@@ -233,6 +233,49 @@ void testHostSync()
     for (size_t k = 0; same && k < a.size(); ++k) same = std::abs (a[k] - b[k]) <= 1;   // host ppq rounding
     check (same, "sync: repeatable");
 
+    // the host starts playing on a hit (play from the start of the song, a loop that starts on a beat): that
+    // hit sounds on the first sample, as it would if the song had been playing before it. The spins exist
+    // before the host plays (a project loaded with the transport stopped).
+    auto stoppedThenPlay = [] (Rig& z, double start, int squares, double beats, double phase)
+    {
+        z.p.sync = true; z.p.hostHasPosition = true; z.p.hostPlaying = false;
+        z.spin (0, squares, beats, false, phase);
+        z.run (64);                                          // stopped: free clock, no hit
+        z.p.hostPlaying = true;
+        z.hostStart = start - 64.0 * z.p.bpm / 60.0 / SR;   // the host's ppq is 'start' at frame 64
+    };
+    for (double start : { 0.0, 3.0 })
+    {
+        Rig z;
+        stoppedThenPlay (z, start, 4, 4.0, 0.0);
+        z.run ((int) (framesPerBeat() * 1.5));
+        auto h = z.framesOf (0);
+        const std::string at = "beat " + std::to_string ((int) start);
+        check (h.size() == 2 && h[0] == 64 && near ((double) h[1], 64 + framesPerBeat(), 1.0),
+               "play from " + at + ": the hit on that beat sounds at once (" + std::to_string (h.size()) + " hits)");
+        // a loop: the host jumps back to the beat where it started -> that hit sounds again
+        const size_t before = z.hits.size();
+        const auto loopFrame = (int64_t) z.L.size();
+        z.hostStart = start - (double) z.L.size() * z.p.bpm / 60.0 / SR;
+        z.run (64);
+        check (z.hits.size() == before + 1 && z.hits.back().frame == loopFrame, "loop back to " + at + ": its hit sounds again");
+    }
+    {
+        // starting between two squares plays nothing until the next square
+        Rig z;
+        stoppedThenPlay (z, 2.0, 4, 4.0, 0.0);
+        z.hostStart += 0.4;                                  // ppq 2.4: 0.6 beat before the square at beat 3
+        z.run ((int) (framesPerBeat() * 1.0));
+        auto h = z.framesOf (0);
+        check (h.size() == 1 && near ((double) h[0], 64 + 0.6 * framesPerBeat(), 1.0), "play between squares: next square only");
+        // a muted spin stays silent when the host starts on its square
+        Rig m;
+        stoppedThenPlay (m, 0.0, 4, 4.0, 0.0);
+        m.e->spins.mute[0] = 1;
+        m.run (256);
+        check (m.framesOf (0).empty(), "play from a square: muted spin silent");
+    }
+
     // host stops: the internal clock goes on from where the host left it (no jump, no lost hit)
     Rig c;
     c.p.sync = true; c.p.hostPlaying = true; c.p.hostHasPosition = true;

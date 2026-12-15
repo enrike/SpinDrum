@@ -163,6 +163,7 @@ void SpinEngine::handle (const Command& c, double beatNow) noexcept
             {
                 s = SpinState {};
                 s.active = true;
+                s.created = true;
                 s.zeroHit = (c.flag & Command::PlayNow) != 0;
                 s.muted = spins.mute[(size_t) c.slot].load (relaxed) != 0;
                 s.hasSavedOffset = (c.flag & Command::HasOffset) != 0 && std::isfinite (c.value2);
@@ -390,8 +391,22 @@ void SpinEngine::process (float* outL, float* outR, int n, const Params& p) noex
             if (held || firstOfJump)
             {
                 if (held) { s.offset = beat / B - s.u; s.hasSavedOffset = false; }   // frozen
-                else if (s.hasSavedOffset && synced) useSavedOffset (s, beat, B, N); // its place in the song
-                else { s.u = beat / B - s.offset; s.count = squareIndex (N, s.u); }   // to its place, silently
+                else
+                {
+                    if (s.hasSavedOffset && synced) useSavedOffset (s, beat, B, N); // its place in the song
+                    else { s.u = beat / B - s.offset; s.count = squareIndex (N, s.u); }   // to its place
+                    // The host starts (or loops, or seeks) right on a square: that hit sounds now, as it would
+                    // have if the song had been playing before (play from bar 1, a loop starting on a beat).
+                    // Anywhere else the spin is placed silently. A spin created in this block follows its own
+                    // phase and play-now flag instead.
+                    const double stepSquares = (double) N * bps / B;      // squares passed in one sample
+                    if (synced && ! s.created && ! s.zeroHit && ! muted && (double) N * s.u - (double) s.count < stepSquares)
+                    {
+                        if (k > done) { renderVoices (outL + done, outR + done, k - done); done = k; }
+                        hit (slot, (int) (((s.count % N) + N) % N), p, frameCounter + k);
+                        any = true;
+                    }
+                }
             }
             else
             {
@@ -405,6 +420,7 @@ void SpinEngine::process (float* outL, float* outR, int n, const Params& p) noex
                 s.u = u;
                 s.count = cnt;
             }
+            s.created = false;
             if (s.zeroHit && ! held)
             {
                 s.zeroHit = false;

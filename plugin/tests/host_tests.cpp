@@ -7,6 +7,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <cctype>
+#include <optional>
 #include <string>
 
 using namespace juce;
@@ -33,7 +34,7 @@ static File makeTone (const File& dir)
 
 // Minimal state with one spin playing the WAV (same format as the plugin's getStateInformation): one square,
 // a turn of 16 beats, placed in the song so that its hits fall on beats 0, 16, 32...
-static MemoryBlock makeState (const File& wavFile)
+static MemoryBlock makeState (const File& wavFile, int squares = 1, double turnBeats = 16.0)
 {
     auto session = std::make_unique<DynamicObject>();
     session->setProperty ("app", "SpinDrum");
@@ -45,10 +46,10 @@ static MemoryBlock makeState (const File& wavFile)
     session->setProperty ("samples", samples);
     auto spin = std::make_unique<DynamicObject>();
     spin->setProperty ("x", 0.5); spin->setProperty ("y", 0.5);
-    spin->setProperty ("squares", 1);
+    spin->setProperty ("squares", squares);
     spin->setProperty ("sample", 0);
     spin->setProperty ("volumeDb", 0.0);
-    spin->setProperty ("turnBeats", 16.0);
+    spin->setProperty ("turnBeats", turnBeats);
     spin->setProperty ("phase", 0.0);
     spin->setProperty ("offset", 0.0);
     Array<var> spins; spins.add (var (spin.release()));
@@ -67,13 +68,14 @@ struct TestPlayHead : AudioPlayHead
 {
     double ppq = 0, bpm = 120;
     bool playing = true;
+    std::optional<int64_t> frame;   // the song position in samples, when a test follows it (tempo changes)
     Optional<PositionInfo> getPosition() const override
     {
         PositionInfo p;
         p.setBpm (bpm);
         p.setPpqPosition (ppq);
         // what an LV2 host sends (JUCE's LV2 wrapper passes the frame, not the beat); 48 kHz in these tests
-        p.setTimeInSamples ((int64_t) std::llround (ppq * 60.0 / bpm * 48000.0));
+        p.setTimeInSamples (frame ? *frame : (int64_t) std::llround (ppq * 60.0 / bpm * 48000.0));
         p.setIsPlaying (playing);
         return p;
     }
@@ -146,6 +148,7 @@ struct Runner : private Timer
             inst->processBlock (buf, midi);
             if (out != nullptr) for (int i = 0; i < bs; ++i) out->push_back (buf.getSample (0, i));
             head.ppq += bs * head.bpm / 60.0 / rate;
+            if (head.frame) *head.frame += bs;
             for (int ch = 0; ch < 2; ++ch)
                 for (int i = 0; i < bs; ++i)
                 {
@@ -261,6 +264,51 @@ struct Runner : private Timer
             }
             case 3:
             {
+                // A tempo change in the song (120 -> 100 BPM at beat 8): the hits stay on the beat grid. A spin
+                // of 2 squares, a turn of 4 beats: hits every 2 beats (beats 0, 2, 4...).
+                if (waited == 0)
+                {
+                    MemoryBlock hosted;
+                    inst->getStateInformation (hosted);
+                    MemoryBlock st = injectState (hosted, makeState (tone, 2, 4.0));
+                    inst->setStateInformation (st.getData(), (int) st.getSize());
+                }
+                if (++waited < 10) { run (1, 512); return; }   // the new state settles (same sample: loaded)
+                waited = 0;
+                head.playing = true; head.bpm = 120.0;
+                head.ppq = 1.0; head.frame = (int64_t) 24000;    // beat 1 = 0.5 s at 120 BPM, 48 kHz
+                std::vector<float> a;
+                const int bs = 480;                              // 168000 samples (7 beats) = 350 blocks
+                run (350, bs, nullptr, nullptr, &a);             // beats 1..8 at 120
+                head.bpm = 100.0;
+                head.ppq = 8.0;                                  // exact, as a host's tempo map
+                run (400, bs, nullptr, nullptr, &a);             // 6.7 beats at 100
+                std::vector<int> onsets;
+                for (int i = 200; i < (int) a.size(); ++i)
+                {
+                    if (std::abs (a[(size_t) i]) < 1.0e-4f) continue;
+                    bool quiet = true;
+                    for (int j = i - 200; j < i && quiet; ++j) quiet = std::abs (a[(size_t) j]) < 1.0e-6f;
+                    if (quiet) onsets.push_back (i);
+                    while (i < (int) a.size() && std::abs (a[(size_t) i]) > 1.0e-6f) ++i;   // skip this hit
+                }
+                // after the change: beats 10, 12, 14 -> 168000 + k * 57600 samples into the capture
+                String got;
+                int onGrid = 0, after = 0;
+                for (int o : onsets)
+                {
+                    if (o < 168000 + 1000) continue;
+                    ++after;
+                    got << o << " ";
+                    const double k = (o - 168000) / 57600.0;
+                    if (std::abs (k - std::round (k)) * 57600.0 < 3.0) ++onGrid;
+                }
+                check (after == 3 && onGrid == 3, "tempo change 120 -> 100: the hits stay on the beat grid (" + got.trim() + ")");
+                head.playing = false; head.frame.reset();
+                ++step; return;
+            }
+            case 4:
+            {
                 // Editor in a real window
                 auto* ed = inst->createEditorAndMakeActive();
                 check (ed != nullptr, "editor created");
@@ -273,7 +321,7 @@ struct Runner : private Timer
                 }
                 ++step; return;
             }
-            case 4:
+            case 5:
             {
                 if (++waited < 25) { run (1, 512); return; }  // ~0.5 s with the editor open and audio
                 waited = 0;

@@ -164,6 +164,7 @@ private:
         bool zeroHit = false;    // play square 0 now (new spin, restart), or when no longer held
         bool restart = false;    // restart on the next beat
         bool muted = false;
+        bool created = false;    // created in this block: placed by its own phase, not by a host start
         // A spin restored from a DAW project keeps its place in the song: its saved offset is used as soon as
         // the host position is followed (at once if it already is), so the project plays the same hits.
         bool hasSavedOffset = false;

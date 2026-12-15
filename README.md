@@ -25,7 +25,8 @@ DAW, on Windows, macOS and Linux.
   4/4), so its hits fall on an even grid of the beat. In a DAW the host's tempo is used and, with *Sync to host*,
   the spins follow the song position: the same hits every time the song plays, also when rendering.
 - **Restart, hold, pause.** Q restarts the selected spins on the next beat, so spins restarted together play
-  together. Hold (or E held down) stops the rotation of the selected spins; Space pauses and resumes every spin.
+  together. Hold (press and keep it down, or E held down) stops the rotation of the selected spins until you let go, so a spin
+  can be left a little behind the others, as a hand on a record; Space pauses and resumes every spin.
 - **Per spin**: sample and region of it, volume (dB), mute (Z or right-click; a muted spin keeps turning in
   silence), shape. Hits of the same spin overlap; up to 32 hits sound at the same time.
 - **Pitch Grid.** Off, Cents, Scale or Harmonic, as in Slicer and Lauki: a dragged spin sticks to the grid, and
@@ -147,7 +148,7 @@ the first time (see Install).
   busy the oldest fades out instead of the new hit being dropped.
 * **Keys**: R = Sampling and S = stop the sounds of the selection (the other way round in the original, for the
   sake of the other ixi apps); M (microtones) is gone; Space pauses every spin; Esc stops all sounds.
-* Bugs of the original fixed: pitch off played a semitone up; Hold only worked while the spin was selected;
+* Bugs of the original fixed: pitch off played a semitone up;
   snapshots lost the speed; muting or stopping a spin could silence another spin's sound; volume could leave its
   range with the keys; the 7-square spin hit at uneven angles.
 * Snapshots ("displays") become sessions (`.json` files), which also keep the phase of every spin.

@@ -2,7 +2,7 @@
 
 Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md and docs/ORIGINAL.md.
 
-## Where things are (2026-12-13)
+## Where things are (2026-12-14)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
   https://github.com/enrike/ixi-juce-guide. Version **v0.1.0** (not released).
@@ -36,15 +36,38 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   test (compare folder and file names); the app itself found the moved sample.
 - Second full CI run (manual, 8863f87, run 49081889702): **all green**, Linux, macOS and Windows build every
   format, pass the tests and pluginval (also the `7z` step on Windows).
+- (2026-12-14) `selection-mark` (the guide's selection mark: blue circle 3 px outside the spin, selected spins on
+  top) tried by the owner on the Linux Standalone (run 49388298767) and merged into `main` (enrike/SpinDrum#2).
+  Next work on the branch `next`, started from `main`.
+- (2026-12-14) Guide: `session-context` merged (ixi-juce-guide #18): say when a session's context is getting
+  too long; the rule is copied into CLAUDE.md.
+
+- (2026-12-15) Ardour 8.4 (Ubuntu package) tested here, headless: sessions made with `ardour8-lua` (Dummy
+  backend, a MIDI track with SpinDrum), the plugin state written into the session (LV2: `plugins/<id>/state1/
+  state.ttl`, key `<LV2URI>:StateString`; VST3: the `<chunk>` preset in the `.ardour` file), rendered with
+  `ardour8-export` and the hit onsets measured against the beat grid (scripts in the session scratchpad, not in
+  the repo). Results:
+  - Bug found and fixed (branch `daw-ardour`): playing from the start of the song (ppq 0 exactly) skipped the
+    first hit; a jump placed every spin silently. Now a host start / loop / seek right on a square plays it
+    (DECISIONS.md). Engine tests: 4 new checks that fail without the fix.
+  - LV2, one tempo: every hit exactly on the grid (0 samples). LV2 with a tempo change (120 -> 100 BPM at beat
+    8): the hits follow the new tempo but shift off the grid (2/3 beat here), as written in DECISIONS.md (JUCE's
+    LV2 wrapper gives no ppq). 120 -> 90 looked exact only because 8 beats at 120 = 6 whole beats at 90.
+  - VST3 with the same tempo change: on the grid, within +-6 samples (Ardour's position is in ticks, 1920 per
+    beat; inaudible).
+  - Gotcha: a SpinDrum.lv2 copied into `~/.lv2` (for Ardour) makes the host test fail ("the binary contains
+    one plugin": two bundles with the same URI). Remove it before `ctest`.
 
 ## Pending
 
-- Branch `selection-mark` (from `next`, pushed 2026-12-14, not merged): the guide's new selection mark (blue
-  circle, selected spins on top). Built, tests 5/5, screenshot shown to the owner. Local branch `next` is
-  contained in it: continue from `selection-mark` and merge it when the owner says "mergea".
-- Guide: branch `session-context` of ixi-juce-guide (pushed, not merged): new working rule "say when a
-  session's context is getting too long" (README §1, templates/CLAUDE.md).
+- Branch `hold-momentary` (from `lv2-tempo`, local): Hold is a momentary button (DECISIONS.md); plugin test
+  added, screenshot crop shown to the owner.
+- Guide: branch `host-sync` of ixi-juce-guide (local, not pushed): §6 "Following the host's transport" (start
+  on an event plays it, LV2 beats, testing in Ardour headless), owner's word.
 - Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
-- Not tried in a real DAW yet: Sync with Ardour / Reaper / Bitwig (LV2 computes the beats from samples, see
-  DECISIONS.md), sampling from a host input.
+- Branch `lv2-tempo` (from `daw-ardour`, from `next`; not pushed): the play-on-a-hit fix and the LV2
+  tempo-change fix (beats added up block by block, DECISIONS.md). Host test: a tempo change 120 -> 100 at beat 8
+  keeps the hits on the grid (VST3 and LV2; LV2 failed before the fix). Ardour: play from the start with that
+  change, 3 ms off (was 0.4 s); starting after a tempo change is still off the grid in LV2.
+- Not tried yet: Ardour by the owner (GUI, loops, sampling from a host input), Reaper, Bitwig.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.

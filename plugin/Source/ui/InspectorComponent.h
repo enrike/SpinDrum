@@ -114,7 +114,10 @@ private:
     std::array<std::unique_ptr<Btn>, MAX_SQUARES> shapeBtns;
     juce::ComboBox turnBox;
     juce::Slider volSlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
-    ToggleRow muteRow { juce::Colour (0xffbe123c) }, holdRow { juce::Colour (0xffd97706) };
+    ToggleRow muteRow { juce::Colour (0xffbe123c) };
+    Txt holdLbl { ixi::ui::sans (11.0f), ixi::ui::slate700 };
+    bool holdShown = false;
+    Btn holdBtn { "Hold", Btn::normal(), 11.0f };   // momentary: holds the selected spins while pressed
     Btn restartBtn { "Restart (Q)", Btn::normal(), 11.0f }, stopSoundsBtn { "Stop sounds (S)", Btn::normal(), 11.0f };
     Txt sampleLbl, regionLbl, inLbl { ixi::ui::mono (9.0f), ixi::ui::muted },
         durLbl { ixi::ui::mono (9.0f), ixi::ui::muted, juce::Justification::centred },

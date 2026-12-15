@@ -250,8 +250,12 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
 
     initRow (muteRow, "Mute (Z)", "Muted spins keep turning without sound (their sounding hits fade out). Right-click a spin: mute");
     muteRow.seg.onChange = [this] (bool on) { if (! updating) model.setMute (on); };
-    initRow (holdRow, "Hold", "Stop the rotation of the selected spins (E: hold them while the key is down)");
-    holdRow.seg.onChange = [this] (bool on) { if (! updating) model.setHold (on); };
+    holdLbl.setText ("Hold (E)");
+    holdLbl.setTooltip ("Hold the selected spins while the button (or E) is down");
+    holdBtn.setTooltip ("Press and hold: the selected spins stop turning until you let go, and then go on behind where "
+                        "they were (as a hand on a record). E does the same while the key is down");
+    holdBtn.onStateChange = [this] { model.setKeyHold (holdBtn.isDown()); };
+    add ({ &holdLbl, &holdBtn });
 
     restartBtn.setTooltip ("Restart the selected spins from their first square on the next beat (Q): spins restarted together play together");
     restartBtn.onClick = [this] { model.restartSelected(); };
@@ -442,7 +446,7 @@ void InspectorContent::syncFromModel()
     deleteSpinBtn.setEnabled (nsel > 0);
     restartBtn.setEnabled (nsel > 0);
     stopSoundsBtn.setEnabled (nsel > 0);
-    holdRow.seg.setEnabled (nsel > 0);
+    holdBtn.setEnabled (nsel > 0);
     createBtn.setEnabled ((int) model.spins.size() < MAX_SPINS);
     createBtn.setButtonText ("Create (" + String (c.squares) + ")");
 
@@ -455,7 +459,6 @@ void InspectorContent::syncFromModel()
     volSlider.setValue (c.gainDb, dontSendNotification);
     volVal.setText (formatDb (c.gainDb));
     muteRow.seg.setState (c.mute);
-    holdRow.seg.setState (p != nullptr && p->hold);
 
     int sampleIdx = -1;
     for (size_t i = 0; i < model.library.size(); ++i) if (model.library[i]->id == c.sampleId) sampleIdx = (int) i;
@@ -568,12 +571,9 @@ void InspectorContent::tick()
         // the tempo can come from the host: keep the labels that depend on it fresh
         syncParams();
     }
-    // the primary spin's hold may change by key (E): keep the switch in step
-    if (const auto* p = model.primary(); p != nullptr && holdRow.seg.getState() != p->hold)
-    {
-        const ScopedValueSetter<bool> svs (updating, true);
-        holdRow.seg.setState (p->hold);
-    }
+    // held by the button or by E: the button shows it
+    const bool held = model.isKeyHold() && ! model.selectedSpins().empty();
+    if (held != holdShown) { holdShown = held; holdBtn.setStyle (held ? Btn::active() : Btn::normal()); }
 }
 
 void InspectorContent::paint (Graphics& g)
@@ -644,7 +644,9 @@ void InspectorContent::resized()
     y -= 2;
     row (muteRow);
     separators.push_back ({ (int) cards.size(), y });
-    row (holdRow);
+    holdLbl.setBounds (ix, y + 2, iw - 84, 20);
+    holdBtn.setBounds (ix + iw - 76, y + 2, 76, 20);
+    y += rowH;
     y += 4;
     two (restartBtn, stopSoundsBtn);
     y -= btnGap;
