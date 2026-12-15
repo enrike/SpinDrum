@@ -63,12 +63,12 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   (enrike/SpinDrum#3). Full CI of `lv2-tempo` (run 49575350061): Linux and Windows pass; macOS not run yet
   (no hosted macOS runner available twice), a retry is scheduled. Next work on `next`, reset to `main`.
 
+- (2026-12-15) Guide: `host-sync` merged (ixi-juce-guide #19, §6 "Following the host's transport").
+
 ## Pending
 
 - macOS build of the merged code: retry the macOS job of run 49575350061 (scheduled), or a full manual run
   on `main` before tagging.
-- Guide: branch `host-sync` of ixi-juce-guide (local, not pushed): §6 "Following the host's transport" (start
-  on an event plays it, LV2 beats, testing in Ardour headless), owner's word.
 - Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
