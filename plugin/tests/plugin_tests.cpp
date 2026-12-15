@@ -32,6 +32,16 @@ static File writeSine (const File& dir, const String& name, double sr, double se
     return f;
 }
 
+static Button* findButton (Component& root, const String& text)
+{
+    for (auto* c : root.getChildren())
+    {
+        if (auto* b = dynamic_cast<Button*> (c); b != nullptr && b->getButtonText() == text) return b;
+        if (auto* b = findButton (*c, text)) return b;
+    }
+    return nullptr;
+}
+
 static MouseEvent mouseAt (Component& c, Point<float> p, ModifierKeys mods = {})
 {
     auto src = Desktop::getInstance().getMainMouseSource();
@@ -209,6 +219,22 @@ struct Runner : private Timer
                 snapshot ("help.png");
                 editor->keyPressed (KeyPress (KeyPress::escapeKey));
                 check (! editor->getHelp().isVisible(), "Esc closes it");
+                {
+                    // Hold is momentary: the selected spins are held while the button is down, and only them
+                    m.selectOnly (m.spins[0].id);
+                    auto* hold = findButton (*editor, "Hold");
+                    check (hold != nullptr, "Hold button found");
+                    if (hold != nullptr)
+                    {
+                        auto heldIn = [&] (const Spin& s) { return proc->engine.spins.hold[(size_t) s.slot].load() != 0; };
+                        hold->setState (Button::buttonDown);
+                        check (heldIn (m.spins[0]) && ! heldIn (m.spins[1]), "Hold button down: the selected spin is held");
+                        editor->getInspector().content.tick();     // the button shows the hold
+                        snapshot ("hold-down@2x.png", 2.0f);
+                        hold->setState (Button::buttonNormal);
+                        check (! heldIn (m.spins[0]), "Hold button up: it turns again");
+                    }
+                }
                 m.selectOnly (m.spins[0].id);
                 m.setSquares (6);
                 check (m.spins[0].squares == 6 && m.current.squares == 6, "shape of the selection");

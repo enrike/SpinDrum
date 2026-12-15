@@ -70,7 +70,7 @@ struct Spin
     float regionStart = 0, regionEnd = 1;
     float gainDb = DEFAULT_SPIN_DB;
     float beats = DEFAULT_TURN_BEATS;
-    bool mute = false, hold = false;
+    bool mute = false;
 };
 
 struct SampleItem
@@ -149,8 +149,7 @@ public:
     void setRegion (float start, float end);
     void setMute (bool on);
     void toggleMuteSelected();
-    void setHold (bool on);
-    void setKeyHold (bool on);                     // E held: holds the selected spins while held
+    void setKeyHold (bool on);                     // E or the Hold button held: holds the selected spins
     bool isKeyHold() const { return keyHold; }
     void restartSelected();                        // Q: on the next beat
     void stopSoundsSelected();                     // S

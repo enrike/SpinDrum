@@ -60,6 +60,8 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 ## Pending
 
+- Branch `hold-momentary` (from `lv2-tempo`, local): Hold is a momentary button (DECISIONS.md); plugin test
+  added, screenshot crop shown to the owner.
 - Guide: branch `host-sync` of ixi-juce-guide (local, not pushed): §6 "Following the host's transport" (start
   on an event plays it, LV2 beats, testing in Ardour headless), owner's word.
 - Release v0.1.0 when the owner asks (tag on `main`, created by the owner).

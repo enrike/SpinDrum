@@ -18,7 +18,7 @@ TIME
 - Every spin turns at the Tempo (GENERAL card, in BPM). Turn (SPIN card) is the length of one turn in beats: 4 beats = one bar of 4/4. A spin with N squares plays N hits every turn, so its hits fall on an even grid of the beat.
 - In a DAW the host's tempo is used. With Sync to host on, while the host plays every spin is placed by the song position: the hits fall on the beats and the song plays the same every time (also when rendering). When the host stops, the spins go on turning on their own from where they were. The badge of the GENERAL card says which clock the spins follow.
 - Restart (Q) starts the selected spins again from their first square on the next beat: spins restarted together play together.
-- Hold (or E while the key is down) stops the rotation of the selected spins; Pause all (Space) holds every spin, Space again resumes them.
+- Hold (keep the button or E down) stops the rotation of the selected spins until you let go: they go on a little behind, as a hand on a record; Pause all (Space) holds every spin, Space again resumes them.
 
 SPINS
 - Click selects a spin (its values show in the SPIN card). Shift / Ctrl / Cmd + click adds or removes spins; drag on empty space to box-select (with those keys it adds).

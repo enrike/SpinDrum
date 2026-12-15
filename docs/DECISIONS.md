@@ -37,7 +37,7 @@ Taken while building; the owner can change any of them.
   having created a spin changes the shape of the selected spins (and of the next new spins). So one key does
   both without clashing.
 - **Hold**: the panel's Hold is a toggle per spin; E held is momentary for the selected spins, like the
-  original's Hold button.
+  original's Hold button. (Changed 2026-12-15, see below.)
 - **Esc**: closes the help, otherwise stops all sounds (as every ixi app), not "deselect".
 - **Right-click a spin**: mute / unmute (guide convention).
 - **Space**: pause / resume every rotation (the sounding hits go on); also shown as a PAUSED badge.
@@ -82,3 +82,7 @@ Taken while building; the owner can change any of them.
   tempo changes: on the grid, within one block at the old tempo per change (Ardour, blocks of 1024,
   120 -> 100 BPM: 153 samples = 3 ms, was 19200 = 0.4 s). Starting in the middle of the song after a tempo
   change is still off the grid (the wrapper gives no beat to start from); VST3 / AU are exact there.
+- **Hold is momentary** (owner, 2026-12-15): the panel's Hold is a button that holds the selected spins while it
+  is down, the same as E held, as the original's Hold button; the per-spin Hold switch is gone (and the
+  `hold` field of sessions: ignored when read, no longer written). It is how a spin is left a little behind
+  another one, as a DJ's hand on a record; with Sync the lag is kept as the spin's offset in the song.

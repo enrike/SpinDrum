@@ -64,7 +64,7 @@ Decided: **a global tempo in BPM, and each spin's speed as the length of one tur
 As Lauki's `Model`: the state and the logic, owned by the processor (survives closing the editor).
 
 - Spins: id, position (normalised 0–1 of the field; pitch from y, pan from x), N, sample, region, gain dB,
-  turn (beats), mute, hold; the engine's phase is read back for drawing and saved in sessions.
+  turn (beats), mute; the engine's phase is read back for drawing and saved in sessions.
 - Selection, z-order (the clicked spin on top), current sample, sample library (loading on a thread pool,
   graveyard), SAMPLING (`SampleRecorder` from Lauki/Slicer), sessions (`SessionStore` template), toasts.
 - New spins take the panel's current values (sound, region, volume, turn), as the original.
@@ -100,7 +100,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 ## 6. Sessions
 
 Guide §5: JSON with `"app": "SpinDrum"`, schema version, settings, samples (path + name), and the spins
-(position, N, sample, region, gain, turn, mute, hold, phase), so a session comes back in phase. Name
+(position, N, sample, region, gain, turn, mute, phase), so a session comes back in phase. Name
 `spindrum-<sample>-<date>.json`. Switching never stops the sound beyond replacing the spins.
 
 ## 7. Tests (as Lauki)

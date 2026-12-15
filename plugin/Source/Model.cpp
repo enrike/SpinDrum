@@ -226,7 +226,7 @@ void Model::spinChanged (Spin& s)
     t.gainDb[i].store (s.gainDb, relaxed);
     t.beats[i].store (s.beats, relaxed);
     t.mute[i].store (s.mute ? 1 : 0, relaxed);
-    t.hold[i].store ((s.hold || (keyHold && selected.count (s.id) > 0)) ? 1 : 0, relaxed);
+    t.hold[i].store ((keyHold && selected.count (s.id) > 0) ? 1 : 0, relaxed);
     t.used[i].store (1, std::memory_order_release);
 }
 
@@ -291,7 +291,6 @@ int Model::createSpin (int squares, float x, float y)
     s.squares = jlimit (1, MAX_SQUARES, squares);
     s.x = jlimit (0.0f, 1.0f, x);
     s.y = jlimit (0.0f, 1.0f, y);
-    s.hold = false;
     if (getSample (s.sampleId) == nullptr) { s.sampleId = 0; s.pending.reset(); }
     spins.push_back (s);
     current.squares = s.squares;
@@ -501,12 +500,6 @@ void Model::toggleMuteSelected()
     for (auto* s : selectedSpins()) allMuted &= s->mute;
     setMute (! allMuted);
     notifySelection();
-}
-
-void Model::setHold (bool on)
-{
-    current.hold = on;
-    applyToSelected ([on] (Spin& s) { s.hold = on; });
 }
 
 void Model::setKeyHold (bool on)
@@ -865,7 +858,6 @@ var Model::toSessionJson() const
         o->setProperty ("mute", s.mute);
         if (withPlace)
         {
-            o->setProperty ("hold", s.hold);
             o->setProperty ("phase", r4 (phaseOf (s)));
             o->setProperty ("offset", s.slot >= 0 ? engine.status.offset[(size_t) s.slot].load (relaxed) : 0.0);
         }
@@ -956,7 +948,6 @@ std::vector<Model::SpinRecord> Model::parseSpins (const var& arrVar, const var& 
             readSpin (v, r.spin);
             r.spin.x = (float) num (v["x"], 0, 1, 0.5);
             r.spin.y = (float) num (v["y"], 0, 1, 0.5);
-            r.spin.hold = (bool) v["hold"];
             r.phase = num (v["phase"], 0, 1, 0);
             out.push_back (r);
         }
@@ -1004,7 +995,7 @@ bool Model::applySessionJson (const var& data, const File& sessionFile)
     // the panel's current values
     {
         std::vector<SpinRecord> cur = parseSpins (Array<var> { data["current"] }, samplesVar, sessionFile, toLoad, missing);
-        if (! cur.empty()) { auto c = cur.front().spin; c.id = 0; c.slot = -1; c.x = c.y = 0.5f; c.hold = false; current = c; }
+        if (! cur.empty()) { auto c = cur.front().spin; c.id = 0; c.slot = -1; c.x = c.y = 0.5f; current = c; }
     }
     restoreSpins (records, false);
     if (const auto* sel = data["selected"].getArray())

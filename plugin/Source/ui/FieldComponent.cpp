@@ -391,7 +391,7 @@ String FieldComponent::getTooltip()
     const double secs = s->beats * 60.0 / std::max (1.0, model.currentBpm());
     String t;
     t << "Spin " << model.spinNumber (s->id) << ": " << s->squares << (s->squares == 1 ? " hit" : " hits") << " per turn"
-      << (s->mute ? " (muted)" : "") << (s->hold ? " (held)" : "") << "\n"
+      << (s->mute ? " (muted)" : "") << "\n"
       << "sound: " << sound << "\n"
       << "volume: " << formatDb (s->gainDb) << "\n"
       << "pitch: " << (p.pitchOn ? formatPitch (model.pitchOf (*s)) : String ("off")) << "\n"
