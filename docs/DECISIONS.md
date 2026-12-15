@@ -50,9 +50,9 @@ Taken while building; the owner can change any of them.
   session / DAW project, so a project plays the same hits every time it is opened.
 - **Exact beats**: square positions use a tiny epsilon (1e-9 of a square), so a hit that falls exactly on a
   beat sounds on that sample even when the host's position has rounding noise.
-- **LV2**: JUCE's LV2 wrapper passes the song position in samples but not in beats; SpinDrum then computes
-  the beats from the current tempo (exact for songs at one tempo; with tempo changes in the song the LV2
-  version may drift from the grid, VST3 / AU are exact).
+- **LV2**: JUCE's LV2 wrapper passes the song position in samples but not in beats (it drops the host's
+  `time:beat`); SpinDrum then computes the beats itself (VST3 / AU get them from the host). See "LV2 and tempo
+  changes" below (2026-12-15).
 - **Recordings** (SAMPLING) go into the library, onto the selected spins and become the sample of the next new
   spins, as Lauki puts them on the selected pad.
 - **Pitch grid Cents** as Lauki: marks on the left of the field and spins stick to them, every 10 cents when
@@ -76,3 +76,9 @@ Taken while building; the owner can change any of them.
   sample, as it would if the song had been playing before it (play from bar 1, a loop that starts on a beat).
   Anywhere else a jump still places the spins silently. A spin created in the same block follows its own
   phase and play-now flag. Before, the first downbeat was silent when playing from the start of the song.
+- **LV2 and tempo changes** (owner: "corrige el desfase LV2"): while the song plays on (each block starts
+  where the last one ended) the beats are added up block by block at each block's tempo; after a start, seek
+  or loop they come from the position in samples at the current tempo. Play from the start of a song with
+  tempo changes: on the grid, within one block at the old tempo per change (Ardour, blocks of 1024,
+  120 -> 100 BPM: 153 samples = 3 ms, was 19200 = 0.4 s). Starting in the middle of the song after a tempo
+  change is still off the grid (the wrapper gives no beat to start from); VST3 / AU are exact there.

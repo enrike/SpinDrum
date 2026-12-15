@@ -78,6 +78,11 @@ private:
 
     double currentSampleRate = 44100.0;
     juce::AudioBuffer<float> monoScratch;
+    // Hosts that give the song position in samples but no beats (JUCE's LV2 wrapper): while the song plays on
+    // without a jump, the beats are added up block by block at each block's tempo, so tempo changes in the
+    // song keep the grid (audio thread only).
+    int64_t framesNextSample = -1;
+    double framesNextPpq = 0.0;
 
     juce::TimeSliceThread writerThread { "SpinDrum recorder" };
     std::unique_ptr<juce::AudioFormatWriter::ThreadedWriter> threadedWriter;

@@ -61,7 +61,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 ## Pending
 
 - Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
-- Branch `daw-ardour` (from `next`, not pushed): the play-on-a-hit fix. Owner to decide on the LV2 tempo-change
-  drift (see the Ardour results above).
+- Branch `lv2-tempo` (from `daw-ardour`, from `next`; not pushed): the play-on-a-hit fix and the LV2
+  tempo-change fix (beats added up block by block, DECISIONS.md). Host test: a tempo change 120 -> 100 at beat 8
+  keeps the hits on the grid (VST3 and LV2; LV2 failed before the fix). Ardour: play from the start with that
+  change, 3 ms off (was 0.4 s); starting after a tempo change is still off the grid in LV2.
 - Not tried yet: Ardour by the owner (GUI, loops, sampling from a host input), Reaper, Bitwig.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.
