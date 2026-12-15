@@ -60,6 +60,8 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 ## Pending
 
+- Guide: branch `host-sync` of ixi-juce-guide (local, not pushed): §6 "Following the host's transport" (start
+  on an event plays it, LV2 beats, testing in Ardour headless), owner's word.
 - Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
 - Branch `lv2-tempo` (from `daw-ardour`, from `next`; not pushed): the play-on-a-hit fix and the LV2
   tempo-change fix (beats added up block by block, DECISIONS.md). Host test: a tempo change 120 -> 100 at beat 8
