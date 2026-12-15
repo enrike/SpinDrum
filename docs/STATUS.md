@@ -65,11 +65,13 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 - (2026-12-15) Guide: `host-sync` merged (ixi-juce-guide #19, §6 "Following the host's transport").
 
+- (2026-12-15) **v0.1.0 released**: tag on `main` (6028240) created by the owner; tag build (run 49643077470)
+  green on the three platforms after re-running macOS (no hosted macOS arm64 runner the first times);
+  https://github.com/enrike/SpinDrum/releases/tag/v0.1.0 (pre-release, the three packages).
+
 ## Pending
 
-- macOS build of the merged code: retry the macOS job of run 49575350061 (scheduled), or a full manual run
-  on `main` before tagging.
-- Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
+- Release v0.1.0: title and notes to be set by the owner on the web (it was created there, empty).
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
