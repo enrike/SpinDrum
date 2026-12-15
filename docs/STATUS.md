@@ -58,16 +58,19 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   - Gotcha: a SpinDrum.lv2 copied into `~/.lv2` (for Ardour) makes the host test fail ("the binary contains
     one plugin": two bundles with the same URI). Remove it before `ctest`.
 
+- (2026-12-15) `hold-momentary` (with `daw-ardour` and `lv2-tempo`: play on a hit, LV2 tempo changes,
+  momentary Hold) tried by the owner (Linux Standalone, run 49639306090) and merged into `main`
+  (enrike/SpinDrum#3). Full CI of `lv2-tempo` (run 49575350061): Linux and Windows pass; macOS not run yet
+  (no hosted macOS runner available twice), a retry is scheduled. Next work on `next`, reset to `main`.
+
 ## Pending
 
-- Branch `hold-momentary` (from `lv2-tempo`, local): Hold is a momentary button (DECISIONS.md); plugin test
-  added, screenshot crop shown to the owner.
+- macOS build of the merged code: retry the macOS job of run 49575350061 (scheduled), or a full manual run
+  on `main` before tagging.
 - Guide: branch `host-sync` of ixi-juce-guide (local, not pushed): §6 "Following the host's transport" (start
   on an event plays it, LV2 beats, testing in Ardour headless), owner's word.
 - Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
-- Branch `lv2-tempo` (from `daw-ardour`, from `next`; not pushed): the play-on-a-hit fix and the LV2
-  tempo-change fix (beats added up block by block, DECISIONS.md). Host test: a tempo change 120 -> 100 at beat 8
-  keeps the hits on the grid (VST3 and LV2; LV2 failed before the fix). Ardour: play from the start with that
-  change, 3 ms off (was 0.4 s); starting after a tempo change is still off the grid in LV2.
-- Not tried yet: Ardour by the owner (GUI, loops, sampling from a host input), Reaper, Bitwig.
+- Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
+  Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
+- Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.
