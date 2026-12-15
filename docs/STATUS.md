@@ -42,9 +42,26 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-14) Guide: `session-context` merged (ixi-juce-guide #18): say when a session's context is getting
   too long; the rule is copied into CLAUDE.md.
 
+- (2026-12-15) Ardour 8.4 (Ubuntu package) tested here, headless: sessions made with `ardour8-lua` (Dummy
+  backend, a MIDI track with SpinDrum), the plugin state written into the session (LV2: `plugins/<id>/state1/
+  state.ttl`, key `<LV2URI>:StateString`; VST3: the `<chunk>` preset in the `.ardour` file), rendered with
+  `ardour8-export` and the hit onsets measured against the beat grid (scripts in the session scratchpad, not in
+  the repo). Results:
+  - Bug found and fixed (branch `daw-ardour`): playing from the start of the song (ppq 0 exactly) skipped the
+    first hit; a jump placed every spin silently. Now a host start / loop / seek right on a square plays it
+    (DECISIONS.md). Engine tests: 4 new checks that fail without the fix.
+  - LV2, one tempo: every hit exactly on the grid (0 samples). LV2 with a tempo change (120 -> 100 BPM at beat
+    8): the hits follow the new tempo but shift off the grid (2/3 beat here), as written in DECISIONS.md (JUCE's
+    LV2 wrapper gives no ppq). 120 -> 90 looked exact only because 8 beats at 120 = 6 whole beats at 90.
+  - VST3 with the same tempo change: on the grid, within +-6 samples (Ardour's position is in ticks, 1920 per
+    beat; inaudible).
+  - Gotcha: a SpinDrum.lv2 copied into `~/.lv2` (for Ardour) makes the host test fail ("the binary contains
+    one plugin": two bundles with the same URI). Remove it before `ctest`.
+
 ## Pending
 
 - Release v0.1.0 when the owner asks (tag on `main`, created by the owner).
-- Not tried in a real DAW yet: Sync with Ardour / Reaper / Bitwig (LV2 computes the beats from samples, see
-  DECISIONS.md), sampling from a host input.
+- Branch `daw-ardour` (from `next`, not pushed): the play-on-a-hit fix. Owner to decide on the LV2 tempo-change
+  drift (see the Ardour results above).
+- Not tried yet: Ardour by the owner (GUI, loops, sampling from a host input), Reaper, Bitwig.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.

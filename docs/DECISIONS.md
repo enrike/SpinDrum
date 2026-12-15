@@ -69,3 +69,10 @@ Taken while building; the owner can change any of them.
 - **Selection mark** (guide §3, common rule from the Circles session, owner's word): a circle apart from the
   spin, blue `#2563eb`, 1 px, 3 px outside its squares, with a 1 px white line inside (was a dotted square);
   the selected spins are drawn on top of the others and are found first by a click.
+
+## Tests in Ardour (2026-12-15)
+
+- **Play on a hit**: when the host starts, loops or seeks right onto a square, that hit sounds on the first
+  sample, as it would if the song had been playing before it (play from bar 1, a loop that starts on a beat).
+  Anywhere else a jump still places the spins silently. A spin created in the same block follows its own
+  phase and play-now flag. Before, the first downbeat was silent when playing from the start of the song.
