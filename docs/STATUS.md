@@ -2,7 +2,7 @@
 
 Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md and docs/ORIGINAL.md.
 
-## Where things are (2026-12-14)
+## Where things are (2026-12-16)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
   https://github.com/enrike/ixi-juce-guide. Version **v0.1.0** (not released).
@@ -67,11 +67,11 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 - (2026-12-15) **v0.1.0 released**: tag on `main` (6028240) created by the owner; tag build (run 49643077470)
   green on the three platforms after re-running macOS (no hosted macOS arm64 runner the first times);
-  https://github.com/enrike/SpinDrum/releases/tag/v0.1.0 (pre-release, the three packages).
+  https://github.com/enrike/SpinDrum/releases/tag/v0.1.0 (pre-release, the three packages; title and notes set
+  by the owner on the web).
 
 ## Pending
 
-- Release v0.1.0: title and notes to be set by the owner on the web (it was created there, empty).
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
