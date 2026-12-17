@@ -5,7 +5,7 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 ## Where things are (2026-12-17)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
-  https://github.com/enrike/ixi-juce-guide. Version **v0.1.0** (released 2026-12-15, pre-release).
+  https://github.com/enrike/ixi-juce-guide. Version **v0.1.1** (the shared look; v0.1.0 released 2026-12-15, pre-release).
 - `first-version` (the whole first version, with the analysis of the original) merged into `main`
   (enrike/SpinDrum#1, 2026-12-13).
 - First version done, built and tested here (Linux):
@@ -76,6 +76,10 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   `IxiUiKit.h` (DECISIONS.md "Shared look"). Tests 5/5 (4 new Region checks), also built with GCC 11 (the CI's).
   Tried by the owner (Linux Standalone, run 50047713031) and merged into `main` (enrike/SpinDrum#6). Next work on
   `next`, reset to `main`.
+
+- (2026-12-17) Release v0.1.1 (the shared look): the owner created the tag `v0.1.1` before the version bump, on
+  1c4f553 (`VERSION 0.1.0`). Branch `release-0.1.1`: `project(SpinDrum VERSION 0.1.1)`. Then the tag must be
+  moved to the new `main` (guide §8, "Tag created too early").
 
 ## Pending
 
