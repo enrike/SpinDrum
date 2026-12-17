@@ -1,4 +1,4 @@
-// SpinDrum — top bar (template from Lauki): title, version, site, logo, hints, master box (voices, L/R meters,
+// SpinDrum — top bar (template from Lauki): title, version, ixi logo (the site link), hints, master box (voices, L/R meters,
 // Vol), Rec WAV, Help, Hide Panel. SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -41,7 +41,7 @@ private:
     void updatePeakButtons();
 
     SpinDrumProcessor& proc;
-    juce::HyperlinkButton site { "www.ixi-audio.net", juce::URL ("https://www.ixi-audio.net") };
+    ixi::ui::LogoLink logo;           // the ixi logo is the link to the site (guide §3)
     ixi::ui::Badge pausedBadge, voicesBadge;
     VuMeter vu;
     ixi::ui::StyledButton peakL { {}, ixi::ui::StyledButton::normal(), 10.0f, true },
@@ -56,8 +56,7 @@ private:
     juce::File lastRecFile;
     double lastTick = 0;
     bool recBlink = false, wasRecording = false;
-    juce::Rectangle<int> masterBox, hintsArea, logoArea;
-    juce::Image ixiLogo;
+    juce::Rectangle<int> masterBox, hintsArea;
     juce::String shownL, shownR;
 };
 

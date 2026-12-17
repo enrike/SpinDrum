@@ -33,7 +33,7 @@ SPINS
 
 SAMPLE AND REGION
 - Sample: the sound of the selected spins (and of new spins). Under it: Load Sample(s); delete (click twice) removes the sample shown from the library and the spins that play it go silent; delete all (click twice) empties the library. The files on disk are never touched.
-- Region: the part of the sample each hit plays. Drag the dark handles for Start and End, drag the band to move it; Full or a double-click = the whole sample.
+- Region: the part of the sample each hit plays. Drag the dark handles for Start and End (a click outside the band moves the nearest edge there), drag the band to move it; Full or a double-click = the whole sample. Under it: In, Dur and Out in seconds.
 
 PITCH AND PAN
 - Pitch Range (SETTINGS & SESSIONS card) sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-12). Pitch (X, GENERAL card) off: every sample plays as it is.
@@ -52,7 +52,7 @@ SETTINGS & SESSIONS, TOP BAR
 - Saved and imported sessions go to the menu (kept when you close SpinDrum). Pick one to load it; pick the current one again to go back to how it was saved. Import accepts several files (also dropped .json files): the first one is loaded. Sessions of other apps are refused. The x removes the selected session from the menu (the file stays).
 - new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice): every setting back to default; spins, samples and sessions are kept.
 - The plugin state saved by your DAW includes the spins (with their place in the song) and the sample paths, which are reloaded automatically.
-- Top bar: voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
+- Top bar: the ixi logo opens www.ixi-audio.net; voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
 - Standalone app: Options only has the audio settings; use Session to save and load.
 
 SHORTCUTS

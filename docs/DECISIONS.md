@@ -99,6 +99,10 @@ and decided a shared look; the owner confirmed the seven changes for SpinDrum.
 - Pitch (X) and Pan (P) stay in GENERAL: they are play-time switches with their own keys, not settings.
 - **Empty Sample menu**: "— Choose or import audio —" (was "No samples").
 - **Background swatch**: no hex label; the hex is in its tooltip ("Field colour #dde1e7. Click to change it").
-- Waiting for the guide's templates (not pushed yet): the Region as Lauki's (`templates/ui/RegionEditor.h`,
-  In / Dur / Out labels, click outside the band moves the nearest edge), the ixi logo as the site link (no
-  `www.ixi-audio.net` text), Hide Panel with the panel icon (104 px), the new `IxiUiKit.h`.
+- **Region**: the guide's `templates/ui/RegionEditor.h` (`ixi::ui::RegionSection`, Lauki's design) replaces
+  SpinDrum's own copy: labels `In 0.00s (0%)` | `Dur: 0.00s` | `Out 0.00s (100%)`, a click outside the band moves
+  the nearest edge, Full or a double-click resets it with a toast. The region is per-spin state, not a host
+  parameter, so the gesture callbacks are not used.
+- **Top bar**: the ixi logo is the site link (`ixi::ui::LogoLink`); the `www.ixi-audio.net` text link is gone.
+  Hide Panel has the panel icon and the text, 104 px. No Play / Stop button in SpinDrum (the spins always turn).
+- `IxiUiKit.h` copied from the guide (adds `playIcon`, `stopIcon`, `panelIcon`, `LogoLink`).

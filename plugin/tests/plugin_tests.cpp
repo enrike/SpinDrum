@@ -454,6 +454,20 @@ struct Runner : private Timer
                 // ---- layout: the whole panel fits at the default size
                 const int need = editor->getInspector().content.idealHeight();
                 check (need <= 960 - 44, "the panel fits without scrolling at 1280x960 (" + String (need) + " px)");
+                // ---- Region (guide template): a drag sets the selected spin's region, a double-click / Full resets it
+                {
+                    auto& content = editor->getInspector().content;
+                    auto& reg = content.region.editor;
+                    m.setSelection ({ m.spins[0].id });
+                    reg.onChange (0.25f, 0.75f);
+                    content.syncFromModel();
+                    check (std::abs (m.spins[0].regionStart - 0.25f) < 1e-6f && std::abs (m.spins[0].regionEnd - 0.75f) < 1e-6f,
+                           "region: the editor sets the selected spin's region");
+                    check (std::abs (reg.start() - 0.25f) < 1e-6f && std::abs (reg.end() - 0.75f) < 1e-6f, "region: the editor shows it");
+                    reg.reset();
+                    check (m.spins[0].regionStart == 0.0f && m.spins[0].regionEnd == 1.0f, "region: reset = the whole sample");
+                    check (toasts.last.contains ("Region reset"), "region: reset toast");
+                }
                 // ---- pause + stop all: silence after the 30 ms fade
                 m.paused = true;
                 m.stopAll();

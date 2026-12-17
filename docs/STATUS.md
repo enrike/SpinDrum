@@ -70,16 +70,14 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   by the owner on the web).
 
 - (2026-12-17) Branch `look-decisions` (from `next`), local only: the shared look decided by the owner (message from
-  the GrainBox session, guide branch `look-decisions`, not pushed yet). Done: Pitch Range + Grid and
-  Background | Hide Guides in SETTINGS & SESSIONS, Pitch Range default ±12, empty Sample menu text, no hex label
-  (DECISIONS.md "Shared look"). Tests 5/5.
+  the GrainBox session, guide branch `look-decisions` 046228c), all seven changes: Pitch Range + Grid and
+  Background | Hide Guides in SETTINGS & SESSIONS, Pitch Range default ±12, empty Sample menu text, no hex label,
+  the guide's Region (`RegionEditor.h`), the ixi logo as the site link, Hide Panel with its icon, new
+  `IxiUiKit.h` (DECISIONS.md "Shared look"). Tests 5/5 (4 new Region checks). Not pushed.
 
 ## Pending
 
-- Shared look, rest (needs the guide's `look-decisions` templates once pushed): Region from
-  `templates/ui/RegionEditor.h` (In / Dur / Out labels, click outside the band, gesture callbacks), ixi logo as
-  the link (`LogoLink`, remove the `www.ixi-audio.net` text), Hide Panel with `panelIcon` (104 px), copy the new
-  `IxiUiKit.h`.
+- `look-decisions`: the owner tries it (push when the owner says "sube"), then merge.
 
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
