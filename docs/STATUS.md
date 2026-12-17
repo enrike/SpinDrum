@@ -5,7 +5,7 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 ## Where things are (2026-12-17)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
-  https://github.com/enrike/ixi-juce-guide. Version **v0.1.1** (the shared look; v0.1.0 released 2026-12-15, pre-release).
+  https://github.com/enrike/ixi-juce-guide. Version **v0.1.1** (the shared look; released 2026-12-17, pre-release).
 - `first-version` (the whole first version, with the analysis of the original) merged into `main`
   (enrike/SpinDrum#1, 2026-12-13).
 - First version done, built and tested here (Linux):
@@ -79,7 +79,11 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 - (2026-12-17) Release v0.1.1 (the shared look): the owner created the tag `v0.1.1` before the version bump, on
   1c4f553 (`VERSION 0.1.0`). Branch `release-0.1.1`: `project(SpinDrum VERSION 0.1.1)`. Then the tag must be
-  moved to the new `main` (guide §8, "Tag created too early").
+  moved to the new `main` (guide §8, "Tag created too early"). Its run (50096149550) built Linux and Windows,
+  macOS got no hosted runner, so no Release assets. The owner deleted that tag and its Release; `release-0.1.1`
+  merged (enrike/SpinDrum#7, 3a08976); the owner tagged `v0.1.1` on 3a08976: run 50155636722 green on the
+  three platforms (macOS got a runner this time), https://github.com/enrike/SpinDrum/releases/tag/v0.1.1
+  (pre-release, the three packages; notes with the macOS note).
 
 ## Pending
 
