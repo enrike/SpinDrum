@@ -19,7 +19,7 @@ DAW, on Windows, macOS and Linux.
 - **Spins.** Hold a number key (1…9, 0 = 10) and click the field: a spin with that many squares appears and
   starts to turn. Each square plays the spin's sample when it reaches the top, where a small mark sits above the
   spin. A spin with 3 squares plays 3 hits per turn. Up to 10 spins.
-- **Place.** Left / right is the stereo pan, bottom / top the pitch (within the Pitch Range, −24…+24 semitones by
+- **Place.** Left / right is the stereo pan, bottom / top the pitch (within the Pitch Range, −12…+12 semitones by
   default). The size of a spin shows its volume. Dragging a spin moves it (the selected spins move together).
 - **Time.** Every spin turns at the global Tempo; its Turn is the length of one turn in beats (4 = one bar of
   4/4), so its hits fall on an even grid of the beat. In a DAW the host's tempo is used and, with *Sync to host*,

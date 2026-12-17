@@ -1,4 +1,4 @@
-// SpinDrum — right panel in cards: SPIN, GENERAL, SAMPLING, SETTINGS & SESSIONS (docs/DESIGN.md §5).
+// SpinDrum — right panel in cards: SPIN, GENERAL, SAMPLING, SETTINGS & SESSIONS (docs/DESIGN.md §5, guide §3).
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -139,7 +139,7 @@ private:
     Txt gridLbl;
     juce::ComboBox gridBox, scaleBox;
     ToggleRow pitchRow { juce::Colour (0xff059669) }, panRow { juce::Colour (0xff059669) };
-    Txt bgLbl, bgHex { ixi::ui::mono (9.0f), ixi::ui::slate400 };
+    Txt bgLbl;
     Btn bgBtn { {}, Btn::normal(), 10.0f }, guidesBtn { "Hide Guides (G)", Btn::normal(), 11.0f };
 
     // SAMPLING

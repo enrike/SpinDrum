@@ -264,8 +264,8 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     add ({ &restartBtn, &stopSoundsBtn });
 
     sampleLbl.setText ("Sample");
-    sampleBox.setTextWhenNoChoicesAvailable ("No samples");
-    sampleBox.setTextWhenNothingSelected ("No samples");
+    sampleBox.setTextWhenNoChoicesAvailable (u8 ("\xe2\x80\x94 Choose or import audio \xe2\x80\x94"));
+    sampleBox.setTextWhenNothingSelected (u8 ("\xe2\x80\x94 Choose or import audio \xe2\x80\x94"));
     sampleBox.setTooltip ("The sound of the selected spins (and of new spins)");
     sampleBox.onChange = [this]
     {
@@ -314,7 +314,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     pitchScale.setFont (mono (9.0f));
     pitchScale.setColour (muted);
     pitchRange.setRange (-36, 36, 1);
-    pitchRange.setTooltip ("Bottom = minimum, top = maximum (-36 to +36 st). Double-click: +/-24");
+    pitchRange.setTooltip ("Bottom = minimum, top = maximum (-36 to +36 st). Double-click: reset to +/-12 st");
     pitchRange.onValueChange = [this]
     {
         if (updating) return;
@@ -358,7 +358,6 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     panRow.seg.onChange = [this] (bool on) { if (! updating) setParam ("panOn", on ? 1.0f : 0.0f); syncParams(); };
 
     bgLbl.setText ("Background");
-    bgBtn.setTooltip ("Field background colour");
     bgBtn.onClick = [this]
     {
         auto cs = std::make_unique<ColourSelector> (ColourSelector::showColourspace | ColourSelector::showSliders);
@@ -381,7 +380,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     };
     guidesBtn.setTooltip ("Show or hide the pitch lines, the pan centre and their labels (G)");
     guidesBtn.onClick = [this] { if (onToggleGuides) onToggleGuides(); };
-    add ({ &bgLbl, &bgBtn, &bgHex, &guidesBtn });
+    add ({ &bgLbl, &bgBtn, &guidesBtn });
 
     // ---------------- SAMPLING (from Lauki)
     add ({ &samplingHead, &recBadge, &recMeter });
@@ -475,7 +474,7 @@ void InspectorContent::syncFromModel()
     durLbl.setText (item != nullptr ? String ((c.regionEnd - c.regionStart) * dur, 3) + " s of " + String (dur, 2) : String());
 
     bgBtn.setStyle ({ model.background, model.background.brighter (0.1f), line, slate700 });
-    bgHex.setText ("#" + model.background.toDisplayString (false).toLowerCase());
+    bgBtn.setTooltip ("Field colour #" + model.background.toDisplayString (false).toLowerCase() + ". Click to change it");
     setGuidesText (model.guidesVisible);
     pauseBtn.setStyle (model.paused.load() ? Btn::active() : Btn::normal());
     pauseBtn.setButtonText (model.paused.load() ? "Resume all (Space)" : "Pause all (Space)");
@@ -515,8 +514,8 @@ void InspectorContent::mouseDoubleClick (const MouseEvent& e)
 {
     if (e.eventComponent == &pitchRange)
     {
-        setParam ("pitchMin", -24.0f);
-        setParam ("pitchMax", 24.0f);
+        setParam ("pitchMin", -12.0f);
+        setParam ("pitchMax", 12.0f);
         syncParams();
     }
 }
@@ -687,34 +686,10 @@ void InspectorContent::resized()
     two (pauseBtn, stopAllBtn);
     y -= btnGap;
     sep();
-    pitchLbl.setBounds (ix, y, iw - 100, 16);
-    pitchVal.setBounds (ix + iw - 100, y, 100, 16);
-    y += 16;
-    pitchRange.setBounds (ix - 5, y, iw + 10, 22);
-    y += 21;
-    pitchScale.setBounds (ix, y, iw, 12);
-    y += 12 + 4;
-    {
-        auto r = Rectangle<int> (ix, y, iw, 22);
-        gridLbl.setBounds (r.removeFromLeft (38));
-        r.removeFromLeft (6);
-        gridBox.setBounds (r.removeFromLeft (92));
-        r.removeFromLeft (6);
-        scaleBox.setBounds (r);
-        y += 22 + 2;
-    }
     row (pitchRow);
     separators.push_back ({ (int) cards.size(), y });
     row (panRow);
-    sep();
-    {
-        const int half = (iw - 6) / 2;
-        bgLbl.setBounds (ix, y, 66, btnH);
-        bgBtn.setBounds (ix + 68, y + 2, 26, btnH - 4);
-        bgHex.setBounds (ix + 98, y, half - 98, btnH);
-        guidesBtn.setBounds (ix + iw - half, y, half, btnH);
-        y += btnH + cardPad;
-    }
+    y += cardPad - 2;
     cards.push_back ({ x0, top, cw, y - top });
     y += cardGap;
 
@@ -744,7 +719,33 @@ void InspectorContent::resized()
     y += cardPad;
     head (settingsHead, nullptr);
     sessionRow.setBounds (ix, y, iw, ixi::SessionRow::idealHeight);
-    y += ixi::SessionRow::idealHeight + cardPad;
+    y += ixi::SessionRow::idealHeight;
+    sep();
+    pitchLbl.setBounds (ix, y, iw - 100, 16);
+    pitchVal.setBounds (ix + iw - 100, y, 100, 16);
+    y += 16;
+    pitchRange.setBounds (ix - 5, y, iw + 10, 22);
+    y += 21;
+    pitchScale.setBounds (ix, y, iw, 12);
+    y += 12 + 4;
+    {
+        auto r = Rectangle<int> (ix, y, iw, 22);
+        gridLbl.setBounds (r.removeFromLeft (38));
+        r.removeFromLeft (6);
+        gridBox.setBounds (r.removeFromLeft (92));
+        r.removeFromLeft (6);
+        scaleBox.setBounds (r);
+        y += 22 + 2;
+    }
+    y -= 2;
+    sep();
+    {
+        const int half = (iw - 6) / 2;
+        bgLbl.setBounds (ix, y, 66, btnH);
+        bgBtn.setBounds (ix + 68, y + 2, 26, btnH - 4);
+        guidesBtn.setBounds (ix + iw - half, y, half, btnH);
+        y += btnH + cardPad;
+    }
     cards.push_back ({ x0, top, cw, y - top });
     y += cardGap;
     contentHeight = y;
