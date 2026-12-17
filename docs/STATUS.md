@@ -73,11 +73,12 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   the GrainBox session, guide branch `look-decisions` 046228c), all seven changes: Pitch Range + Grid and
   Background | Hide Guides in SETTINGS & SESSIONS, Pitch Range default ±12, empty Sample menu text, no hex label,
   the guide's Region (`RegionEditor.h`), the ixi logo as the site link, Hide Panel with its icon, new
-  `IxiUiKit.h` (DECISIONS.md "Shared look"). Tests 5/5 (4 new Region checks). Not pushed.
+  `IxiUiKit.h` (DECISIONS.md "Shared look"). Tests 5/5 (4 new Region checks), also built with GCC 11 (the CI's).
+  Tried by the owner (Linux Standalone, run 50047713031) and merged into `main` (enrike/SpinDrum#6). Next work on
+  `next`, reset to `main`.
 
 ## Pending
 
-- `look-decisions`: the owner tries it (push when the owner says "sube"), then merge.
 
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
