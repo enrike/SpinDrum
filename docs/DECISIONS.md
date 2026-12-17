@@ -86,3 +86,23 @@ Taken while building; the owner can change any of them.
   is down, the same as E held, as the original's Hold button; the per-spin Hold switch is gone (and the
   `hold` field of sessions: ignored when read, no longer written). It is how a spin is left a little behind
   another one, as a DJ's hand on a record; with Sync the lag is kept as the spin's offset in the song.
+
+## Shared look (2026-12-17)
+
+The owner reviewed the design of every ixi app (GrainBox `docs/DESIGN-REVIEW.md`, guide branch `look-decisions`)
+and decided a shared look; the owner confirmed the seven changes for SpinDrum.
+
+- **Pitch Range + Grid** moved from GENERAL to SETTINGS & SESSIONS, after the Session rows, then
+  **Background | Hide Guides** (guide §3 order). The label stays "Pitch Range", format `-12 to +12 st`.
+- **Pitch Range default ±12** (was ±24, decision 3 above): parameters, `reset to default`, double-click, sessions
+  without a range. Sessions and DAW projects saved with a range keep it.
+- Pitch (X) and Pan (P) stay in GENERAL: they are play-time switches with their own keys, not settings.
+- **Empty Sample menu**: "— Choose or import audio —" (was "No samples").
+- **Background swatch**: no hex label; the hex is in its tooltip ("Field colour #dde1e7. Click to change it").
+- **Region**: the guide's `templates/ui/RegionEditor.h` (`ixi::ui::RegionSection`, Lauki's design) replaces
+  SpinDrum's own copy: labels `In 0.00s (0%)` | `Dur: 0.00s` | `Out 0.00s (100%)`, a click outside the band moves
+  the nearest edge, Full or a double-click resets it with a toast. The region is per-spin state, not a host
+  parameter, so the gesture callbacks are not used.
+- **Top bar**: the ixi logo is the site link (`ixi::ui::LogoLink`); the `www.ixi-audio.net` text link is gone.
+  Hide Panel has the panel icon and the text, 104 px. No Play / Stop button in SpinDrum (the spins always turn).
+- `IxiUiKit.h` copied from the guide (adds `playIcon`, `stopIcon`, `panelIcon`, `LogoLink`).

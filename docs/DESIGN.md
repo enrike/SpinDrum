@@ -73,7 +73,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 
 ## 5. UI
 
-- **Top bar** (template): SpinDrum + v0.1.0 + site link + ixi logo; master box (voices badge, L/R meters,
+- **Top bar** (template): SpinDrum + v0.1.0 + ixi logo (the site link, guide §3); master box (voices badge, L/R meters,
   Vol); Rec WAV; Help; Hide Panel.
 - **Field** (`ui/FieldComponent`): background colour (setting); a faint tick above each spin at 12 o'clock
   (where its hits happen, decision 7); optional pitch grid lines (G, as Slicer/Lauki). Spins drawn by code: N squares on a
@@ -82,11 +82,11 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
   (sound, volume dB, pitch, pan, turn). Redraw 15 fps, 60 while dragging.
 - **Right panel cards**:
   - **SPIN** (selected spins): Create (N) · Delete · shape 1–10 · Turn · Volume dB · Mute · Hold ·
-    Restart · Stop sounds; Sample menu + `Load Sample(s) | delete | delete all`; Region (start–end).
-  - **GENERAL**: Tempo + Sync; Pitch range (min/max); Grid + Scale; Pitch on/off; Pan on/off;
-    Background + Hide Guides (G).
+    Restart · Stop sounds; Sample menu + `Load Sample(s) | delete | delete all`; Region (Start / End, the guide's `RegionEditor.h`).
+  - **GENERAL**: Tempo + Sync; Pause all / Stop all sounds; Pitch on/off; Pan on/off.
   - **SAMPLING** (guide, R).
-  - **SETTINGS & SESSIONS** (guide).
+  - **SETTINGS & SESSIONS** (guide §3 order): the Session rows; Pitch Range (min/max, default ±12) + Grid / Scale;
+    Background | Hide Guides (G). (Pitch Range, Grid and Background were in GENERAL until 2026-12-17.)
 - **Mouse** (original): number key held + click on empty space = new spin; click = select (Shift adds);
   drag = move (the group if several are selected); drag on empty space = box selection.
 - **Keys**: original meaning where it does not clash with the guide:

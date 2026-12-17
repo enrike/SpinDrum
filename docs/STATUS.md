@@ -2,13 +2,12 @@
 
 Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md and docs/ORIGINAL.md.
 
-## Where things are (2026-12-14)
+## Where things are (2026-12-17)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
-  https://github.com/enrike/ixi-juce-guide. Version **v0.1.0** (not released).
+  https://github.com/enrike/ixi-juce-guide. Version **v0.1.0** (released 2026-12-15, pre-release).
 - `first-version` (the whole first version, with the analysis of the original) merged into `main`
-  (enrike/SpinDrum#1, 2026-12-13). Next work on the branch `next`. Not released yet: a `v0.1.0` tag on `main`
-  would publish it (the owner creates the tag).
+  (enrike/SpinDrum#1, 2026-12-13).
 - First version done, built and tested here (Linux):
   - `dsp/SpinEngine` — spins, free / host clock, Q on the next beat, hold / pause, 32 voices, region, pitch,
     pan, mute / stop fades, saved offsets. `plugin/tests/engine_tests.cpp`: 101 checks at 44.1 / 48 / 96 kHz.
@@ -67,11 +66,19 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 - (2026-12-15) **v0.1.0 released**: tag on `main` (6028240) created by the owner; tag build (run 49643077470)
   green on the three platforms after re-running macOS (no hosted macOS arm64 runner the first times);
-  https://github.com/enrike/SpinDrum/releases/tag/v0.1.0 (pre-release, the three packages).
+  https://github.com/enrike/SpinDrum/releases/tag/v0.1.0 (pre-release, the three packages; title and notes set
+  by the owner on the web).
+
+- (2026-12-17) Branch `look-decisions` (from `next`), local only: the shared look decided by the owner (message from
+  the GrainBox session, guide branch `look-decisions` 046228c), all seven changes: Pitch Range + Grid and
+  Background | Hide Guides in SETTINGS & SESSIONS, Pitch Range default ±12, empty Sample menu text, no hex label,
+  the guide's Region (`RegionEditor.h`), the ixi logo as the site link, Hide Panel with its icon, new
+  `IxiUiKit.h` (DECISIONS.md "Shared look"). Tests 5/5 (4 new Region checks). Not pushed.
 
 ## Pending
 
-- Release v0.1.0: title and notes to be set by the owner on the web (it was created there, empty).
+- `look-decisions`: the owner tries it (push when the owner says "sube"), then merge.
+
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.

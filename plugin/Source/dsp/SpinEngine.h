@@ -76,7 +76,7 @@ struct SpinTable
 struct Params
 {
     float masterDb = 0.0f;
-    float pitchMin = -24.0f, pitchMax = 24.0f;
+    float pitchMin = -12.0f, pitchMax = 12.0f;
     PitchGrid pitchGrid = PitchGrid::Off;
     int scale = kDefaultScale;
     bool pitchOn = true, panOn = true;

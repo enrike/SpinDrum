@@ -31,109 +31,6 @@ void SpinDrumLookAndFeel::drawLinearSlider (Graphics& g, int x, int y, int w, in
     }
 }
 
-// ---------------------------------------------------------------- RegionEditor (from Lauki)
-void RegionEditor::setData (const SampleItem* item, float s, float e)
-{
-    const int id = item != nullptr ? item->id : 0;
-    if (id != sampleId) { sampleId = id; cache = {}; }
-    hasPeaks = item != nullptr;
-    if (item != nullptr) peaks = item->peaks;
-    if (! exactlyEqual (s, ts) || ! exactlyEqual (e, te) || cache.isNull()) { ts = s; te = e; repaint(); }
-}
-
-RegionEditor::Mode RegionEditor::modeAt (float x) const
-{
-    const float w = (float) getWidth();
-    const float xs = ts * w, xe = te * w;
-    if (std::abs (x - xs) <= 7 && x <= xe - 2) return Start;
-    if (std::abs (x - xe) <= 7) return End;
-    if (std::abs (x - xs) <= 7) return Start;
-    if (x > xs && x < xe) return Band;
-    return x < xs ? Start : End;
-}
-
-void RegionEditor::paint (Graphics& g)
-{
-    const int w = getWidth(), h = getHeight();
-    const String key = String (sampleId) + ":" + String (w) + "x" + String (h);
-    if (cache.isNull() || cacheKey != key)
-    {
-        cacheKey = key;
-        const float sc = (float) Component::getApproximateScaleFactorForComponent (this);
-        cache = Image (Image::ARGB, std::max (1, roundToInt (w * sc)), std::max (1, roundToInt (h * sc)), true);
-        Graphics cg (cache);
-        cg.addTransform (AffineTransform::scale (sc));
-        cg.fillAll (slate100);
-        if (! hasPeaks)
-        {
-            cg.setColour (slate300);
-            cg.drawHorizontalLine (h / 2, 0.0f, (float) w);
-        }
-        else
-        {
-            ColourGradient grad (Colour (0xff7c3aed), 0, 0, Colour (0xfff97316), (float) w, 0, false);
-            grad.addColour (0.5, Colour (0xffec4899));
-            cg.setGradientFill (grad);
-            const float bw = (float) w / NUM_PEAKS, cy = h * 0.5f;
-            for (int i = 0; i < NUM_PEAKS; ++i)
-            {
-                const float amp = std::max (0.06f, peaks[(size_t) i]) * (h * 0.82f);
-                cg.fillRect (i * bw, cy - amp / 2, std::max (1.0f, bw - 0.5f), amp);
-            }
-        }
-    }
-    g.drawImage (cache, getLocalBounds().toFloat());
-    const float xs = ts * w, xe = te * w;
-    g.setColour (slate900.withAlpha (0.35f));
-    g.fillRect (0.0f, 0.0f, xs, (float) h);
-    g.fillRect (xe, 0.0f, w - xe, (float) h);
-    g.setColour (blue500.withAlpha (mode == Band ? 0.16f : 0.1f));
-    g.fillRect (xs, 0.0f, xe - xs, (float) h);
-    for (float x : { xs, xe })
-    {
-        auto r = Rectangle<float> (10.0f, (float) h).withCentre ({ jlimit (5.0f, w - 5.0f, x), h * 0.5f });
-        g.setColour (slate900); g.fillRect (r);
-        g.setColour (Colours::white); g.drawRect (r, 1.0f);
-    }
-    g.setColour (slate300);
-    g.drawRect (getLocalBounds(), 1);
-}
-
-void RegionEditor::mouseMove (const MouseEvent& e)
-{
-    setMouseCursor (modeAt (e.position.x) == Band ? MouseCursor::DraggingHandCursor : MouseCursor::LeftRightResizeCursor);
-}
-
-void RegionEditor::mouseDown (const MouseEvent& e)
-{
-    mode = modeAt (e.position.x);
-    startTs = ts; startTe = te;
-    if (mode != Band) mouseDrag (e);
-}
-
-void RegionEditor::mouseDrag (const MouseEvent& e)
-{
-    const float w = (float) std::max (1, getWidth());
-    float s = ts, en = te;
-    if (mode == Start) s = jlimit (0.0f, en - MIN_REGION, e.position.x / w);
-    else if (mode == End) en = jlimit (s + MIN_REGION, 1.0f, e.position.x / w);
-    else if (mode == Band)
-    {
-        const float span = startTe - startTs, d = (float) e.getDistanceFromDragStartX() / w;
-        s = startTs + d; en = startTe + d;
-        if (s < 0) { s = 0; en = span; }
-        if (en > 1) { en = 1; s = 1 - span; }
-    }
-    else return;
-    if (! exactlyEqual (s, ts) || ! exactlyEqual (en, te)) { ts = s; te = en; repaint(); if (onChange) onChange (ts, te); }
-}
-
-void RegionEditor::mouseDoubleClick (const MouseEvent&)
-{
-    ts = 0; te = 1; repaint();
-    if (onChange) onChange (0, 1);
-}
-
 // ---------------------------------------------------------------- RecMeter (from Lauki)
 static constexpr float RM_MIN = -60, RM_MAX = 6, RM_FLOOR = -90, RM_FALL = 22;
 
@@ -264,8 +161,8 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     add ({ &restartBtn, &stopSoundsBtn });
 
     sampleLbl.setText ("Sample");
-    sampleBox.setTextWhenNoChoicesAvailable ("No samples");
-    sampleBox.setTextWhenNothingSelected ("No samples");
+    sampleBox.setTextWhenNoChoicesAvailable (u8 ("\xe2\x80\x94 Choose or import audio \xe2\x80\x94"));
+    sampleBox.setTextWhenNothingSelected (u8 ("\xe2\x80\x94 Choose or import audio \xe2\x80\x94"));
     sampleBox.setTooltip ("The sound of the selected spins (and of new spins)");
     sampleBox.onChange = [this]
     {
@@ -285,12 +182,9 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     deleteAllBtn.onConfirm = [this] { model.deleteAllSamples(); };
     add ({ &sampleLbl, &sampleBox, &loadBtn, &deleteSampleBtn, &deleteAllBtn });
 
-    regionLbl.setText ("Region (Start / End)");
-    region.setTooltip ("The part of the sample each hit plays: drag the handles or the band; double-click = the whole sample");
-    region.onChange = [this] (float s, float e) { model.setRegion (s, e); };
-    fullBtn.setTooltip ("The whole sample");
-    fullBtn.onClick = [this] { model.setRegion (0, 1); };
-    add ({ &regionLbl, &fullBtn, &region, &inLbl, &durLbl, &outLbl });
+    region.editor.onChange = [this] (float s, float e) { model.setRegion (s, e); };
+    region.editor.onReset = [this] { model.notifyToast (u8 ("Region reset to the whole sample (0% \xe2\x80\x93 100%).")); };
+    add ({ &region });
 
     // ---------------- GENERAL
     add ({ &generalHead, &clockBadge });
@@ -314,7 +208,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     pitchScale.setFont (mono (9.0f));
     pitchScale.setColour (muted);
     pitchRange.setRange (-36, 36, 1);
-    pitchRange.setTooltip ("Bottom = minimum, top = maximum (-36 to +36 st). Double-click: +/-24");
+    pitchRange.setTooltip ("Bottom = minimum, top = maximum (-36 to +36 st). Double-click: reset to +/-12 st");
     pitchRange.onValueChange = [this]
     {
         if (updating) return;
@@ -358,7 +252,6 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     panRow.seg.onChange = [this] (bool on) { if (! updating) setParam ("panOn", on ? 1.0f : 0.0f); syncParams(); };
 
     bgLbl.setText ("Background");
-    bgBtn.setTooltip ("Field background colour");
     bgBtn.onClick = [this]
     {
         auto cs = std::make_unique<ColourSelector> (ColourSelector::showColourspace | ColourSelector::showSliders);
@@ -381,7 +274,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     };
     guidesBtn.setTooltip ("Show or hide the pitch lines, the pan centre and their labels (G)");
     guidesBtn.onClick = [this] { if (onToggleGuides) onToggleGuides(); };
-    add ({ &bgLbl, &bgBtn, &bgHex, &guidesBtn });
+    add ({ &bgLbl, &bgBtn, &guidesBtn });
 
     // ---------------- SAMPLING (from Lauki)
     add ({ &samplingHead, &recBadge, &recMeter });
@@ -468,14 +361,12 @@ void InspectorContent::syncFromModel()
     deleteSampleBtn.setEnabled (sampleIdx >= 0);
     deleteAllBtn.setEnabled (! model.library.empty());
     const auto* item = model.getSample (c.sampleId);
-    region.setData (item, c.regionStart, c.regionEnd);
-    const double dur = item != nullptr ? item->duration : 0.0;
-    inLbl.setText (item != nullptr ? String (c.regionStart * dur, 3) + " s" : String ("--"));
-    outLbl.setText (item != nullptr ? String (c.regionEnd * dur, 3) + " s" : String ("--"));
-    durLbl.setText (item != nullptr ? String ((c.regionEnd - c.regionStart) * dur, 3) + " s of " + String (dur, 2) : String());
+    region.editor.setPeaks (item != nullptr ? item->id : 0,
+                            item != nullptr ? std::vector<float> (item->peaks.begin(), item->peaks.end()) : std::vector<float>());
+    region.setValues (c.regionStart, c.regionEnd, item != nullptr ? item->duration : 0.0);
 
     bgBtn.setStyle ({ model.background, model.background.brighter (0.1f), line, slate700 });
-    bgHex.setText ("#" + model.background.toDisplayString (false).toLowerCase());
+    bgBtn.setTooltip ("Field colour #" + model.background.toDisplayString (false).toLowerCase() + ". Click to change it");
     setGuidesText (model.guidesVisible);
     pauseBtn.setStyle (model.paused.load() ? Btn::active() : Btn::normal());
     pauseBtn.setButtonText (model.paused.load() ? "Resume all (Space)" : "Pause all (Space)");
@@ -515,8 +406,8 @@ void InspectorContent::mouseDoubleClick (const MouseEvent& e)
 {
     if (e.eventComponent == &pitchRange)
     {
-        setParam ("pitchMin", -24.0f);
-        setParam ("pitchMax", 24.0f);
+        setParam ("pitchMin", -12.0f);
+        setParam ("pitchMax", 12.0f);
         syncParams();
     }
 }
@@ -593,7 +484,7 @@ void InspectorContent::resized()
     const int W = getWidth();
     cards.clear();
     separators.clear();
-    constexpr int cardGap = 6, cardPad = 8, btnH = 24, btnGap = 5, rowH = 24, regionH = 28;
+    constexpr int cardGap = 6, cardPad = 8, btnH = 24, btnGap = 5, rowH = 24;
     int y = cardGap;
     const int x0 = 8, cw = W - 16, ix = x0 + 10, iw = cw - 20;
     auto sep = [&] { y += 6; separators.push_back ({ (int) cards.size(), y }); y += 5; };
@@ -664,15 +555,8 @@ void InspectorContent::resized()
         y += btnH;
     }
     sep();
-    regionLbl.setBounds (ix, y, iw - 50, 18);
-    fullBtn.setBounds (ix + iw - 40, y, 40, 18);
-    y += 21;
-    region.setBounds (ix, y, iw, regionH);
-    y += regionH + 3;
-    inLbl.setBounds (ix, y, iw / 3, 12);
-    durLbl.setBounds (ix + iw / 6, y, iw * 2 / 3, 12);
-    outLbl.setBounds (ix + iw - iw / 3, y, iw / 3, 12);
-    y += 12 + cardPad;
+    region.setBounds (ix, y, iw, ixi::ui::RegionSection::kHeight);
+    y += ixi::ui::RegionSection::kHeight + cardPad;
     cards.push_back ({ x0, top, cw, y - top });
     y += cardGap;
 
@@ -687,34 +571,10 @@ void InspectorContent::resized()
     two (pauseBtn, stopAllBtn);
     y -= btnGap;
     sep();
-    pitchLbl.setBounds (ix, y, iw - 100, 16);
-    pitchVal.setBounds (ix + iw - 100, y, 100, 16);
-    y += 16;
-    pitchRange.setBounds (ix - 5, y, iw + 10, 22);
-    y += 21;
-    pitchScale.setBounds (ix, y, iw, 12);
-    y += 12 + 4;
-    {
-        auto r = Rectangle<int> (ix, y, iw, 22);
-        gridLbl.setBounds (r.removeFromLeft (38));
-        r.removeFromLeft (6);
-        gridBox.setBounds (r.removeFromLeft (92));
-        r.removeFromLeft (6);
-        scaleBox.setBounds (r);
-        y += 22 + 2;
-    }
     row (pitchRow);
     separators.push_back ({ (int) cards.size(), y });
     row (panRow);
-    sep();
-    {
-        const int half = (iw - 6) / 2;
-        bgLbl.setBounds (ix, y, 66, btnH);
-        bgBtn.setBounds (ix + 68, y + 2, 26, btnH - 4);
-        bgHex.setBounds (ix + 98, y, half - 98, btnH);
-        guidesBtn.setBounds (ix + iw - half, y, half, btnH);
-        y += btnH + cardPad;
-    }
+    y += cardPad - 2;
     cards.push_back ({ x0, top, cw, y - top });
     y += cardGap;
 
@@ -744,7 +604,33 @@ void InspectorContent::resized()
     y += cardPad;
     head (settingsHead, nullptr);
     sessionRow.setBounds (ix, y, iw, ixi::SessionRow::idealHeight);
-    y += ixi::SessionRow::idealHeight + cardPad;
+    y += ixi::SessionRow::idealHeight;
+    sep();
+    pitchLbl.setBounds (ix, y, iw - 100, 16);
+    pitchVal.setBounds (ix + iw - 100, y, 100, 16);
+    y += 16;
+    pitchRange.setBounds (ix - 5, y, iw + 10, 22);
+    y += 21;
+    pitchScale.setBounds (ix, y, iw, 12);
+    y += 12 + 4;
+    {
+        auto r = Rectangle<int> (ix, y, iw, 22);
+        gridLbl.setBounds (r.removeFromLeft (38));
+        r.removeFromLeft (6);
+        gridBox.setBounds (r.removeFromLeft (92));
+        r.removeFromLeft (6);
+        scaleBox.setBounds (r);
+        y += 22 + 2;
+    }
+    y -= 2;
+    sep();
+    {
+        const int half = (iw - 6) / 2;
+        bgLbl.setBounds (ix, y, 66, btnH);
+        bgBtn.setBounds (ix + 68, y + 2, 26, btnH - 4);
+        guidesBtn.setBounds (ix + iw - half, y, half, btnH);
+        y += btnH + cardPad;
+    }
     cards.push_back ({ x0, top, cw, y - top });
     y += cardGap;
     contentHeight = y;

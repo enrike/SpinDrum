@@ -1,4 +1,4 @@
-// SpinDrum — right panel in cards: SPIN, GENERAL, SAMPLING, SETTINGS & SESSIONS (docs/DESIGN.md §5).
+// SpinDrum — right panel in cards: SPIN, GENERAL, SAMPLING, SETTINGS & SESSIONS (docs/DESIGN.md §5, guide §3).
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -6,6 +6,7 @@
 #include "../Model.h"
 #include "../ixi/look/IxiUiKit.h"
 #include "../ixi/session/SessionRow.h"
+#include "../ixi/ui/RegionEditor.h"
 
 namespace spindrum
 {
@@ -16,31 +17,6 @@ class SpinDrumLookAndFeel : public ixi::ui::IxiLookAndFeel
 public:
     void drawLinearSlider (juce::Graphics&, int x, int y, int w, int h, float pos, float minPos, float maxPos,
                            juce::Slider::SliderStyle, juce::Slider&) override;
-};
-
-/** Sample region with the waveform, Start / End handles and a draggable band (from Lauki). */
-class RegionEditor : public juce::Component, public juce::SettableTooltipClient
-{
-public:
-    void setData (const SampleItem* item, float start, float end);
-    std::function<void (float, float)> onChange;    // while dragging
-    std::function<void()> onDragEnd;
-    void paint (juce::Graphics&) override;
-    void mouseDown (const juce::MouseEvent&) override;
-    void mouseDrag (const juce::MouseEvent&) override;
-    void mouseUp (const juce::MouseEvent&) override { if (onDragEnd) onDragEnd(); mode = None; }
-    void mouseMove (const juce::MouseEvent&) override;
-    void mouseDoubleClick (const juce::MouseEvent&) override;
-private:
-    enum Mode { None, Start, End, Band };
-    Mode modeAt (float x) const;
-    std::array<float, NUM_PEAKS> peaks {};
-    bool hasPeaks = false;
-    float ts = 0, te = 1, startTs = 0, startTe = 1;
-    Mode mode = None;
-    juce::Image cache;
-    juce::String cacheKey;
-    int sampleId = 0;
 };
 
 /** SAMPLING card meter: the chosen source (one bar if mono) with the Start at level (from Lauki). */
@@ -77,6 +53,7 @@ public:
     // for the tests
     ixi::SessionRow sessionRow { "SpinDrum" };
     ixi::ui::StyledButton createBtn { "Create", ixi::ui::StyledButton::dark(), 11.0f };
+    ixi::ui::RegionSection region;   // guide template (Lauki's Region)
 
 private:
     void spinsChanged() override { syncFromModel(); }
@@ -119,13 +96,10 @@ private:
     bool holdShown = false;
     Btn holdBtn { "Hold", Btn::normal(), 11.0f };   // momentary: holds the selected spins while pressed
     Btn restartBtn { "Restart (Q)", Btn::normal(), 11.0f }, stopSoundsBtn { "Stop sounds (S)", Btn::normal(), 11.0f };
-    Txt sampleLbl, regionLbl, inLbl { ixi::ui::mono (9.0f), ixi::ui::muted },
-        durLbl { ixi::ui::mono (9.0f), ixi::ui::muted, juce::Justification::centred },
-        outLbl { ixi::ui::mono (9.0f), ixi::ui::muted, juce::Justification::centredRight };
+    Txt sampleLbl;
     juce::ComboBox sampleBox;
-    Btn loadBtn { "Load Sample(s)", Btn::dark(), 11.0f }, fullBtn { "Full", Btn::normal(), 10.0f };
+    Btn loadBtn { "Load Sample(s)", Btn::dark(), 11.0f };
     ixi::ui::ConfirmButton deleteSampleBtn { "delete", Btn::danger(), 10.0f }, deleteAllBtn { "delete all", Btn::danger(), 10.0f };
-    RegionEditor region;
 
     // GENERAL
     ixi::ui::Heading generalHead { "General" };
@@ -139,7 +113,7 @@ private:
     Txt gridLbl;
     juce::ComboBox gridBox, scaleBox;
     ToggleRow pitchRow { juce::Colour (0xff059669) }, panRow { juce::Colour (0xff059669) };
-    Txt bgLbl, bgHex { ixi::ui::mono (9.0f), ixi::ui::slate400 };
+    Txt bgLbl;
     Btn bgBtn { {}, Btn::normal(), 10.0f }, guidesBtn { "Hide Guides (G)", Btn::normal(), 11.0f };
 
     // SAMPLING

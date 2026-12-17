@@ -880,8 +880,8 @@ void Model::applySettingsJson (const var& g)
     setParam ("masterVolume", (float) num (g["masterVolumeDb"], MIN_DB, MAX_DB, 0));
     setParam ("tempo", (float) num (g["tempo"], MIN_BPM, MAX_BPM, 120));
     setParam ("sync", g["sync"].isVoid() || (bool) g["sync"] ? 1.0f : 0.0f);
-    int lo = (int) std::lround (num (g["pitchMin"], -36, 36, -24)), hi = (int) std::lround (num (g["pitchMax"], -36, 36, 24));
-    if (lo >= hi) { lo = -24; hi = 24; }
+    int lo = (int) std::lround (num (g["pitchMin"], -36, 36, -12)), hi = (int) std::lround (num (g["pitchMax"], -36, 36, 12));
+    if (lo >= hi) { lo = -12; hi = 12; }
     setParam ("pitchMin", (float) lo);
     setParam ("pitchMax", (float) hi);
     int grid = 0;

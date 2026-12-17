@@ -7,7 +7,7 @@ using namespace juce;
 using namespace ixi::ui;
 
 const char* const HELP_TEXT = R"(THE IDEA
-SpinDrum is a rhythm machine of spinning wheels. Each spin is a ring of 1 to 10 squares (the number in the middle) that turns clockwise and plays its sample every time one of its squares passes 12 o'clock, where the small mark above it is. A spin with 3 squares plays 3 hits per turn; a 3 and a 4 with the same turn play 3 against 4. Where a spin is sets how it sounds: left <-> right = stereo pan, bottom <-> top = pitch (from the minimum to the maximum of the Pitch Range, -24 to +24 semitones by default); its size is its volume. Up to 10 spins.
+SpinDrum is a rhythm machine of spinning wheels. Each spin is a ring of 1 to 10 squares (the number in the middle) that turns clockwise and plays its sample every time one of its squares passes 12 o'clock, where the small mark above it is. A spin with 3 squares plays 3 hits per turn; a 3 and a 4 with the same turn play 3 against 4. Where a spin is sets how it sounds: left <-> right = stereo pan, bottom <-> top = pitch (from the minimum to the maximum of the Pitch Range, -12 to +12 semitones by default); its size is its volume. Up to 10 spins.
 
 GET STARTED
 - Load a sample: Load Sample(s) in the SPIN card, or drop audio files on the window. The first one becomes the current sound and goes to the selected spins.
@@ -33,13 +33,13 @@ SPINS
 
 SAMPLE AND REGION
 - Sample: the sound of the selected spins (and of new spins). Under it: Load Sample(s); delete (click twice) removes the sample shown from the library and the spins that play it go silent; delete all (click twice) empties the library. The files on disk are never touched.
-- Region: the part of the sample each hit plays. Drag the dark handles for Start and End, drag the band to move it; Full or a double-click = the whole sample.
+- Region: the part of the sample each hit plays. Drag the dark handles for Start and End (a click outside the band moves the nearest edge there), drag the band to move it; Full or a double-click = the whole sample. Under it: In, Dur and Out in seconds.
 
-PITCH AND PAN (GENERAL CARD)
-- Pitch Range sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-24). Pitch (X) off: every sample plays as it is.
-- Grid sets what a dragged spin sticks to (pitch only): Off = free, Cents = the cent marks on the left (10 or 50 cents, by the size of the window), Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch).
-- Pan (P) off: every spin in the centre.
-- Background changes the field colour; Guides (G) shows or hides the pitch lines and the pan centre.
+PITCH AND PAN
+- Pitch Range (SETTINGS & SESSIONS card) sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-12). Pitch (X, GENERAL card) off: every sample plays as it is.
+- Grid (under Pitch Range) sets what a dragged spin sticks to (pitch only): Off = free, Cents = the cent marks on the left (10 or 50 cents, by the size of the window), Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch).
+- Pan (P, GENERAL card) off: every spin in the centre.
+- Background (SETTINGS & SESSIONS card) changes the field colour; Guides (G) shows or hides the pitch lines and the pan centre.
 
 SAMPLING
 - Records a sound into the library. Source: Input 1, Input 2, Input 1+2 (stereo), SpinDrum output (after the master Vol) or Input + SpinDrum output. Inputs 1 and 2 make mono samples, the rest stereo.
@@ -52,7 +52,7 @@ SETTINGS & SESSIONS, TOP BAR
 - Saved and imported sessions go to the menu (kept when you close SpinDrum). Pick one to load it; pick the current one again to go back to how it was saved. Import accepts several files (also dropped .json files): the first one is loaded. Sessions of other apps are refused. The x removes the selected session from the menu (the file stays).
 - new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice): every setting back to default; spins, samples and sessions are kept.
 - The plugin state saved by your DAW includes the spins (with their place in the song) and the sample paths, which are reloaded automatically.
-- Top bar: voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
+- Top bar: the ixi logo opens www.ixi-audio.net; voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
 - Standalone app: Options only has the audio settings; use Session to save and load.
 
 SHORTCUTS
