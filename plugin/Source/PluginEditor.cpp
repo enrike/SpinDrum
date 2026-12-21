@@ -140,6 +140,7 @@ bool SpinDrumEditor::keyPressed (const KeyPress& k)
     const auto mods = k.getModifiers();
     if (k == KeyPress::escapeKey)
     {
+        if (field.cancelSoundDrag()) return true;
         if (help.isVisible()) { help.setVisible (false); return true; }
         unfocusAllComponents();
         model.stopAll();

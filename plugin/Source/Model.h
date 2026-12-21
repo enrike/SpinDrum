@@ -158,6 +158,14 @@ public:
     void stopSoundsSelected();                     // S
     void stopAll();
     void setSampleForSelection (int sampleId);     // the Sample menu
+    /** The spins that get `fromId`'s sound when it is dropped on `toId` (guide §3, the right-button drag): every
+        selected spin but `fromId` when `toId` is selected (and `toSelection`), else `toId` alone; none on itself. */
+    std::vector<int> soundTargets (int fromId, int toId, bool toSelection = true) const;
+    /** Copies `fromId`'s sound (sample + region) to soundTargets(); toasts what it did. Returns how many got it. */
+    int copySound (int fromId, int toId, bool toSelection = true);
+    /** Clones the selected spins (as Lauki's Clone pad): each copy `dxNorm` to the right (left at the edge), same
+        pitch, sounding at once like a new spin; the copies get selected. Returns how many were made. */
+    int cloneSelected (float dxNorm);
     void togglePause();
     void spinChanged (Spin& s);                    // writes the engine table
     void pushAll();                                // every spin to the engine

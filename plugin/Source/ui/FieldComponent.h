@@ -24,6 +24,11 @@ public:
     std::function<void()> onCreatedWithKey;
     std::function<void()> onImportSound;   // the context menu's "import sound…" (Load Sample(s))
 
+    /** Esc during a right-button sound drag: drops nothing. False when no sound drag is on. */
+    bool cancelSoundDrag();
+    bool isDraggingSound() const { return drag == Drag::Sound && moved; }
+    void cloneSelected();                  // the context menu's "clone spin(s)"
+
     void invalidateGuides() { guides = {}; repaint(); }
 
     // geometry (also used by the tests)
@@ -56,12 +61,18 @@ private:
     void paintSpin (juce::Graphics&, const Spin&, double now);
     void endDrag();
     void showSpinMenu (int id);
+    void paintSoundDrag (juce::Graphics&);
 
     Model& model;
     juce::Image guides;
     juce::String guidesKey;
 
-    enum class Drag { None, Spins, Box } drag = Drag::None;
+    // Sound: the right button pressed on a spin; a click opens its menu, a drag copies its sound (guide §3)
+    enum class Drag { None, Spins, Box, Sound } drag = Drag::None;
+    static constexpr float SOUND_DRAG_PX = 4.0f;           // less than this is a click (the menu)
+    juce::Point<float> soundPointer;                       // px, where the dragged sound is
+    int soundTarget = -1;                                  // the spin under it (never the source)
+    int buttonsUpTicks = 0;                                // timer ticks with no button down during a drag
     int grabbedId = -1, hoverId = -1;
     juce::Point<float> dragStart;                          // px
     std::vector<std::pair<int, juce::Point<float>>> dragFrom;   // id -> normalised position at mouse down

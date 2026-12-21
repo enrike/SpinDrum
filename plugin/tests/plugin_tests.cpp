@@ -586,6 +586,77 @@ struct Runner : private Timer
                 ++step; return;
             }
             case 17:
+            {
+                // ---- the right button (guide §3): a drag copies a spin's sound, a click opens its menu; clone
+                auto& field = editor->getField();
+                const ModifierKeys right (ModifierKeys::rightButtonModifier);
+                while (! m.spins.empty()) { m.selectAll(); m.deleteSelected(); }
+                const int a = m.createSpin (3, 0.25f, 0.5f), b = m.createSpin (5, 0.75f, 0.5f), c = m.createSpin (4, 0.5f, 0.2f);
+                auto spin = [&m] (int id) -> Spin& { return *m.getSpin (id); };
+                spin (a).sampleId = m.library[0]->id; spin (a).regionStart = 0.2f; spin (a).regionEnd = 0.6f;
+                for (int id : { b, c }) { spin (id).sampleId = 0; spin (id).regionStart = 0.0f; spin (id).regionEnd = 1.0f; }
+                auto sameSound = [&] (int id) { return spin (id).sampleId == spin (a).sampleId
+                                                       && std::abs (spin (id).regionStart - 0.2f) < 1e-6f
+                                                       && std::abs (spin (id).regionEnd - 0.6f) < 1e-6f; };
+                const auto pa = field.centreOf (spin (a)), pb = field.centreOf (spin (b)), pc = field.centreOf (spin (c));
+                m.setSelection ({ c });
+                // onto the field or onto itself: nothing
+                field.mouseDown (mouseAt (field, pa, right));
+                field.mouseUp (mouseAt (field, { 5.0f, 5.0f }, right));
+                field.mouseDown (mouseAt (field, pa, right));
+                field.mouseUp (mouseAt (field, pa + Point<float> (6.0f, 0.0f), right));
+                check (! sameSound (b) && ! sameSound (c), "sound drag onto the field or onto itself: nothing copied");
+                // Esc cancels
+                field.mouseDown (mouseAt (field, pa, right));
+                editor->keyPressed (KeyPress (KeyPress::escapeKey));
+                field.mouseUp (mouseAt (field, pb, right));
+                check (! sameSound (b), "sound drag: Esc cancels it");
+                // onto a spin that is not selected: that spin alone, the selection stays
+                field.mouseDown (mouseAt (field, pa, right));
+                field.mouseDrag (mouseAt (field, (pa + pb) * 0.5f, right));
+                check (field.isDraggingSound(), "sound drag: on after 4 px");
+                field.mouseDrag (mouseAt (field, pb, right));
+                snapshot ("editor_sound_drag.png", 2.0f);
+                field.mouseUp (mouseAt (field, pb, right));
+                check (sameSound (b) && ! sameSound (c) && m.selected == std::set<int> { c },
+                       "sound drag onto spin " + String (m.spinNumber (b)) + ": copied (sample + region): " + toasts.last);
+                // onto a selected spin: the whole selection but the source
+                spin (b).sampleId = 0;
+                m.setSelection ({ a, b, c });
+                field.mouseDown (mouseAt (field, pa, right));
+                field.mouseUp (mouseAt (field, pc, right));
+                check (sameSound (b) && sameSound (c) && toasts.last.contains ("copied to 2 spins"),
+                       "sound drag onto a selected spin: the selection gets it: " + toasts.last);
+                // a spin with no sound has none to give
+                spin (b).sampleId = 0;
+                spin (c).sampleId = m.library[0]->id;
+                m.setSelection ({});
+                const int copied = m.copySound (b, c);
+                check (copied == 0 && spin (c).sampleId == m.library[0]->id && toasts.last.contains ("no sound"),
+                       "no sound to copy: " + toasts.last);
+                // a click opens the menu (at mouse up) and selects the spin
+                field.mouseDown (mouseAt (field, pb, right));
+                field.mouseUp (mouseAt (field, pb, right));
+                check (m.selected == std::set<int> { b } && PopupMenu::dismissAllActiveMenus(), "right-click: the menu, on that spin");
+                // clone: next to it, same sound, squares, pitch; the copy is selected
+                m.setSelection ({ a });
+                const size_t n0 = m.spins.size();
+                field.cloneSelected();
+                const auto& k = m.spins.back();
+                check (m.spins.size() == n0 + 1 && k.id != a && k.squares == 3 && sameSound (k.id)
+                           && std::abs (k.y - spin (a).y) < 1e-6f && k.x > spin (a).x && m.selected == std::set<int> { k.id },
+                       "clone spin: " + toasts.last);
+                m.selectAll();
+                field.cloneSelected();
+                check ((int) m.spins.size() == 8 && m.selected.size() == 4, "clone 4 spins: 8 now");
+                m.selectAll();
+                field.cloneSelected();
+                check ((int) m.spins.size() == MAX_SPINS && toasts.last.contains ("Maximum"), "clone up to the maximum: " + toasts.last);
+                render (20, *proc);
+                while (! m.spins.empty()) { m.selectAll(); m.deleteSelected(); }
+                ++step; return;
+            }
+            case 18:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();

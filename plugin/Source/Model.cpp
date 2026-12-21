@@ -536,6 +536,79 @@ void Model::setSampleForSelection (int sampleId)
     notifySelection();
 }
 
+std::vector<int> Model::soundTargets (int fromId, int toId, bool toSelection) const
+{
+    std::vector<int> ids;
+    if (toId == fromId || getSpin (fromId) == nullptr || getSpin (toId) == nullptr) return ids;
+    if (toSelection && selected.count (toId))
+    {
+        for (auto& s : spins) if (selected.count (s.id) && s.id != fromId) ids.push_back (s.id);
+    }
+    else ids.push_back (toId);
+    return ids;
+}
+
+int Model::copySound (int fromId, int toId, bool toSelection)
+{
+    const Spin* src = getSpin (fromId);
+    const auto ids = soundTargets (fromId, toId, toSelection);
+    if (src == nullptr || ids.empty()) return 0;
+    const String from = "spin " + String (spinNumber (fromId));
+    if (src->sampleId == 0 && ! src->pending) { notifyToast ("Spin " + String (spinNumber (fromId)) + " has no sound to copy."); return 0; }
+    const int sampleId = src->sampleId;
+    const auto pending = src->pending;
+    const float a = src->regionStart, b = src->regionEnd;
+    for (int id : ids)
+        if (auto* s = getSpin (id))
+        {
+            s->sampleId = sampleId; s->pending = pending;
+            s->regionStart = a; s->regionEnd = b;
+            spinChanged (*s);
+        }
+    notifySpins();
+    notifySelection();
+    const auto* item = getSample (sampleId);
+    const String name = item != nullptr ? item->name : pending ? pending->name : String();
+    notifyToast ("Sound of " + from + " (" + name + ") copied to "
+                 + (ids.size() == 1 ? "spin " + String (spinNumber (ids[0])) : String ((int) ids.size()) + " spins") + ".");
+    return (int) ids.size();
+}
+
+int Model::cloneSelected (float dxNorm)
+{
+    std::vector<Spin> sources;
+    for (auto& s : spins) if (selected.count (s.id)) sources.push_back (s);
+    if (sources.empty()) return 0;
+    std::set<int> made;
+    bool full = false;
+    for (auto& src : sources)
+    {
+        if ((int) spins.size() >= MAX_SPINS) { full = true; break; }
+        std::array<bool, MAX_SPINS> used {};
+        for (auto& s : spins) used[(size_t) s.slot] = true;
+        int slot = 0;
+        while (used[(size_t) slot]) ++slot;
+        Spin c = src;                                  // sound, region, squares, volume, turn, mute, pitch
+        c.id = nextSpinId++;
+        c.slot = slot;
+        c.x = src.x + dxNorm <= 1.0f ? src.x + dxNorm : jmax (0.0f, src.x - dxNorm);
+        spins.push_back (c);
+        spinChanged (spins.back());
+        sendCmd (Command::Create, slot, 0.0, Command::PlayNow);   // it sounds at once, as a new spin
+        made.insert (c.id);
+    }
+    const String maximum = "Maximum of " + String (MAX_SPINS) + " spins reached.";
+    if (made.empty()) { notifyToast (maximum); return 0; }
+    selected = made;
+    primaryId = *made.rbegin();
+    notifySpins();
+    notifySelection();
+    notifyToast ((made.size() == 1 && sources.size() == 1 ? "Cloned spin " + String (spinNumber (sources[0].id)) + "."
+                                                          : "Cloned " + String ((int) made.size()) + " spins.")
+                 + (full ? " " + maximum : String()));
+    return (int) made.size();
+}
+
 // ---------------------------------------------------------------- library
 static bool isAudioFile (const File& f) { return f.hasFileExtension ("wav;mp3;ogg;flac;aiff;aif;m4a;aac;opus;webm"); }
 
