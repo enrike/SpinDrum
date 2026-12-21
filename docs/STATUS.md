@@ -2,7 +2,7 @@
 
 Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md and docs/ORIGINAL.md.
 
-## Where things are (2026-12-17)
+## Where things are (2026-12-21)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
   https://github.com/enrike/ixi-juce-guide. Version **v0.1.1** (the shared look; released 2026-12-17, pre-release).
@@ -96,12 +96,19 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   the numeral stays upright, a right-button drag copies a spin's sound onto another (or onto the selection),
   "copy sound to ▸", clone spin(s) (as Lauki), reverse per spin (DECISIONS.md "Context menu"). Engine 112 checks,
   tests 5/5. Pushed on the owner's word (2026-12-21). Then (local): audio files dropped on a spin go to that
-  spin (or its selection). Still to do: write the menu and sound-drag standard in the guide (owner asked), then tell
-  the other app sessions only with the owner's OK.
+  spin (or its selection). Linux Standalone run 50910963716 green; merged into `main` on the owner's word, with
+  `code-review` (enrike/SpinDrum#8, 2026-12-21). The guide's rules (menu, sound drag, file drop on an item):
+  enrike/ixi-juce-guide#26, merged; the Lauki, Shell and Slicer sessions were told (owner's word). Next work on
+  `next`, from `main`.
 - The v0.1.1 Release notes still say right-click → Open is enough on macOS: the owner corrects them on the web
   (text given in the chat, 2026-12-21).
 
 ## Pending
+
+- Guide fixes asked by the other sessions (2026-12-21), waiting for the owner's OK: §3 / §12 should say Shell
+  records paths with M + drag (not Alt + drag: Linux window managers take it, so no app uses Alt); and the
+  item-rule rows "not Slicer: its layers share one sample" (Slicer's owner-approved exception). Shell is
+  implementing the three rules; Lauki has not answered yet.
 
 
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
