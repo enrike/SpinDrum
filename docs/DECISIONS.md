@@ -14,7 +14,7 @@ Numbers refer to the questions in `docs/ORIGINAL.md` §7.
   Sync to the host position while its transport plays, free at the tempo otherwise (`docs/DESIGN.md` §3).
 - **(5) Direction**: clockwise only.
 - **(6) Volume**: in dB, as the other apps; the spin's size still shows it.
-- **(7) Look**: N squares on a ring + the numeral, as the original; the numeral turns with the spin; squares
+- **(7) Look**: N squares on a ring + the numeral, as the original; the numeral turns with the spin (upright since 2026-12-21, see below); squares
   white, flashing in the shape's colour for 100 ms on each hit; a faint 12 o'clock mark on the field.
 - **(8) Snapshots**: no "displays"; sessions as in the guide.
 - **(9) Bugs of the original** (`ORIGINAL.md` §6): all fixed.
@@ -140,3 +140,5 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   sound…, sound ▸ (library, current ticked); separator; their settings: squares ▸, turn ▸ (current ticked),
   full region (disabled when it is already full), delete spin(s); separator; the whole field: stop all sounds,
   pause all / resume all. Lower case, as Shell. Right-click on empty space: nothing.
+- **The numeral stays upright** (owner, 2026-12-21; changes decision 7a): only the squares turn. It is a little
+  cheaper to draw (no rotation of its path).

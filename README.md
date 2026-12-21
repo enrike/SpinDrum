@@ -139,7 +139,7 @@ app, right-click > Open; on macOS 15 and later *Privacy & Security → Open Anyw
 ## Differences from the original
 
 * The Director app's interface is not ported: the panel, top bar, sessions, sampling and help follow the other
-  ixi audio apps. The spins look as in the original: N squares on a ring and the numeral, turning, size =
+  ixi audio apps. The spins look as in the original: N squares turning on a ring and the numeral (upright), size =
   volume, flashing in the colour of their shape on each hit.
 * **Time**: the original turned every spin at a speed in milliseconds per degree, driven by the 15 fps frame
   loop. Now a global tempo in BPM (the host's in a DAW) and per spin the length of a turn in beats; hits are

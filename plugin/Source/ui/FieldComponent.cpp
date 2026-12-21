@@ -220,8 +220,7 @@ void FieldComponent::paintSpin (Graphics& g, const Spin& s, double now)
     g.strokePath (squares, PathStrokeType (1.0f));
 
     Path numeral;
-    addNumeral (numeral, n, c, px);
-    numeral.applyTransform (AffineTransform::rotation (angle, c.x, c.y));
+    addNumeral (numeral, n, c, px);   // upright: only the squares turn (owner, 2026-12-21)
     g.setColour (Colours::black.withMultipliedAlpha (alpha));
     g.fillPath (numeral);
 
