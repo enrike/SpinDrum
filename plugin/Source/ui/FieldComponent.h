@@ -22,6 +22,7 @@ public:
     std::function<int()> heldNumber;
     /** Called when a spin was created with a held number key (so its release does not change shapes). */
     std::function<void()> onCreatedWithKey;
+    std::function<void()> onImportSound;   // the context menu's "import sound…" (Load Sample(s))
 
     void invalidateGuides() { guides = {}; repaint(); }
 
@@ -54,6 +55,7 @@ private:
     void paintGuides (juce::Graphics&);
     void paintSpin (juce::Graphics&, const Spin&, double now);
     void endDrag();
+    void showSpinMenu (int id);
 
     Model& model;
     juce::Image guides;

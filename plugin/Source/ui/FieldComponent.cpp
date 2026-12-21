@@ -263,6 +263,61 @@ void FieldComponent::paint (Graphics& g)
     }
 }
 
+// ---------------------------------------------------------------- context menu (guide §3, as Shell's)
+void FieldComponent::showSpinMenu (int id)
+{
+    const Spin* sp = model.getSpin (id);
+    if (sp == nullptr) return;
+    const int nsel = (int) model.selected.size();
+    PopupMenu m, sound, squares, turn;
+    m.addSectionHeader (nsel > 1 ? String (nsel) + " spins"
+                                 : "Spin " + String (model.spinNumber (id)) + " (" + String (sp->squares)
+                                       + (sp->squares == 1 ? " square)" : " squares)"));
+    // the spins' state and sound
+    m.addItem (1, sp->mute ? "unmute" : "mute");
+    m.addItem (2, "restart");
+    m.addItem (3, "stop sounds");
+    m.addItem (4, String::fromUTF8 ("import sound\xe2\x80\xa6"));
+    for (size_t i = 0; i < model.library.size(); ++i)
+        sound.addItem (100 + (int) i, model.library[i]->name, true, model.library[i]->id == sp->sampleId);
+    m.addSubMenu ("sound", sound, ! model.library.empty());
+    m.addSeparator();
+    // the spins' own settings
+    for (int k = 1; k <= MAX_SQUARES; ++k) squares.addItem (200 + k, String (k), true, k == sp->squares);
+    m.addSubMenu ("squares", squares);
+    for (int i = 0; i < (int) std::size (TURN_CHOICES); ++i)
+        turn.addItem (300 + i, formatBeats (TURN_CHOICES[i]), true, std::abs (TURN_CHOICES[i] - sp->beats) < 1e-4f);
+    m.addSubMenu ("turn", turn);
+    m.addItem (5, "full region", sp->regionStart > 0.0f || sp->regionEnd < 1.0f);
+    m.addItem (6, nsel > 1 ? "delete spins" : "delete spin");
+    m.addSeparator();
+    // the whole field
+    m.addItem (7, "stop all sounds");
+    m.addItem (8, model.paused.load() ? "resume all" : "pause all");
+    SafePointer<FieldComponent> safe (this);
+    m.showMenuAsync (PopupMenu::Options().withTargetComponent (this).withMousePosition(), [safe] (int r)
+    {
+        if (safe == nullptr || r == 0) return;
+        auto& md = safe->model;
+        switch (r)
+        {
+            case 1: md.toggleMuteSelected(); break;
+            case 2: md.restartSelected(); break;
+            case 3: md.stopSoundsSelected(); break;
+            case 4: if (safe->onImportSound) safe->onImportSound(); break;
+            case 5: md.setRegion (0.0f, 1.0f); md.notifyToast (u8 ("Region reset to the whole sample (0% \xe2\x80\x93 100%).")); break;
+            case 6: md.deleteSelected(); break;
+            case 7: md.stopAll(); break;
+            case 8: md.togglePause(); break;
+            default:
+                if (r >= 100 && r < 100 + (int) md.library.size()) md.setSampleForSelection (md.library[(size_t) (r - 100)]->id);
+                else if (r > 200 && r <= 200 + MAX_SQUARES) md.setSquares (r - 200);
+                else if (r >= 300 && r < 300 + (int) std::size (TURN_CHOICES)) md.setTurn (TURN_CHOICES[r - 300]);
+                break;
+        }
+    });
+}
+
 // ---------------------------------------------------------------- mouse
 void FieldComponent::endDrag()
 {
@@ -284,10 +339,10 @@ void FieldComponent::mouseDown (const MouseEvent& e)
 
     if (mods.isPopupMenu())
     {
-        // right-click: mute / unmute that spin (or the selection, if it is part of it)
+        // right-click: the spin's context menu (guide §3); it acts on the selection when the spin is part of it
         if (id < 0) return;
         if (! model.selected.count (id)) model.selectOnly (id);
-        model.toggleMuteSelected();
+        showSpinMenu (id);
         return;
     }
 

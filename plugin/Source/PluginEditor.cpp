@@ -21,6 +21,7 @@ SpinDrumEditor::SpinDrumEditor (SpinDrumProcessor& p)
     topBar.onToggleInspector = [this] { toggleInspector(); };
     field.heldNumber = [this] { return heldDigit(); };
     field.onCreatedWithKey = [this] { digitCreated = true; };
+    field.onImportSound = [this] { chooseSamples(); };
     auto& c = inspector.content;
     c.onToggleGuides = [this] { toggleGuides(); };
     c.onLoadSamples = [this] { chooseSamples(); };

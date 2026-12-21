@@ -39,7 +39,7 @@ Taken while building; the owner can change any of them.
 - **Hold**: the panel's Hold is a toggle per spin; E held is momentary for the selected spins, like the
   original's Hold button. (Changed 2026-12-15, see below.)
 - **Esc**: closes the help, otherwise stops all sounds (as every ixi app), not "deselect".
-- **Right-click a spin**: mute / unmute (guide convention).
+- **Right-click a spin**: mute / unmute (guide convention). Changed 2026-12-21: a context menu, see below.
 - **Space**: pause / resume every rotation (the sounding hits go on); also shown as a PAUSED badge.
 - **Look**: default background `#dde1e7` (light grey-blue, the guide's palette); spin size linear in dB between
   52 and 112 px (the original's range), scaled with the field; each shape (number of squares) flashes in
@@ -131,3 +131,12 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   count, nothing recorded, recorder before prepare, a file over the limit). `scripts/asan-build.sh` from the guide.
 - macOS notes: right-click → Open is not enough on macOS 15 (Sequoia) and later (*Privacy & Security → Open
   Anyway*): README and the Release-notes rule in CLAUDE.md.
+
+## Context menu (2026-12-21)
+
+- **Right-click a spin opens its context menu** (owner: like Shell's; was mute / unmute). It acts on the selection
+  when the spin is part of it, otherwise it selects that spin first. Order as Shell's (guide §3): header
+  "Spin N (k squares)" or "N spins"; the spins' state and sound: mute / unmute, restart, stop sounds, import
+  sound…, sound ▸ (library, current ticked); separator; their settings: squares ▸, turn ▸ (current ticked),
+  full region (disabled when it is already full), delete spin(s); separator; the whole field: stop all sounds,
+  pause all / resume all. Lower case, as Shell. Right-click on empty space: nothing.

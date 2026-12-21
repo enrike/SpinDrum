@@ -25,7 +25,8 @@ SPINS
 - Drag a spin to move it (the selected spins move together). Arrow keys move the selection (Shift: faster). With a pitch Grid, a dragged spin sticks to it.
 - Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they only set the values of the next spins.
 - Shape 1-10 (or the number keys) = squares on the ring. Volume -60 to +6 dB (A / W: +1 / -1 dB); bigger = louder.
-- Mute (Z, or right-click the spin): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
+- Mute (Z): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
+- Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, restart, stop sounds, import sound, sound, squares, turn, full region, delete; then stop all sounds and pause all.
 - Stop sounds (S) fades out the hits of the selected spins that are sounding; Esc fades out everything (the spins go on turning).
 - Delete (Del or Backspace) removes the selected spins. Ctrl / Cmd + A selects all.
 - Hits of the same spin overlap. Up to 32 hits sound at the same time: more stop the oldest (the top bar shows how many are sounding). Each hit flashes its spin's squares in the colour of its shape.
@@ -63,6 +64,7 @@ A / W ................. Volume +1 / -1 dB
 Q ..................... Restart on the next beat
 E (held) .............. Hold the selected spins
 Z ..................... Mute / unmute
+Right-click a spin .... Its menu
 S ..................... Stop the sounds of the selection
 Space ................. Pause / resume every spin
 Del / Backspace ....... Delete the selected spins

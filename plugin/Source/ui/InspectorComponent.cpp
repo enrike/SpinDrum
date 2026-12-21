@@ -145,7 +145,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     };
     add ({ &volLbl, &volSlider, &volVal });
 
-    initRow (muteRow, "Mute (Z)", "Muted spins keep turning without sound (their sounding hits fade out). Right-click a spin: mute");
+    initRow (muteRow, "Mute (Z)", "Muted spins keep turning without sound (their sounding hits fade out). Also in the spin's right-click menu");
     muteRow.seg.onChange = [this] (bool on) { if (! updating) model.setMute (on); };
     holdLbl.setText ("Hold (E)");
     holdLbl.setTooltip ("Hold the selected spins while the button (or E) is down");
