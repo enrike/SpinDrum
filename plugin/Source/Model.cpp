@@ -226,6 +226,7 @@ void Model::spinChanged (Spin& s)
     t.gainDb[i].store (s.gainDb, relaxed);
     t.beats[i].store (s.beats, relaxed);
     t.mute[i].store (s.mute ? 1 : 0, relaxed);
+    t.reverse[i].store (s.reverse ? 1 : 0, relaxed);
     t.hold[i].store ((keyHold && selected.count (s.id) > 0) ? 1 : 0, relaxed);
     t.used[i].store (1, std::memory_order_release);
 }
@@ -355,6 +356,7 @@ void Model::syncCurrentFromPrimary()
         current.gainDb = p->gainDb;
         current.beats = p->beats;
         current.mute = p->mute;
+        current.reverse = p->reverse;
     }
 }
 
@@ -502,6 +504,21 @@ void Model::toggleMuteSelected()
     notifySelection();
 }
 
+void Model::setReverse (bool on)
+{
+    current.reverse = on;
+    applyToSelected ([on] (Spin& s) { s.reverse = on; });
+}
+
+void Model::toggleReverseSelected()
+{
+    if (selected.empty()) return;
+    bool allReversed = true;
+    for (auto* s : selectedSpins()) allReversed &= s->reverse;
+    setReverse (! allReversed);
+    notifySelection();
+}
+
 void Model::setKeyHold (bool on)
 {
     if (keyHold == on) return;
@@ -536,10 +553,94 @@ void Model::setSampleForSelection (int sampleId)
     notifySelection();
 }
 
+std::vector<int> Model::soundTargets (int fromId, int toId, bool toSelection) const
+{
+    std::vector<int> ids;
+    if (toId == fromId || getSpin (fromId) == nullptr || getSpin (toId) == nullptr) return ids;
+    if (toSelection && selected.count (toId))
+    {
+        for (auto& s : spins) if (selected.count (s.id) && s.id != fromId) ids.push_back (s.id);
+    }
+    else ids.push_back (toId);
+    return ids;
+}
+
+int Model::copySound (int fromId, int toId, bool toSelection)
+{
+    const Spin* src = getSpin (fromId);
+    const auto ids = soundTargets (fromId, toId, toSelection);
+    if (src == nullptr || ids.empty()) return 0;
+    const String from = "spin " + String (spinNumber (fromId));
+    if (src->sampleId == 0 && ! src->pending) { notifyToast ("Spin " + String (spinNumber (fromId)) + " has no sound to copy."); return 0; }
+    const int sampleId = src->sampleId;
+    const auto pending = src->pending;
+    const float a = src->regionStart, b = src->regionEnd;
+    const bool rev = src->reverse;
+    for (int id : ids)
+        if (auto* s = getSpin (id))
+        {
+            s->sampleId = sampleId; s->pending = pending;
+            s->regionStart = a; s->regionEnd = b;
+            s->reverse = rev;
+            spinChanged (*s);
+        }
+    notifySpins();
+    notifySelection();
+    const auto* item = getSample (sampleId);
+    const String name = item != nullptr ? item->name : pending ? pending->name : String();
+    notifyToast ("Sound of " + from + " (" + name + ") copied to "
+                 + (ids.size() == 1 ? "spin " + String (spinNumber (ids[0])) : String ((int) ids.size()) + " spins") + ".");
+    return (int) ids.size();
+}
+
+int Model::cloneSelected (float dxNorm)
+{
+    std::vector<Spin> sources;
+    for (auto& s : spins) if (selected.count (s.id)) sources.push_back (s);
+    if (sources.empty()) return 0;
+    std::set<int> made;
+    bool full = false;
+    for (auto& src : sources)
+    {
+        if ((int) spins.size() >= MAX_SPINS) { full = true; break; }
+        std::array<bool, MAX_SPINS> used {};
+        for (auto& s : spins) used[(size_t) s.slot] = true;
+        int slot = 0;
+        while (used[(size_t) slot]) ++slot;
+        Spin c = src;                                  // sound, region, squares, volume, turn, mute, pitch
+        c.id = nextSpinId++;
+        c.slot = slot;
+        c.x = src.x + dxNorm <= 1.0f ? src.x + dxNorm : jmax (0.0f, src.x - dxNorm);
+        spins.push_back (c);
+        spinChanged (spins.back());
+        sendCmd (Command::Create, slot, 0.0, Command::PlayNow);   // it sounds at once, as a new spin
+        made.insert (c.id);
+    }
+    const String maximum = "Maximum of " + String (MAX_SPINS) + " spins reached.";
+    if (made.empty()) { notifyToast (maximum); return 0; }
+    selected = made;
+    primaryId = *made.rbegin();
+    notifySpins();
+    notifySelection();
+    notifyToast ((made.size() == 1 && sources.size() == 1 ? "Cloned spin " + String (spinNumber (sources[0].id)) + "."
+                                                          : "Cloned " + String ((int) made.size()) + " spins.")
+                 + (full ? " " + maximum : String()));
+    return (int) made.size();
+}
+
 // ---------------------------------------------------------------- library
 static bool isAudioFile (const File& f) { return f.hasFileExtension ("wav;mp3;ogg;flac;aiff;aif;m4a;aac;opus;webm"); }
 
-void Model::importAudioFiles (const Array<File>& in)
+std::vector<int> Model::dropTargets (int id) const
+{
+    std::vector<int> ids;
+    if (getSpin (id) == nullptr) return ids;
+    if (selected.count (id)) { for (auto& s : spins) if (selected.count (s.id)) ids.push_back (s.id); }
+    else ids.push_back (id);
+    return ids;
+}
+
+void Model::importAudioFiles (const Array<File>& in, std::vector<int> toSpins)
 {
     Array<File> files;
     for (auto& f : in) if (f.existsAsFile() && isAudioFile (f)) files.add (f);
@@ -547,33 +648,58 @@ void Model::importAudioFiles (const Array<File>& in)
     struct NaturalSort { static int compareElements (const File& a, const File& b) { return a.getFileName().compareNatural (b.getFileName()); } };
     NaturalSort sorter;
     files.sort (sorter);
-    loadFilesAsync (files, LoadKind::User);
+    loadFilesAsync (files, LoadKind::User, {}, std::move (toSpins));
 }
 
-void Model::loadFilesAsync (Array<File> files, LoadKind kind, String activePath)
+void Model::loadFilesAsync (Array<File> files, LoadKind kind, String activePath, std::vector<int> toSpins)
 {
     WeakReference<Model> weak (this);
     auto* fmt = &formats;
     ++loadingJobs;
-    loader.addJob ([weak, files, kind, fmt, activePath]
+    loader.addJob ([weak, files, kind, fmt, activePath, toSpins]
     {
         auto items = std::make_shared<std::vector<std::unique_ptr<SampleItem>>>();
+        auto problems = std::make_shared<StringArray>();
+        auto* job = ThreadPoolJob::getCurrentThreadPoolJob();
+        auto stopping = [job] { return job != nullptr && job->shouldExit(); };   // the model is being destroyed
         for (auto& f : files)
         {
+            if (stopping()) return;
             std::unique_ptr<AudioFormatReader> reader (fmt->createReaderFor (f));
             if (reader == nullptr || reader->lengthInSamples < 2 || reader->sampleRate <= 0) continue;
-            const int len = (int) std::min<int64> (reader->lengthInSamples, (int64) 600 * 192000);   // 10 min at most
+            // a damaged header can claim hours, and the whole file is decoded to float: refuse long files
+            if ((double) reader->lengthInSamples > MAX_SAMPLE_SECONDS * reader->sampleRate)
+            {
+                problems->add (f.getFileName() + " is longer than " + String (MAX_SAMPLE_MINUTES) + " minutes");
+                continue;
+            }
+            const int len = (int) reader->lengthInSamples;
             const int nch = std::min (2, (int) reader->numChannels);
-            AudioBuffer<float> buf (nch, len);
-            if (! reader->read (&buf, 0, len, 0, true, nch > 1)) continue;
+            auto d = std::make_unique<SampleData>();
+            try
+            {
+                d->c0.resize ((size_t) len);
+                if (nch > 1) d->c1.resize ((size_t) len);
+            }
+            catch (const std::bad_alloc&)   // an exception here would end the app (or the host)
+            {
+                problems->add (f.getFileName() + ": not enough memory");
+                continue;
+            }
+            bool ok = true;
+            for (int pos = 0; ok && pos < len; pos += LOAD_CHUNK_FRAMES)   // in chunks, so a close does not wait
+            {
+                if (stopping()) return;
+                const int m = std::min (LOAD_CHUNK_FRAMES, len - pos);
+                float* dest[2] = { d->c0.data() + pos, nch > 1 ? d->c1.data() + pos : nullptr };
+                ok = reader->read (dest, nch, (int64) pos, m);
+            }
+            if (! ok) continue;
             auto item = std::make_unique<SampleItem>();
             item->name = f.getFileNameWithoutExtension();
             item->path = f.getFullPathName();
             item->duration = len / reader->sampleRate;
-            auto d = std::make_unique<SampleData>();
             d->len = len; d->sr = reader->sampleRate; d->stereo = nch > 1;
-            d->c0.assign (buf.getReadPointer (0), buf.getReadPointer (0) + len);
-            if (nch > 1) d->c1.assign (buf.getReadPointer (1), buf.getReadPointer (1) + len);
             const int block = std::max (1, len / NUM_PEAKS);
             for (int i = 0; i < NUM_PEAKS; ++i)
             {
@@ -588,19 +714,22 @@ void Model::loadFilesAsync (Array<File> files, LoadKind kind, String activePath)
             item->data = std::move (d);
             items->push_back (std::move (item));
         }
-        MessageManager::callAsync ([weak, items, kind, activePath]
+        MessageManager::callAsync ([weak, items, problems, kind, activePath, toSpins]
         {
-            if (auto* m = weak.get()) m->onFilesLoaded (std::move (*items), kind, activePath);
+            if (auto* m = weak.get()) m->onFilesLoaded (std::move (*items), kind, activePath, *problems, toSpins);
         });
     });
 }
 
-void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const String& activePath)
+void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const String& activePath,
+                           const StringArray& problems, const std::vector<int>& toSpins)
 {
     loadingJobs = std::max (0, loadingJobs - 1);
+    const String notLoaded = problems.isEmpty() ? String() : String::fromUTF8 (" \xc2\xb7 not loaded: ") + problems.joinIntoString (", ");
     if (items.empty())
     {
-        if (kind != LoadKind::Restore) notifyToast ("Could not decode any audio file.");
+        if (! problems.isEmpty()) notifyToast ("Not loaded: " + problems.joinIntoString (", ") + ".");
+        else if (kind != LoadKind::Restore) notifyToast ("Could not decode any audio file.");
         listeners.call ([] (Listener& l) { l.libraryChanged(); });
         return;
     }
@@ -632,6 +761,7 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
     const int relinked = relinkPending();
     if (kind == LoadKind::Restore)
     {
+        if (! problems.isEmpty()) notifyToast ("Not loaded: " + problems.joinIntoString (", ") + ".");
         if (current.sampleId == 0 || getSample (current.sampleId) == nullptr)
         {
             for (auto& s : library) if (s->path == activePath) current.sampleId = s->id;
@@ -645,23 +775,42 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
     }
     if (added.empty()) { notifyToast ("The library is full (" + String (MAX_SAMPLES) + " samples)."); return; }
 
-    // the first one loaded becomes the current sound and goes to the selected spins (as picking it in the menu)
     auto* first = added.front();
-    current.sampleId = first->id;
-    applyToSelected ([first] (Spin& s) { s.sampleId = first->id; s.pending.reset(); });
-    pushAll();
-    listeners.call ([] (Listener& l) { l.libraryChanged(); });
-    notifySelection();
     const int n = (int) added.size();
-    const int sel = (int) selected.size();
     String msg = kind == LoadKind::Recording ? "Recorded \"" + first->name + "\" (" + String (first->duration, 2) + " s)"
                                              : n == 1 ? "Loaded \"" + first->name + "\" (" + String (first->duration, 2) + " s)"
                                                       : "Loaded " + String (n) + " samples";
-    if (sel > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << (sel == 1 ? String ("on the selected spin") : "on " + String (sel) + " selected spins");
-    else msg << String::fromUTF8 (" \xc2\xb7 new spins take it");
+    // dropped on a spin: the first one goes to that spin (or its selection) only, the panel keeps its sound
+    std::vector<Spin*> dropped;
+    for (int id : toSpins) if (auto* s = getSpin (id)) dropped.push_back (s);
+    if (! toSpins.empty())
+    {
+        for (auto* s : dropped) { s->sampleId = first->id; s->pending.reset(); spinChanged (*s); }
+        // the panel shows the primary spin's sound: it changes only when that spin got the new one
+        for (auto* s : dropped) if (s->id == primaryId && selected.count (s->id)) current.sampleId = first->id;
+        notifySpins();
+        listeners.call ([] (Listener& l) { l.libraryChanged(); });
+        notifySelection();
+        msg << String::fromUTF8 (" \xc2\xb7 ")
+            << (dropped.empty() ? String ("its spin is gone")
+                                : dropped.size() == 1 ? "on spin " + String (spinNumber (dropped[0]->id))
+                                                      : "on " + String ((int) dropped.size()) + " spins");
+    }
+    else
+    {
+        // the first one loaded becomes the current sound and goes to the selected spins (as picking it in the menu)
+        current.sampleId = first->id;
+        applyToSelected ([first] (Spin& s) { s.sampleId = first->id; s.pending.reset(); });
+        pushAll();
+        listeners.call ([] (Listener& l) { l.libraryChanged(); });
+        notifySelection();
+        const int sel = (int) selected.size();
+        if (sel > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << (sel == 1 ? String ("on the selected spin") : "on " + String (sel) + " selected spins");
+        else msg << String::fromUTF8 (" \xc2\xb7 new spins take it");
+    }
     if (relinked > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << relinked << " spin" << (relinked == 1 ? "" : "s") << " linked";
     if (full > 0) msg << String::fromUTF8 (" \xc2\xb7 library full, ") << full << " not loaded";
-    notifyToast (msg + ".");
+    notifyToast (msg + notLoaded + ".");
 }
 
 SampleItem* Model::findSample (const SampleRef& ref)
@@ -856,6 +1005,7 @@ var Model::toSessionJson() const
         o->setProperty ("volumeDb", std::round (s.gainDb * 10.0f) / 10.0f);
         o->setProperty ("turnBeats", r4 (s.beats));
         o->setProperty ("mute", s.mute);
+        o->setProperty ("reverse", s.reverse);
         if (withPlace)
         {
             o->setProperty ("phase", r4 (phaseOf (s)));
@@ -929,6 +1079,7 @@ std::vector<Model::SpinRecord> Model::parseSpins (const var& arrVar, const var& 
         s.gainDb = (float) num (v["volumeDb"], MIN_DB, MAX_DB, DEFAULT_SPIN_DB);
         s.beats = clampBeats (num (v["turnBeats"], MIN_BEATS, MAX_BEATS, DEFAULT_TURN_BEATS));
         s.mute = (bool) v["mute"];
+        s.reverse = (bool) v["reverse"];               // absent in older sessions: forwards
         s.sampleId = 0;
         s.pending.reset();
         const int idx = (int) num (v["sample"], -1, 1e6, -1);

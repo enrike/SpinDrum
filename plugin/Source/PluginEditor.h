@@ -27,16 +27,19 @@ public:
     bool keyStateChanged (bool isKeyDown) override;
 
     bool isInterestedInFileDrag (const juce::StringArray&) override;
-    void fileDragEnter (const juce::StringArray&, int, int) override { dragging = true; repaint(); }
-    void fileDragExit (const juce::StringArray&) override { dragging = false; repaint(); }
+    void fileDragEnter (const juce::StringArray& f, int x, int y) override { dragging = true; fileDragMove (f, x, y); repaint(); }
+    void fileDragMove (const juce::StringArray&, int x, int y) override;
+    void fileDragExit (const juce::StringArray&) override;
     void filesDropped (const juce::StringArray&, int, int) override;
+    int spinAtEditorPoint (int x, int y) const;   // the spin under a point of the editor, -1 = none
 
     // for the tests
     spindrum::FieldComponent& getField() { return field; }
     spindrum::InspectorComponent& getInspector() { return inspector; }
     spindrum::HelpOverlay& getHelp() { return help; }
     ixi::Toast& getToast() { return toastView; }
-    void openFiles (const juce::Array<juce::File>& files);
+    /** Sessions and audio; `onSpin` >= 0: the audio was dropped on that spin (it, or its selection, gets the first). */
+    void openFiles (const juce::Array<juce::File>& files, int onSpin = -1);
 
 private:
     void timerCallback() override;

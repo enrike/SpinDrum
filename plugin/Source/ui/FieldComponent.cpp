@@ -85,8 +85,13 @@ void FieldComponent::timerCallback()
         const uint32_t h = model.hitCountOf (s);
         if (h != lastHits[i]) { lastHits[i] = h; flashUntil[i] = now + FLASH_MS; }
     }
-    // a drag whose mouse-up was lost (focus change...) must not stay on
-    if (drag != Drag::None && ! ModifierKeys::getCurrentModifiersRealtime().isAnyMouseButtonDown()) endDrag();
+    // a drag whose mouse-up was lost (focus change...) must not stay on; a few ticks of grace, so that a mouse-up
+    // still in the queue (the right-click that opens the menu) arrives first
+    if (drag != Drag::None && ! ModifierKeys::getCurrentModifiersRealtime().isAnyMouseButtonDown())
+    {
+        if (++buttonsUpTicks >= 3) endDrag();
+    }
+    else buttonsUpTicks = 0;
     repaint();
 }
 
@@ -220,8 +225,7 @@ void FieldComponent::paintSpin (Graphics& g, const Spin& s, double now)
     g.strokePath (squares, PathStrokeType (1.0f));
 
     Path numeral;
-    addNumeral (numeral, n, c, px);
-    numeral.applyTransform (AffineTransform::rotation (angle, c.x, c.y));
+    addNumeral (numeral, n, c, px);   // upright: only the squares turn (owner, 2026-12-21)
     g.setColour (Colours::black.withMultipliedAlpha (alpha));
     g.fillPath (numeral);
 
@@ -242,6 +246,8 @@ void FieldComponent::paint (Graphics& g)
     const double now = Time::getMillisecondCounterHiRes();
     for (auto& s : model.spins) if (! model.selected.count (s.id)) paintSpin (g, s, now);
     for (auto& s : model.spins) if (model.selected.count (s.id)) paintSpin (g, s, now);   // selected on top
+    if (drag == Drag::Sound && moved) paintSoundDrag (g);
+    if (fileDropId >= 0) paintTargets (g, model.dropTargets (fileDropId));
     if (drag == Drag::Box && ! box.isEmpty())
     {
         Path rect, dashed;
@@ -263,10 +269,129 @@ void FieldComponent::paint (Graphics& g)
     }
 }
 
+void FieldComponent::paintTargets (Graphics& g, const std::vector<int>& ids)
+{
+    // the spins that will get a sound (right-button drag, audio files dropped): ringed in blue (guide §3)
+    for (int id : ids)
+        if (const auto* t = model.getSpin (id))
+        {
+            const float r = sizeOf (*t) * 0.5f + 4.0f;
+            const auto c = centreOf (*t);
+            g.setColour (blue.withAlpha (0.12f));
+            g.fillEllipse (c.x - r, c.y - r, 2 * r, 2 * r);
+            g.setColour (blue);
+            g.drawEllipse (c.x - r, c.y - r, 2 * r, 2 * r, 2.0f);
+        }
+}
+
+void FieldComponent::paintSoundDrag (Graphics& g)
+{
+    // the right-button drag: a dotted line from the spin to the pointer, the spins that will get the sound ringed
+    const Spin* src = model.getSpin (grabbedId);
+    if (src == nullptr) return;
+    paintTargets (g, model.soundTargets (grabbedId, soundTarget));
+    const auto from = centreOf (*src);
+    const float r0 = sizeOf (*src) * 0.5f;
+    const float d = from.getDistanceFrom (soundPointer);
+    if (d <= r0) return;
+    const auto start = from + (soundPointer - from) * (r0 / d);   // from the ring, not over the numeral
+    Path line, dotted;
+    line.startNewSubPath (start);
+    line.lineTo (soundPointer);
+    const float dashes[] = { 2.0f, 3.0f };
+    PathStrokeType (1.5f).createDashedStroke (dotted, line, dashes, 2);
+    g.setColour (blue);
+    g.fillPath (dotted);
+    g.fillEllipse (start.x - 2.5f, start.y - 2.5f, 5.0f, 5.0f);
+}
+
+// ---------------------------------------------------------------- context menu (guide §3, as Shell's)
+void FieldComponent::showSpinMenu (int id)
+{
+    const Spin* sp = model.getSpin (id);
+    if (sp == nullptr) return;
+    const int nsel = (int) model.selected.size();
+    PopupMenu m, sound, copyTo, squares, turn;
+    m.addSectionHeader (nsel > 1 ? String (nsel) + " spins"
+                                 : "Spin " + String (model.spinNumber (id)) + " (" + String (sp->squares)
+                                       + (sp->squares == 1 ? " square)" : " squares)"));
+    // the sound (the same items, words and order in every ixi app, guide §3)
+    m.addItem (1, sp->mute ? "unmute" : "mute");
+    m.addItem (10, "reverse sound", true, sp->reverse);
+    m.addItem (4, String::fromUTF8 ("import sound\xe2\x80\xa6"));
+    for (size_t i = 0; i < model.library.size(); ++i)
+        sound.addItem (100 + (int) i, model.library[i]->name, true, model.library[i]->id == sp->sampleId);
+    m.addSubMenu ("sound", sound, ! model.library.empty());
+    // the spins have numbers, so this one fits here (guide §3); dragging with the right button does the same
+    for (auto& o : model.spins)
+        if (o.id != id) copyTo.addItem (400 + o.slot, "spin " + String (model.spinNumber (o.id)));
+    m.addSubMenu ("copy sound to", copyTo, model.spins.size() > 1 && (sp->sampleId != 0 || sp->pending));
+    m.addSeparator();
+    // this app's own: playing and the spin's settings
+    m.addItem (2, "restart");
+    m.addItem (3, "stop sounds");
+    for (int k = 1; k <= MAX_SQUARES; ++k) squares.addItem (200 + k, String (k), true, k == sp->squares);
+    m.addSubMenu ("squares", squares);
+    for (int i = 0; i < (int) std::size (TURN_CHOICES); ++i)
+        turn.addItem (300 + i, formatBeats (TURN_CHOICES[i]), true, std::abs (TURN_CHOICES[i] - sp->beats) < 1e-4f);
+    m.addSubMenu ("turn", turn);
+    m.addItem (5, "full region", sp->regionStart > 0.0f || sp->regionEnd < 1.0f);
+    m.addItem (9, nsel > 1 ? "clone spins" : "clone spin", (int) model.spins.size() < MAX_SPINS);
+    m.addItem (6, nsel > 1 ? "delete spins" : "delete spin");
+    m.addSeparator();
+    // the whole field
+    m.addItem (7, "stop all sounds");
+    m.addItem (8, model.paused.load() ? "resume all" : "pause all");
+    SafePointer<FieldComponent> safe (this);
+    m.showMenuAsync (PopupMenu::Options().withTargetComponent (this).withMousePosition(), [safe, id] (int r)
+    {
+        if (safe == nullptr || r == 0) return;
+        auto& md = safe->model;
+        switch (r)
+        {
+            case 1: md.toggleMuteSelected(); break;
+            case 2: md.restartSelected(); break;
+            case 3: md.stopSoundsSelected(); break;
+            case 4: if (safe->onImportSound) safe->onImportSound(); break;
+            case 5: md.setRegion (0.0f, 1.0f); md.notifyToast (u8 ("Region reset to the whole sample (0% \xe2\x80\x93 100%).")); break;
+            case 6: md.deleteSelected(); break;
+            case 7: md.stopAll(); break;
+            case 8: md.togglePause(); break;
+            case 9: safe->cloneSelected(); break;
+            case 10: md.toggleReverseSelected(); break;
+            default:
+                if (r >= 100 && r < 100 + (int) md.library.size()) md.setSampleForSelection (md.library[(size_t) (r - 100)]->id);
+                else if (r > 200 && r <= 200 + MAX_SQUARES) md.setSquares (r - 200);
+                else if (r >= 300 && r < 300 + (int) std::size (TURN_CHOICES)) md.setTurn (TURN_CHOICES[r - 300]);
+                else if (r >= 400 && r < 400 + MAX_SPINS)
+                    for (auto& o : md.spins)
+                        if (o.slot == r - 400) { md.copySound (id, o.id, false); break; }
+                break;
+        }
+    });
+}
+
+void FieldComponent::cloneSelected()
+{
+    // next to the spin (as Lauki's Clone pad): the widest selected spin plus 8 px to the right
+    float w = 0.0f;
+    for (auto* s : model.selectedSpins()) w = std::max (w, sizeOf (*s));
+    model.cloneSelected ((w + 8.0f) / std::max (1.0f, (float) getWidth()));
+}
+
 // ---------------------------------------------------------------- mouse
+bool FieldComponent::cancelSoundDrag()
+{
+    if (drag != Drag::Sound) return false;
+    endDrag();
+    return true;
+}
+
 void FieldComponent::endDrag()
 {
     drag = Drag::None;
+    soundTarget = -1;
+    buttonsUpTicks = 0;
     box = {};
     dragFrom.clear();
     grabbedId = -1;
@@ -284,10 +409,15 @@ void FieldComponent::mouseDown (const MouseEvent& e)
 
     if (mods.isPopupMenu())
     {
-        // right-click: mute / unmute that spin (or the selection, if it is part of it)
+        // right button (Ctrl-click on a Mac), guide §3: a click opens the spin's menu at mouse up, a drag takes its
+        // sound to another spin. Nothing is selected yet: the drag may go to the selection.
         if (id < 0) return;
-        if (! model.selected.count (id)) model.selectOnly (id);
-        model.toggleMuteSelected();
+        drag = Drag::Sound;
+        moved = false;
+        grabbedId = id;
+        dragStart = soundPointer = pos;
+        soundTarget = -1;
+        startTimerHz (60);
         return;
     }
 
@@ -343,12 +473,22 @@ std::vector<std::pair<int, Point<float>>> FieldComponent::draggedPositions (Poin
 
 void FieldComponent::mouseDrag (const MouseEvent& e)
 {
-    if (! ModifierKeys::getCurrentModifiersRealtime().isAnyMouseButtonDown()) { endDrag(); return; }
+    if (! e.mods.isAnyMouseButtonDown() && ! ModifierKeys::getCurrentModifiersRealtime().isAnyMouseButtonDown()) { endDrag(); return; }
     if (drag == Drag::Spins)
     {
         if (! moved && e.position.getDistanceFrom (dragStart) < 2.0f) return;
         moved = true;
         model.moveSpins (draggedPositions (e.position - dragStart));
+    }
+    else if (drag == Drag::Sound)
+    {
+        if (! moved && e.position.getDistanceFrom (dragStart) < SOUND_DRAG_PX) return;
+        if (! moved) setMouseCursor (MouseCursor::CopyingCursor);
+        moved = true;
+        soundPointer = e.position;
+        const int t = spinAt (e.position);
+        soundTarget = t == grabbedId ? -1 : t;
+        repaint();
     }
     else if (drag == Drag::Box)
     {
@@ -364,8 +504,22 @@ void FieldComponent::mouseDrag (const MouseEvent& e)
     }
 }
 
-void FieldComponent::mouseUp (const MouseEvent&)
+void FieldComponent::mouseUp (const MouseEvent& e)
 {
+    if (drag == Drag::Sound)
+    {
+        const int from = grabbedId;
+        const bool click = ! moved && e.position.getDistanceFrom (dragStart) < SOUND_DRAG_PX;
+        endDrag();
+        if (click)
+        {
+            // the menu acts on the selection when the spin is part of it
+            if (! model.selected.count (from)) model.selectOnly (from);
+            showSpinMenu (from);
+        }
+        else model.copySound (from, spinAt (e.position));   // on itself or on the field: nothing
+        return;
+    }
     // a click (no drag) on a spin of a group selects only it, as the original
     const int id = grabbedId;
     const bool selectIt = drag == Drag::Spins && ! moved && clickedInGroup;
@@ -376,6 +530,7 @@ void FieldComponent::mouseUp (const MouseEvent&)
 
 void FieldComponent::mouseMove (const MouseEvent& e)
 {
+    if (drag != Drag::None) return;
     hoverId = spinAt (e.position);
     setMouseCursor (hoverId >= 0 ? MouseCursor::DraggingHandCursor : MouseCursor::NormalCursor);
 }
@@ -392,7 +547,7 @@ String FieldComponent::getTooltip()
     String t;
     t << "Spin " << model.spinNumber (s->id) << ": " << s->squares << (s->squares == 1 ? " hit" : " hits") << " per turn"
       << (s->mute ? " (muted)" : "") << "\n"
-      << "sound: " << sound << "\n"
+      << "sound: " << sound << (s->reverse ? " (reversed)" : "") << "\n"
       << "volume: " << formatDb (s->gainDb) << "\n"
       << "pitch: " << (p.pitchOn ? formatPitch (model.pitchOf (*s)) : String ("off")) << "\n"
       << "pan: " << (p.panOn ? formatPan (s->x * 2.0f - 1.0f) : String ("off")) << "\n"

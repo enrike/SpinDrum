@@ -71,6 +71,7 @@ struct SpinTable
     std::array<std::atomic<float>, MAX_SPINS> gainDb {};
     std::array<std::atomic<float>, MAX_SPINS> beats {};        // length of a turn in beats
     std::array<std::atomic<uint8_t>, MAX_SPINS> mute {}, hold {};
+    std::array<std::atomic<uint8_t>, MAX_SPINS> reverse {};    // the region plays from its end to its start
 };
 
 struct Params
@@ -195,6 +196,7 @@ private:
 
     double sr = 44100.0;
     float attStep = 0, kMaster = 0, mGain = 1.0f;
+    bool mGainSettled = false;   // mGain has reached its target exactly
     double endFadeN = 88;
     double freeAnchorBeat = 0.0; // internal clock: beat at freeAnchorFrame, freeBps beats per frame
     int64_t freeAnchorFrame = 0;

@@ -27,8 +27,9 @@ DAW, on Windows, macOS and Linux.
 - **Restart, hold, pause.** Q restarts the selected spins on the next beat, so spins restarted together play
   together. Hold (press and keep it down, or E held down) stops the rotation of the selected spins until you let go, so a spin
   can be left a little behind the others, as a hand on a record; Space pauses and resumes every spin.
-- **Per spin**: sample and region of it, volume (dB), mute (Z or right-click; a muted spin keeps turning in
-  silence), shape. Hits of the same spin overlap; up to 32 hits sound at the same time.
+- **Per spin**: sample and region of it, reverse, volume (dB), mute (Z; a muted spin keeps turning in
+  silence); right-click a spin for its menu (clone it, copy its sound...), drag it with the right button onto
+  another spin to give it its sound, or drop an audio file on a spin; shape. Hits of the same spin overlap; up to 32 hits sound at the same time.
 - **Pitch Grid.** Off, Cents, Scale or Harmonic, as in Slicer and Lauki: a dragged spin sticks to the grid, and
   with Scale or Harmonic every spin plays on it wherever it is.
 - **Sessions** store every spin with its phase (the rhythm comes back in time), the settings and the list of
@@ -69,6 +70,8 @@ MIDI needed); start the host's transport to have the spins follow the song.
   as failing validation): remove the download quarantine once, in Terminal, then rescan the plugins (in Logic:
   *Plug-in Manager → Reset & Rescan Selection*):
   `xattr -dr com.apple.quarantine /Applications/SpinDrum.app ~/Library/Audio/Plug-Ins/VST3/SpinDrum.vst3 ~/Library/Audio/Plug-Ins/Components/SpinDrum.component ~/Library/Audio/Plug-Ins/LV2/SpinDrum.lv2`
+  For the app alone, right-click `SpinDrum.app` → *Open* → *Open* also works; on macOS 15 (Sequoia) and later
+  that is not enough: try to open it once, then *System Settings → Privacy & Security → Open Anyway*.
 
 ## Building
 
@@ -113,8 +116,8 @@ git tag v0.1.0 origin/main
 git push origin v0.1.0
 ```
 
-The binaries are not code-signed: on macOS run `xattr -dr com.apple.quarantine <file>` (or right-click > Open)
-the first time (see Install).
+The binaries are not code-signed: on macOS run `xattr -dr com.apple.quarantine <file>` the first time (or, for the
+app, right-click > Open; on macOS 15 and later *Privacy & Security → Open Anyway*; see Install).
 
 ## Code structure
 
@@ -137,7 +140,7 @@ the first time (see Install).
 ## Differences from the original
 
 * The Director app's interface is not ported: the panel, top bar, sessions, sampling and help follow the other
-  ixi audio apps. The spins look as in the original: N squares on a ring and the numeral, turning, size =
+  ixi audio apps. The spins look as in the original: N squares turning on a ring and the numeral (upright), size =
   volume, flashing in the colour of their shape on each hit.
 * **Time**: the original turned every spin at a speed in milliseconds per degree, driven by the 15 fps frame
   loop. Now a global tempo in BPM (the host's in a DAW) and per spin the length of a turn in beats; hits are

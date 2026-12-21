@@ -111,8 +111,11 @@ void SpinDrumProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& mi
             }
     model.hostSync.store (p.hostHasPosition, std::memory_order_relaxed);
 
+    // the output bus says how many channels the host hears: the buffer has max (inputs, outputs) channels, so a
+    // mono output with a stereo input still has two (channel 0 is the one heard: it gets the mono downmix)
+    const int numOut = jlimit (1, 2, std::min (buffer.getNumChannels(), getTotalNumOutputChannels()));
     float* L = buffer.getWritePointer (0);
-    float* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
+    float* R = numOut > 1 ? buffer.getWritePointer (1) : nullptr;
     if (R != nullptr)
         engine.process (L, R, n, p);
     else
@@ -136,6 +139,14 @@ void SpinDrumProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& mi
     }
 }
 
+void SpinDrumProcessor::processBlockBypassed (AudioBuffer<float>& buffer, MidiBuffer& midi)
+{
+    // JUCE's default leaves the input channels in the buffer: with an input bus, a bypass would pass the input
+    // to the output. SpinDrum is an instrument: bypassed, it is silent.
+    buffer.clear();
+    midi.clear();
+}
+
 // ---------------------------------------------------------------- Rec WAV
 bool SpinDrumProcessor::startRecording (File& fileOut, String& error)
 {
@@ -157,11 +168,12 @@ bool SpinDrumProcessor::startRecording (File& fileOut, String& error)
         threadedWriter = std::move (tw);
     }
     recordedSamples = 0;
+    recordFile = fileOut;
     recording = true;
     return true;
 }
 
-void SpinDrumProcessor::stopRecording()
+bool SpinDrumProcessor::stopRecording()
 {
     recording = false;
     std::unique_ptr<AudioFormatWriter::ThreadedWriter> old;
@@ -169,7 +181,12 @@ void SpinDrumProcessor::stopRecording()
         const SpinLock::ScopedLockType lock (writerLock);
         old = std::move (threadedWriter);
     }
+    if (old == nullptr) return false;
     old.reset();   // flushes and closes the file
+    // nothing reached the file (e.g. the audio engine was stopped): do not leave an empty WAV behind. The size of
+    // the file says nothing here: JUCE's WAV header alone is about 100 bytes.
+    if (recordedSamples.load() == 0) { recordFile.deleteFile(); return false; }
+    return true;
 }
 
 double SpinDrumProcessor::recordingSeconds() const { return (double) recordedSamples.load() / currentSampleRate; }

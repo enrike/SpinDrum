@@ -21,6 +21,8 @@ public:
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     using AudioProcessor::processBlock;
+    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;   // silence
+    using AudioProcessor::processBlockBypassed;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -42,7 +44,7 @@ public:
 
     // ---- Rec WAV (top bar) ----
     bool startRecording (juce::File& fileOut, juce::String& error);
-    void stopRecording();
+    bool stopRecording();   // false: nothing was recorded (the empty file is deleted)
     bool isRecording() const { return recording.load(); }
     double recordingSeconds() const;
     juce::File recordDir;                    // empty = Music/SpinDrum (tests use another)
@@ -89,6 +91,7 @@ private:
     juce::SpinLock writerLock;
     std::atomic<bool> recording { false };
     std::atomic<juce::int64> recordedSamples { 0 };
+    juce::File recordFile;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpinDrumProcessor)
 };

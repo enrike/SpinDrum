@@ -5,7 +5,7 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 ## Where things are (2026-12-17)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
-  https://github.com/enrike/ixi-juce-guide. Version **v0.1.1** (the shared look; v0.1.0 released 2026-12-15, pre-release).
+  https://github.com/enrike/ixi-juce-guide. Version **v0.1.1** (the shared look; released 2026-12-17, pre-release).
 - `first-version` (the whole first version, with the analysis of the original) merged into `main`
   (enrike/SpinDrum#1, 2026-12-13).
 - First version done, built and tested here (Linux):
@@ -79,7 +79,27 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 - (2026-12-17) Release v0.1.1 (the shared look): the owner created the tag `v0.1.1` before the version bump, on
   1c4f553 (`VERSION 0.1.0`). Branch `release-0.1.1`: `project(SpinDrum VERSION 0.1.1)`. Then the tag must be
-  moved to the new `main` (guide §8, "Tag created too early").
+  moved to the new `main` (guide §8, "Tag created too early"). Its run (50096149550) built Linux and Windows,
+  macOS got no hosted runner, so no Release assets. The owner deleted that tag and its Release; `release-0.1.1`
+  merged (enrike/SpinDrum#7, 3a08976); the owner tagged `v0.1.1` on 3a08976: run 50155636722 green on the
+  three platforms (macOS got a runner this time), https://github.com/enrike/SpinDrum/releases/tag/v0.1.1
+  (pre-release, the three packages; notes with the macOS note).
+
+- (2026-12-21) Branch `code-review` (from `next`), local: the points of Slicer's code review that apply
+  (message from the Slicer session, owner's OK; DECISIONS.md "Slicer's code review"): bypass = silence, output
+  channels from the output bus (mono downmix), Rec WAV with nothing recorded, sample loading (10-minute limit
+  refused, bad_alloc, chunks, stop on close), SAMPLING recorder before prepare, idle repaints (new `IxiUiKit.h`),
+  master gain, macOS notes (Sequoia). Tests 5/5 with a new robustness step; ASan + UBSan (`scripts/asan-build.sh`)
+  and TSan (plugin and host tests): clean. Not pushed.
+  Pushed on the owner's word; Linux Standalone build run 50891240556 green. Waiting for the owner's test.
+- (2026-12-21) Branch `context-menu` (from `code-review`), local: right-click a spin opens its menu (as Shell's),
+  the numeral stays upright, a right-button drag copies a spin's sound onto another (or onto the selection),
+  "copy sound to ▸", clone spin(s) (as Lauki), reverse per spin (DECISIONS.md "Context menu"). Engine 112 checks,
+  tests 5/5. Pushed on the owner's word (2026-12-21). Then (local): audio files dropped on a spin go to that
+  spin (or its selection). Still to do: write the menu and sound-drag standard in the guide (owner asked), then tell
+  the other app sessions only with the owner's OK.
+- The v0.1.1 Release notes still say right-click → Open is enough on macOS: the owner corrects them on the web
+  (text given in the chat, 2026-12-21).
 
 ## Pending
 

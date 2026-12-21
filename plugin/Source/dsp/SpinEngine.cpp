@@ -99,6 +99,7 @@ SpinEngine::SpinEngine()
         spins.beats[(size_t) s].store (4.0f, relaxed);
         spins.mute[(size_t) s].store (0, relaxed);
         spins.hold[(size_t) s].store (0, relaxed);
+        spins.reverse[(size_t) s].store (0, relaxed);
         status.phase[(size_t) s].store (0.0f, relaxed);
     }
     for (auto& p : samples) p.store (nullptr, relaxed);
@@ -266,9 +267,11 @@ void SpinEngine::hit (int slot, int square, const Params& p, int64_t frame) noex
     vSlot[i] = slot;
     vData[i] = d;
     vStereo[i] = d->stereo ? 1 : 0;
-    vPos[i] = a;
-    vEnd[i] = b;
-    vRate[i] = std::exp2 (semis / 12.0) * d->sr / sr;
+    // reversed: from the end of the region to its start, at a negative rate (the same fades and length)
+    const bool rev = spins.reverse[(size_t) slot].load (relaxed) != 0;
+    vPos[i] = rev ? b : a;
+    vEnd[i] = rev ? a : b;
+    vRate[i] = (rev ? -1.0 : 1.0) * std::exp2 (semis / 12.0) * d->sr / sr;
     vGain[i] = gain;
     vAtt[i] = 0.0f;
     vRelGain[i] = 1.0f; vRelStep[i] = 0.0f;
@@ -296,7 +299,7 @@ void SpinEngine::renderVoices (float* outL, float* outR, int n) noexcept
         int k = 0;
         for (; k < n; ++k)
         {
-            if (pos >= end) { vOn[i] = 0; break; }
+            if (rate > 0.0 ? pos >= end : pos <= end) { vOn[i] = 0; break; }
             if (releasing)
             {
                 rel -= relStep;
@@ -446,14 +449,18 @@ void SpinEngine::process (float* outL, float* outR, int n, const Params& p) noex
 
     // master volume (smoothed) and meters
     const float target = dbToGain (std::clamp (p.masterDb, MIN_DB, MAX_DB));
-    float pkL = 0, pkR = 0;
-    for (int k = 0; k < n; ++k)
+    if (mGainSettled && ! (target < mGain || target > mGain))   // settled: one plain gain for the block
+        for (int k = 0; k < n; ++k) { outL[k] *= target; outR[k] *= target; }
+    else
     {
-        mGain += kMaster * (target - mGain);
-        outL[k] *= mGain; outR[k] *= mGain;
-        pkL = std::max (pkL, std::abs (outL[k]));
-        pkR = std::max (pkR, std::abs (outR[k]));
+        for (int k = 0; k < n; ++k) { mGain += kMaster * (target - mGain); outL[k] *= mGain; outR[k] *= mGain; }
+        // the one-pole stalls short of the target in float (the step drops below the last bit): snap the last
+        // 0.01 % (an inaudible step), so it really settles
+        mGainSettled = std::abs (target - mGain) <= 1.0e-4f * std::max (target, 1.0e-3f);
+        if (mGainSettled) mGain = target;
     }
+    float pkL = 0, pkR = 0;
+    for (int k = 0; k < n; ++k) { pkL = std::max (pkL, std::abs (outL[k])); pkR = std::max (pkR, std::abs (outR[k])); }
     if (pkL > status.peakL.load (relaxed)) status.peakL.store (pkL, relaxed);
     if (pkR > status.peakR.load (relaxed)) status.peakR.store (pkR, relaxed);
 

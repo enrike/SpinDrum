@@ -42,6 +42,9 @@ juce::StringArray choiceNames (const char* paramId);
 
 // ---------------------------------------------------------------- constants
 constexpr int NUM_PEAKS = 120;
+constexpr int MAX_SAMPLE_MINUTES = 10;                        // longer files are refused (a damaged header can claim hours)
+constexpr double MAX_SAMPLE_SECONDS = MAX_SAMPLE_MINUTES * 60.0;
+constexpr int LOAD_CHUNK_FRAMES = 1 << 20;                    // files are read in chunks of 1M frames
 constexpr float MIN_REGION = 0.01f;                  // smallest region (1 % of the sample)
 constexpr float DEFAULT_SPIN_DB = -6.0f;
 constexpr float DEFAULT_TURN_BEATS = 4.0f;
@@ -71,6 +74,7 @@ struct Spin
     float gainDb = DEFAULT_SPIN_DB;
     float beats = DEFAULT_TURN_BEATS;
     bool mute = false;
+    bool reverse = false;           // the sound plays backwards (its region from the end)
 };
 
 struct SampleItem
@@ -149,12 +153,22 @@ public:
     void setRegion (float start, float end);
     void setMute (bool on);
     void toggleMuteSelected();
+    void setReverse (bool on);
+    void toggleReverseSelected();
     void setKeyHold (bool on);                     // E or the Hold button held: holds the selected spins
     bool isKeyHold() const { return keyHold; }
     void restartSelected();                        // Q: on the next beat
     void stopSoundsSelected();                     // S
     void stopAll();
     void setSampleForSelection (int sampleId);     // the Sample menu
+    /** The spins that get `fromId`'s sound when it is dropped on `toId` (guide §3, the right-button drag): every
+        selected spin but `fromId` when `toId` is selected (and `toSelection`), else `toId` alone; none on itself. */
+    std::vector<int> soundTargets (int fromId, int toId, bool toSelection = true) const;
+    /** Copies `fromId`'s sound (sample, region, reverse) to soundTargets(); toasts what it did. Returns how many got it. */
+    int copySound (int fromId, int toId, bool toSelection = true);
+    /** Clones the selected spins (as Lauki's Clone pad): each copy `dxNorm` to the right (left at the edge), same
+        pitch, sounding at once like a new spin; the copies get selected. Returns how many were made. */
+    int cloneSelected (float dxNorm);
     void togglePause();
     void spinChanged (Spin& s);                    // writes the engine table
     void pushAll();                                // every spin to the engine
@@ -169,7 +183,11 @@ public:
     bool isSynced() const { return engine.status.synced.load (std::memory_order_relaxed) != 0; }
 
     // ---- library ----
-    void importAudioFiles (const juce::Array<juce::File>& files);
+    /** Loads audio files into the library; the first one goes to `toSpins` (audio dropped on a spin, guide §3) or,
+        when that is empty, to the selected spins and the panel. */
+    void importAudioFiles (const juce::Array<juce::File>& files, std::vector<int> toSpins = {});
+    /** The spins that get the sound of audio dropped on spin `id`: the selection when `id` is part of it, else `id`. */
+    std::vector<int> dropTargets (int id) const;
     void deleteSample (int sampleId);
     void deleteAllSamples();
     bool isLoading() const { return loadingJobs > 0; }
@@ -216,8 +234,9 @@ private:
     void syncCurrentFromPrimary();
     void applyToSelected (const std::function<void (Spin&)>& fn);
     enum class LoadKind { Restore, User, Recording };
-    void loadFilesAsync (juce::Array<juce::File> files, LoadKind kind, juce::String activePath = {});
-    void onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const juce::String& activePath);
+    void loadFilesAsync (juce::Array<juce::File> files, LoadKind kind, juce::String activePath = {}, std::vector<int> toSpins = {});
+    void onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const juce::String& activePath,
+                        const juce::StringArray& problems = {}, const std::vector<int>& toSpins = {});
     SampleItem* findSample (const SampleRef& ref);
     int relinkPending();
     void retire (std::unique_ptr<SampleItem> item);

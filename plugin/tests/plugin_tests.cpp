@@ -50,7 +50,15 @@ static MouseEvent mouseAt (Component& c, Point<float> p, ModifierKeys mods = {})
 
 struct Runner : private Timer
 {
-    File dir, shots, rided, tone, sessFile;
+    File dir, shots, rided, tone, sessFile, longFile;
+    int libraryBefore = 0;
+    int dropA = -1, dropB = -1, dropC = -1, panelSample = 0;
+    File drop1, drop2;
+    const SampleItem* sampleAt (const File& f) const
+    {
+        for (auto& it : proc->model.library) if (File (it->path) == f) return it.get();
+        return nullptr;
+    }
     std::unique_ptr<SpinDrumProcessor> proc, proc2;
     std::unique_ptr<SpinDrumEditor> editor;
     AudioBuffer<float> buf { 2, 512 };
@@ -280,6 +288,8 @@ struct Runner : private Timer
             {
                 // ---- session round trip
                 m.selectOnly (m.spins[0].id);
+                m.spins[0].reverse = true;
+                m.spinChanged (m.spins[0]);
                 render (10, *proc);
                 savedSession = m.toSessionJson();
                 const auto n = m.spins.size();
@@ -293,6 +303,8 @@ struct Runner : private Timer
                 bool same = m.spins.size() == n;
                 for (size_t i = 0; same && i < n; ++i) same = std::abs (m.spins[i].x - xs[i]) < 1e-3f;
                 check (same, "the same spins at the same places");
+                check (m.spins[0].reverse && ! m.spins.back().reverse && proc->engine.spins.reverse[(size_t) m.spins[0].slot].load() == 1,
+                       "session: reverse kept (and sent to the engine)");
                 bool inPhase = m.spins.size() == n;
                 for (size_t i = 0; inPhase && i < n; ++i)
                 {
@@ -465,7 +477,7 @@ struct Runner : private Timer
                            "region: the editor sets the selected spin's region");
                     check (std::abs (reg.start() - 0.25f) < 1e-6f && std::abs (reg.end() - 0.75f) < 1e-6f, "region: the editor shows it");
                     reg.reset();
-                    check (m.spins[0].regionStart == 0.0f && m.spins[0].regionEnd == 1.0f, "region: reset = the whole sample");
+                    check (std::abs (m.spins[0].regionStart) < 1e-6f && std::abs (m.spins[0].regionEnd - 1.0f) < 1e-6f, "region: reset = the whole sample");
                     check (toasts.last.contains ("Region reset"), "region: reset toast");
                 }
                 // ---- pause + stop all: silence after the 30 ms fade
@@ -512,6 +524,201 @@ struct Runner : private Timer
                 ++step; return;
             }
             case 15:
+            {
+                // ---- robustness (Slicer's code review, Dec 2026; guide §6)
+                // bypassed = silence, also with the input in the buffer
+                for (int c = 0; c < 2; ++c) for (int i = 0; i < buf.getNumSamples(); ++i) buf.setSample (c, i, 0.5f);
+                proc->processBlockBypassed (buf, midi);
+                check (buf.getMagnitude (0, buf.getNumSamples()) < 1e-9f, "bypass: silence (the input is not passed through)");
+
+                // a mono output with a stereo input: the buffer has two channels, channel 0 (heard) gets the downmix
+                AudioProcessor::BusesLayout mono;
+                mono.inputBuses.add (AudioChannelSet::stereo());
+                mono.outputBuses.add (AudioChannelSet::mono());
+                proc->releaseResources();
+                check (proc->setBusesLayout (mono), "mono output with a stereo input: layout accepted");
+                proc->prepareToPlay (48000, 512);
+                m.setParam ("panOn", 1.0f);
+                const int id = m.createSpin (1, 1.0f, 0.5f);   // at the right edge: only the right channel in stereo
+                float heard = 0;
+                for (int b = 0; b < 8; ++b)
+                {
+                    buf.clear();
+                    for (int i = 0; i < buf.getNumSamples(); ++i) buf.setSample (1, i, 0.25f);   // the input
+                    proc->processBlock (buf, midi);
+                    heard = std::max (heard, buf.getMagnitude (0, 0, buf.getNumSamples()));
+                }
+                check (heard > 0.01f, "mono output: a spin panned right is heard on channel 0 (" + String (heard, 3) + ")");
+                m.setSelection ({ id });
+                m.deleteSelected();
+                AudioProcessor::BusesLayout stereo;
+                stereo.inputBuses.add (AudioChannelSet::disabled());
+                stereo.outputBuses.add (AudioChannelSet::stereo());
+                proc->releaseResources();
+                proc->setBusesLayout (stereo);
+                proc->prepareToPlay (48000, 512);
+
+                // Rec WAV: 24-bit stereo, every frame counted; nothing recorded = no file left
+                File out;
+                String err;
+                check (proc->startRecording (out, err), "Rec WAV starts " + err);
+                render (10, *proc);
+                check (proc->stopRecording(), "Rec WAV: stop says it recorded");
+                {
+                    WavAudioFormat wav;
+                    std::unique_ptr<AudioFormatReader> r (wav.createReaderFor (new FileInputStream (out), true));
+                    check (r != nullptr && r->numChannels == 2 && r->bitsPerSample == 24 && r->lengthInSamples == 10 * 512,
+                           "Rec WAV: 24-bit stereo, " + String (r != nullptr ? r->lengthInSamples : 0) + " frames (5120)");
+                }
+                check (proc->startRecording (out, err), "Rec WAV starts again");
+                check (! proc->stopRecording() && ! out.existsAsFile(), "Rec WAV: stopped with nothing recorded, the empty file is deleted");
+
+                // the SAMPLING recorder before prepare(): returns at once (it used to loop forever)
+                {
+                    SampleRecorder unprepared;
+                    float silence[64] {};
+                    unprepared.process (silence, silence, 64);
+                    check (true, "SAMPLING recorder before prepare(): returns");
+                }
+
+                // a file longer than the limit is refused with a toast (a damaged header can claim hours)
+                longFile = writeSine (dir, "long.wav", 8000, MAX_SAMPLE_SECONDS + 1, 220, 1);
+                libraryBefore = (int) m.library.size();
+                toasts.last.clear();
+                m.importAudioFiles ({ longFile });
+                ++step; return;
+            }
+            case 16:
+            {
+                if (! waitFor (toasts.last.contains ("longer than"), "long file refused")) return;
+                check (toasts.last.contains ("long.wav is longer than " + String (MAX_SAMPLE_MINUTES) + " minutes"),
+                       "long file refused: " + toasts.last);
+                check ((int) proc->model.library.size() == libraryBefore, "long file: not in the library");
+                ++step; return;
+            }
+            case 17:
+            {
+                // ---- the right button (guide §3): a drag copies a spin's sound, a click opens its menu; clone
+                auto& field = editor->getField();
+                const ModifierKeys right (ModifierKeys::rightButtonModifier);
+                while (! m.spins.empty()) { m.selectAll(); m.deleteSelected(); }
+                const int a = m.createSpin (3, 0.25f, 0.5f), b = m.createSpin (5, 0.75f, 0.5f), c = m.createSpin (4, 0.5f, 0.2f);
+                auto spin = [&m] (int id) -> Spin& { return *m.getSpin (id); };
+                spin (a).sampleId = m.library[0]->id; spin (a).regionStart = 0.2f; spin (a).regionEnd = 0.6f; spin (a).reverse = true;
+                for (int id : { b, c }) { spin (id).sampleId = 0; spin (id).regionStart = 0.0f; spin (id).regionEnd = 1.0f; }
+                auto sameSound = [&] (int id) { return spin (id).sampleId == spin (a).sampleId
+                                                       && std::abs (spin (id).regionStart - 0.2f) < 1e-6f
+                                                       && std::abs (spin (id).regionEnd - 0.6f) < 1e-6f && spin (id).reverse; };
+                const auto pa = field.centreOf (spin (a)), pb = field.centreOf (spin (b)), pc = field.centreOf (spin (c));
+                m.setSelection ({ c });
+                // onto the field or onto itself: nothing
+                field.mouseDown (mouseAt (field, pa, right));
+                field.mouseUp (mouseAt (field, { 5.0f, 5.0f }, right));
+                field.mouseDown (mouseAt (field, pa, right));
+                field.mouseUp (mouseAt (field, pa + Point<float> (6.0f, 0.0f), right));
+                check (! sameSound (b) && ! sameSound (c), "sound drag onto the field or onto itself: nothing copied");
+                // Esc cancels
+                field.mouseDown (mouseAt (field, pa, right));
+                editor->keyPressed (KeyPress (KeyPress::escapeKey));
+                field.mouseUp (mouseAt (field, pb, right));
+                check (! sameSound (b), "sound drag: Esc cancels it");
+                // onto a spin that is not selected: that spin alone, the selection stays
+                field.mouseDown (mouseAt (field, pa, right));
+                field.mouseDrag (mouseAt (field, (pa + pb) * 0.5f, right));
+                check (field.isDraggingSound(), "sound drag: on after 4 px");
+                field.mouseDrag (mouseAt (field, pb, right));
+                snapshot ("editor_sound_drag.png", 2.0f);
+                field.mouseUp (mouseAt (field, pb, right));
+                check (sameSound (b) && ! sameSound (c) && m.selected == std::set<int> { c },
+                       "sound drag onto spin " + String (m.spinNumber (b)) + ": copied (sample, region, reverse): " + toasts.last);
+                // reverse on / off for the selection (the panel and the menu)
+                m.setSelection ({ b, c });
+                m.toggleReverseSelected();
+                const bool bothOn = spin (b).reverse && spin (c).reverse;
+                m.toggleReverseSelected();
+                check (bothOn && ! spin (b).reverse && ! spin (c).reverse, "reverse: on for the selection, then off");
+                spin (b).reverse = true;
+                m.setSelection ({ c });
+                // onto a selected spin: the whole selection but the source
+                spin (b).sampleId = 0;
+                m.setSelection ({ a, b, c });
+                field.mouseDown (mouseAt (field, pa, right));
+                field.mouseUp (mouseAt (field, pc, right));
+                check (sameSound (b) && sameSound (c) && toasts.last.contains ("copied to 2 spins"),
+                       "sound drag onto a selected spin: the selection gets it: " + toasts.last);
+                // a spin with no sound has none to give
+                spin (b).sampleId = 0;
+                spin (c).sampleId = m.library[0]->id;
+                m.setSelection ({});
+                const int copied = m.copySound (b, c);
+                check (copied == 0 && spin (c).sampleId == m.library[0]->id && toasts.last.contains ("no sound"),
+                       "no sound to copy: " + toasts.last);
+                // a click opens the menu (at mouse up) and selects the spin
+                field.mouseDown (mouseAt (field, pb, right));
+                field.mouseUp (mouseAt (field, pb, right));
+                check (m.selected == std::set<int> { b } && PopupMenu::dismissAllActiveMenus(), "right-click: the menu, on that spin");
+                // clone: next to it, same sound, squares, pitch; the copy is selected
+                m.setSelection ({ a });
+                const size_t n0 = m.spins.size();
+                field.cloneSelected();
+                const auto& k = m.spins.back();
+                check (m.spins.size() == n0 + 1 && k.id != a && k.squares == 3 && sameSound (k.id)
+                           && std::abs (k.y - spin (a).y) < 1e-6f && k.x > spin (a).x && m.selected == std::set<int> { k.id },
+                       "clone spin: " + toasts.last);
+                m.selectAll();
+                field.cloneSelected();
+                check ((int) m.spins.size() == 8 && m.selected.size() == 4, "clone 4 spins: 8 now");
+                m.selectAll();
+                field.cloneSelected();
+                check ((int) m.spins.size() == MAX_SPINS && toasts.last.contains ("Maximum"), "clone up to the maximum: " + toasts.last);
+                render (20, *proc);
+                while (! m.spins.empty()) { m.selectAll(); m.deleteSelected(); }
+                // ---- audio files dropped on a spin (guide §3): that spin, or its selection, gets the first one
+                dropA = m.createSpin (2, 0.3f, 0.5f);
+                dropB = m.createSpin (3, 0.7f, 0.5f);
+                dropC = m.createSpin (4, 0.5f, 0.8f);
+                for (auto& s : m.spins) { s.sampleId = m.library[0]->id; m.spinChanged (s); }
+                m.setSelection ({ dropC });
+                panelSample = m.current.sampleId;   // the selection sets the panel
+                {
+                    const auto at = editor->getLocalPoint (&field, field.centreOf (*m.getSpin (dropA)).toInt());
+                    drop1 = writeSine (dir, "drop1.wav", 44100, 0.2, 330, 1);
+                    drop2 = writeSine (dir, "drop2.wav", 44100, 0.2, 220, 2);
+                    editor->fileDragEnter ({ drop1.getFullPathName() }, at.x, at.y);
+                    check (field.fileDropSpin() == dropA, "file drag over a spin: it is the target");
+                    snapshot ("editor_file_drop.png", 2.0f);
+                    editor->filesDropped ({ drop1.getFullPathName() }, at.x, at.y);
+                    check (field.fileDropSpin() < 0, "file drop: the mark goes");
+                }
+                ++step; return;
+            }
+            case 18:
+            {
+                const auto* item = sampleAt (drop1);
+                if (! waitFor (item != nullptr && ! m.isLoading(), "dropped drop1.wav")) return;
+                check (m.getSpin (dropA)->sampleId == item->id && m.getSpin (dropB)->sampleId != item->id
+                           && m.getSpin (dropC)->sampleId != item->id,
+                       "audio dropped on a spin: that spin alone gets it: " + toasts.last);
+                check (m.selected == std::set<int> { dropC } && m.current.sampleId == panelSample,
+                       "audio dropped on a spin: the selection and the panel's sound stay");
+                // on a selected spin: the selection
+                m.setSelection ({ dropB, dropC });
+                auto& field = editor->getField();
+                const auto at = editor->getLocalPoint (&field, field.centreOf (*m.getSpin (dropB)).toInt());
+                editor->filesDropped ({ drop2.getFullPathName() }, at.x, at.y);
+                ++step; return;
+            }
+            case 19:
+            {
+                if (! waitFor (! m.isLoading() && toasts.last.contains ("on 2 spins"), "dropped on a selected spin")) return;
+                const auto* r = sampleAt (drop2);
+                check (r != nullptr && m.getSpin (dropB)->sampleId == r->id && m.getSpin (dropC)->sampleId == r->id
+                           && m.getSpin (dropA)->sampleId != r->id && m.current.sampleId == r->id,
+                       "audio dropped on a selected spin: the selection gets it: " + toasts.last);
+                while (! m.spins.empty()) { m.selectAll(); m.deleteSelected(); }
+                ++step; return;
+            }
+            case 20:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();

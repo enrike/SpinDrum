@@ -145,8 +145,10 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     };
     add ({ &volLbl, &volSlider, &volVal });
 
-    initRow (muteRow, "Mute (Z)", "Muted spins keep turning without sound (their sounding hits fade out). Right-click a spin: mute");
+    initRow (muteRow, "Mute (Z)", "Muted spins keep turning without sound (their sounding hits fade out). Also in the spin's right-click menu");
     muteRow.seg.onChange = [this] (bool on) { if (! updating) model.setMute (on); };
+    initRow (reverseRow, "Reverse", "The sound plays backwards, from the end of its region to its start. Also in the spin's right-click menu");
+    reverseRow.seg.onChange = [this] (bool on) { if (! updating) model.setReverse (on); };
     holdLbl.setText ("Hold (E)");
     holdLbl.setTooltip ("Hold the selected spins while the button (or E) is down");
     holdBtn.setTooltip ("Press and hold: the selected spins stop turning until you let go, and then go on behind where "
@@ -352,6 +354,7 @@ void InspectorContent::syncFromModel()
     volSlider.setValue (c.gainDb, dontSendNotification);
     volVal.setText (formatDb (c.gainDb));
     muteRow.seg.setState (c.mute);
+    reverseRow.seg.setState (c.reverse);
 
     int sampleIdx = -1;
     for (size_t i = 0; i < model.library.size(); ++i) if (model.library[i]->id == c.sampleId) sampleIdx = (int) i;
@@ -361,8 +364,13 @@ void InspectorContent::syncFromModel()
     deleteSampleBtn.setEnabled (sampleIdx >= 0);
     deleteAllBtn.setEnabled (! model.library.empty());
     const auto* item = model.getSample (c.sampleId);
-    region.editor.setPeaks (item != nullptr ? item->id : 0,
-                            item != nullptr ? std::vector<float> (item->peaks.begin(), item->peaks.end()) : std::vector<float>());
+    if (item != shownPeaksItem)   // copy the peaks only on a change (a reloaded file is a new item with the same id)
+    {
+        shownPeaksItem = item;
+        peaksScratch.clear();
+        if (item != nullptr) peaksScratch.assign (item->peaks.begin(), item->peaks.end());
+        region.editor.setPeaks (++peaksKey, peaksScratch);
+    }
     region.setValues (c.regionStart, c.regionEnd, item != nullptr ? item->duration : 0.0);
 
     bgBtn.setStyle ({ model.background, model.background.brighter (0.1f), line, slate700 });
@@ -554,6 +562,8 @@ void InspectorContent::resized()
         loadBtn.setBounds (r);
         y += btnH;
     }
+    y += 2;
+    row (reverseRow);
     sep();
     region.setBounds (ix, y, iw, ixi::ui::RegionSection::kHeight);
     y += ixi::ui::RegionSection::kHeight + cardPad;

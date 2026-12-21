@@ -14,7 +14,7 @@ Numbers refer to the questions in `docs/ORIGINAL.md` §7.
   Sync to the host position while its transport plays, free at the tempo otherwise (`docs/DESIGN.md` §3).
 - **(5) Direction**: clockwise only.
 - **(6) Volume**: in dB, as the other apps; the spin's size still shows it.
-- **(7) Look**: N squares on a ring + the numeral, as the original; the numeral turns with the spin; squares
+- **(7) Look**: N squares on a ring + the numeral, as the original; the numeral turns with the spin (upright since 2026-12-21, see below); squares
   white, flashing in the shape's colour for 100 ms on each hit; a faint 12 o'clock mark on the field.
 - **(8) Snapshots**: no "displays"; sessions as in the guide.
 - **(9) Bugs of the original** (`ORIGINAL.md` §6): all fixed.
@@ -39,7 +39,7 @@ Taken while building; the owner can change any of them.
 - **Hold**: the panel's Hold is a toggle per spin; E held is momentary for the selected spins, like the
   original's Hold button. (Changed 2026-12-15, see below.)
 - **Esc**: closes the help, otherwise stops all sounds (as every ixi app), not "deselect".
-- **Right-click a spin**: mute / unmute (guide convention).
+- **Right-click a spin**: mute / unmute (guide convention). Changed 2026-12-21: a context menu, see below.
 - **Space**: pause / resume every rotation (the sounding hits go on); also shown as a PAUSED badge.
 - **Look**: default background `#dde1e7` (light grey-blue, the guide's palette); spin size linear in dB between
   52 and 112 px (the original's range), scaled with the field; each shape (number of squares) flashes in
@@ -106,3 +106,63 @@ and decided a shared look; the owner confirmed the seven changes for SpinDrum.
 - **Top bar**: the ixi logo is the site link (`ixi::ui::LogoLink`); the `www.ixi-audio.net` text link is gone.
   Hide Panel has the panel icon and the text, 104 px. No Play / Stop button in SpinDrum (the spins always turn).
 - `IxiUiKit.h` copied from the guide (adds `playIcon`, `stopIcon`, `panelIcon`, `LogoLink`).
+
+## Slicer's code review (2026-12-21)
+
+Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner said to apply them.
+
+- **Bypass = silence**: `processBlockBypassed` clears the buffer (JUCE's default leaves the input in it).
+- **Output channels from the output bus**: the buffer has max (inputs, outputs) channels, so a mono output with a
+  stereo input now gets the mono downmix on channel 0 (before, only the left channel was heard).
+- **Rec WAV**: stopping with nothing recorded (no block reached the file) deletes the file and says "Nothing was
+  recorded." (24-bit stereo, try-lock and frame count were already as the guide).
+- **Sample loading**: files longer than **10 minutes are refused** with a toast (they were cut to 10 minutes); the
+  memory is reserved with a `std::bad_alloc` catch ("not enough memory" toast instead of ending the app or the
+  host); files are read straight into the sample in chunks of 1M frames (no second copy while loading) and the
+  loader stops between files and chunks when the model is destroyed.
+- **SAMPLING recorder**: `process` returns at once before `prepare()` (it looped forever with an empty buffer).
+- **Idle repaints**: `IxiUiKit.h` copied from the guide's `main` (buttons repaint only on a real change); the
+  waveform peaks are copied only when the sample changes.
+- **Master volume**: smoothed only while it moves, then one plain gain per block; the one-pole snaps to its target
+  in the last 0.01 % (in float it stalls short of it).
+- Not applied: host gestures left open (§10) — SpinDrum opens and closes a gesture on each change, no drag keeps
+  one open.
+- Tests: a robustness step in the plugin tests (bypass, mono output with a stereo input, Rec WAV format and frame
+  count, nothing recorded, recorder before prepare, a file over the limit). `scripts/asan-build.sh` from the guide.
+- macOS notes: right-click → Open is not enough on macOS 15 (Sequoia) and later (*Privacy & Security → Open
+  Anyway*): README and the Release-notes rule in CLAUDE.md.
+
+## Context menu (2026-12-21)
+
+- **Right-click a spin opens its context menu** (owner: like Shell's; was mute / unmute). It acts on the selection
+  when the spin is part of it, otherwise it selects that spin first. Order as Shell's (guide §3): header
+  "Spin N (k squares)" or "N spins"; the spins' state and sound: mute / unmute, restart, stop sounds, import
+  sound…, sound ▸ (library, current ticked); separator; their settings: squares ▸, turn ▸ (current ticked),
+  full region (disabled when it is already full), delete spin(s); separator; the whole field: stop all sounds,
+  pause all / resume all. Lower case, as Shell. Right-click on empty space: nothing.
+- **The numeral stays upright** (owner, 2026-12-21; changes decision 7a): only the squares turn. It is a little
+  cheaper to draw (no rotation of its path).
+- **Menu order, as Shell's (the guide's standard)**: header; the sound: mute / unmute, reverse sound (ticked),
+  import sound…, sound ▸, copy sound to ▸; separator; this app's own: restart, stop sounds, squares ▸, turn ▸,
+  full region, clone spin(s), delete spin(s); separator; the whole field: stop all sounds, pause all / resume all.
+- **Right button: a click opens the menu, a drag copies the sound** (owner, 2026-12-21: a way, the same in every
+  app, to take the sound of one object to another; the menu alone is no good when the objects cannot be told
+  apart). Right-drag (Ctrl-drag on a Mac) from a spin onto another: it gets the sound (sample, region, reverse).
+  Dropped on a selected spin, every selected spin but the source gets it. Feedback: the copy cursor, a dotted
+  line from the spin to the pointer, the spins that will get it ringed in blue; a toast says what was copied.
+  On the field, on itself, Esc, or a lost mouse-up: nothing. Less than 4 px is a click, and the menu now opens at
+  mouse up. The press selects nothing (the selection may be the target). Because the spins have numbers, the
+  menu also has "copy sound to ▸" (spin N), to that spin alone.
+- **Clone spin(s)** (owner: as Lauki's Clone pad): in the menu; a copy of each selected spin (everything but its
+  place and phase) the widest spin's size + 8 px to the right (to the left at the edge), same pitch; it sounds at
+  once like a new spin; the copies get selected; up to 10 spins (a toast says when the maximum stopped it).
+- **Reverse** (owner, 2026-12-21): per spin, in the SPIN card (Reverse, violet as Lauki's REV) under the sample,
+  and in the menu (reverse sound). The voice plays its region from the end to the start at a negative rate, with
+  the same attack, end fade and length. New spins take the panel's; saved in sessions and the plugin state
+  ("reverse", absent = forwards); copied with the sound. No key (R is Sampling).
+- **Audio files dropped on a spin** (owner, 2026-12-21, for every app with items tied to sounds): the first
+  file goes to that spin, or to the selection when the spin is selected (the same rule as the right-button
+  drag); all of them go to the library. The selection does not change, and the panel's sound changes only
+  when the selected spin got it. While dragging over a spin, the spins that will get it are ringed and a label
+  at the top of the field says "Drop here: spin N (k squares) gets this sound" instead of the full-window
+  overlay; elsewhere it works as before (the selected spins and the panel get it).

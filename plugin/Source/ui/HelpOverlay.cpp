@@ -10,9 +10,9 @@ const char* const HELP_TEXT = R"(THE IDEA
 SpinDrum is a rhythm machine of spinning wheels. Each spin is a ring of 1 to 10 squares (the number in the middle) that turns clockwise and plays its sample every time one of its squares passes 12 o'clock, where the small mark above it is. A spin with 3 squares plays 3 hits per turn; a 3 and a 4 with the same turn play 3 against 4. Where a spin is sets how it sounds: left <-> right = stereo pan, bottom <-> top = pitch (from the minimum to the maximum of the Pitch Range, -12 to +12 semitones by default); its size is its volume. Up to 10 spins.
 
 GET STARTED
-- Load a sample: Load Sample(s) in the SPIN card, or drop audio files on the window. The first one becomes the current sound and goes to the selected spins.
+- Load a sample: Load Sample(s) in the SPIN card, or drop audio files on the window. The first one becomes the current sound and goes to the selected spins. Drop it on a spin instead and that spin alone gets it (the whole selection, if that spin is selected); the spins that will get it are ringed while you drag. Files longer than 10 minutes are not loaded.
 - Hold a number key (1 to 9, 0 = 10) and click on the field: a spin with that many squares appears there and plays at once. Or press Create (it uses the shape chosen in the panel).
-- A new spin takes the panel's sound, region, volume, turn and mute.
+- A new spin takes the panel's sound, region, reverse, volume, turn and mute.
 
 TIME
 - Every spin turns at the Tempo (GENERAL card, in BPM). Turn (SPIN card) is the length of one turn in beats: 4 beats = one bar of 4/4. A spin with N squares plays N hits every turn, so its hits fall on an even grid of the beat.
@@ -25,7 +25,11 @@ SPINS
 - Drag a spin to move it (the selected spins move together). Arrow keys move the selection (Shift: faster). With a pitch Grid, a dragged spin sticks to it.
 - Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they only set the values of the next spins.
 - Shape 1-10 (or the number keys) = squares on the ring. Volume -60 to +6 dB (A / W: +1 / -1 dB); bigger = louder.
-- Mute (Z, or right-click the spin): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
+- Mute (Z): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
+- Reverse (SPIN card): the sound plays backwards, from the end of its region to its start.
+- Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, reverse sound, import sound, sound, copy sound to; restart, stop sounds, squares, turn, full region, clone, delete; then stop all sounds and pause all.
+- Drag a spin with the right button (Ctrl + drag on a Mac) onto another spin: that spin gets its sound (sample, region and reverse). Dropped on a selected spin, the whole selection gets it. Dropped on the field, or Esc: nothing.
+- Clone (in the menu) makes a copy of the selected spins next to them, with the same sound and pitch.
 - Stop sounds (S) fades out the hits of the selected spins that are sounding; Esc fades out everything (the spins go on turning).
 - Delete (Del or Backspace) removes the selected spins. Ctrl / Cmd + A selects all.
 - Hits of the same spin overlap. Up to 32 hits sound at the same time: more stop the oldest (the top bar shows how many are sounding). Each hit flashes its spin's squares in the colour of its shape.
@@ -63,6 +67,8 @@ A / W ................. Volume +1 / -1 dB
 Q ..................... Restart on the next beat
 E (held) .............. Hold the selected spins
 Z ..................... Mute / unmute
+Right-click a spin .... Its menu
+Right-drag a spin ..... Copy its sound to another
 S ..................... Stop the sounds of the selection
 Space ................. Pause / resume every spin
 Del / Backspace ....... Delete the selected spins

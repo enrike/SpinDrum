@@ -419,6 +419,22 @@ void testRegionPitchAndEnd()
     // end fade: no jump at the end
     check (std::abs (r.L[dur - 1]) < 0.05f, "region: fades at the end");
 
+    // reverse: the same region from 80% down to 50%, the same length and fades
+    Rig rv;
+    rv.e->samples[1].store (ramp.get());
+    rv.spin (0, 1, 64.0);
+    rv.e->spins.sample[0] = 1;
+    rv.e->spins.regionStart[0] = 0.5f;
+    rv.e->spins.regionEnd[0] = 0.8f;
+    rv.e->spins.reverse[0] = 1;
+    rv.p.panOn = true;
+    rv.run (len);
+    check (near (rv.L[a] / g, 0.8 * (len - 1) / len - (double) a / len, 2e-3), "reverse: starts at 80% and goes down");
+    check (rv.L[a + 100] < rv.L[a], "reverse: plays backwards");
+    check (rv.peak (dur + 2, len) == 0.0f, "reverse: ends after the region's length");
+    check (rv.peak (dur - 200, dur - 100) > 0.3f, "reverse: sounds until near the end (near 50%)");
+    check (std::abs (rv.L[dur - 1]) < 0.05f, "reverse: fades at the end");
+
     // pitch: +12 st (top of a -12..+12 range) -> half the length
     Rig p;
     p.p.pitchOn = true; p.p.pitchMin = -12; p.p.pitchMax = 12;

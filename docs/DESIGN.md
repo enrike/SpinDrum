@@ -24,7 +24,7 @@ offline (guide §6).
 
 - **Spin table**: 10 fixed slots (decision 2). Per slot, written by the message thread as atomics (as Lauki's
   `PadTable`): active, N (1–10), sample id, region start/end, gain dB, pitch (semitones, already computed
-  from the position and the grid), pan, beats per turn, mute, hold.
+  from the position and the grid), pan, beats per turn, mute, hold, reverse.
 - **Rotation**: a phase 0…1 per spin, advanced every sample by `turnsPerSecond`. A hit happens when the
   phase crosses `k/N` (k = 0…N−1): **sample-accurate**, no timers. Square k sits at angle `k·360/N` from
   12 o'clock, so the hit is when it passes 12 o'clock (the original's 2° offset is dropped). Restart (Q) sets
@@ -81,7 +81,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
   = 30 % opacity, hit = squares flash in the shape colour 100 ms, selection = blue circle 3 px outside (guide §3), selected spins on top, hover tooltip
   (sound, volume dB, pitch, pan, turn). Redraw 15 fps, 60 while dragging.
 - **Right panel cards**:
-  - **SPIN** (selected spins): Create (N) · Delete · shape 1–10 · Turn · Volume dB · Mute · Hold ·
+  - **SPIN** (selected spins): Create (N) · Delete · shape 1–10 · Turn · Volume dB · Mute · Hold · Reverse (under the sample) ·
     Restart · Stop sounds; Sample menu + `Load Sample(s) | delete | delete all`; Region (Start / End, the guide's `RegionEditor.h`).
   - **GENERAL**: Tempo + Sync; Pause all / Stop all sounds; Pitch on/off; Pan on/off.
   - **SAMPLING** (guide, R).

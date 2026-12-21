@@ -21,6 +21,7 @@ SpinDrumEditor::SpinDrumEditor (SpinDrumProcessor& p)
     topBar.onToggleInspector = [this] { toggleInspector(); };
     field.heldNumber = [this] { return heldDigit(); };
     field.onCreatedWithKey = [this] { digitCreated = true; };
+    field.onImportSound = [this] { chooseSamples(); };
     auto& c = inspector.content;
     c.onToggleGuides = [this] { toggleGuides(); };
     c.onLoadSamples = [this] { chooseSamples(); };
@@ -54,6 +55,24 @@ void SpinDrumEditor::paint (Graphics& g) { g.fillAll (ixi::ui::panel); }
 void SpinDrumEditor::paintOverChildren (Graphics& g)
 {
     if (! dragging) return;
+    if (const int over = field.fileDropSpin(); over >= 0)
+    {
+        // over a spin: the field shows which spins get the sound; a label says it, the field stays visible
+        const int n = (int) proc.model.dropTargets (over).size();
+        const auto* sp = proc.model.getSpin (over);
+        const String text = n > 1 ? "Drop here: the " + String (n) + " selected spins get this sound"
+                                  : "Drop here: spin " + String (proc.model.spinNumber (over)) + " (" + String (sp->squares)
+                                        + (sp->squares == 1 ? " square)" : " squares)") + " gets this sound";
+        g.setFont (ixi::ui::sans (13.0f));
+        const int w = (int) ixi::ui::textWidth (ixi::ui::sans (13.0f), text) + 28;
+        const auto fb = field.getBounds();
+        const Rectangle<float> pill ((float) (fb.getCentreX() - w / 2), (float) fb.getY() + 12.0f, (float) w, 28.0f);
+        g.setColour (ixi::ui::slate900.withAlpha (0.9f));
+        g.fillRoundedRectangle (pill, 6.0f);
+        g.setColour (Colours::white);
+        g.drawText (text, pill, Justification::centred);
+        return;
+    }
     g.fillAll (Colour (0xe6e5e7eb));
     g.setColour (ixi::ui::slate900);
     g.setFont (ixi::ui::sans (18.0f));
@@ -139,6 +158,7 @@ bool SpinDrumEditor::keyPressed (const KeyPress& k)
     const auto mods = k.getModifiers();
     if (k == KeyPress::escapeKey)
     {
+        if (field.cancelSoundDrag()) return true;
         if (help.isVisible()) { help.setVisible (false); return true; }
         unfocusAllComponents();
         model.stopAll();
@@ -206,9 +226,31 @@ bool SpinDrumEditor::isInterestedInFileDrag (const StringArray& files)
     return false;
 }
 
-void SpinDrumEditor::filesDropped (const StringArray& paths, int, int)
+int SpinDrumEditor::spinAtEditorPoint (int x, int y) const
+{
+    if (! field.isVisible()) return -1;
+    const auto p = field.getLocalPoint (this, Point<int> (x, y)).toFloat();
+    return field.getLocalBounds().toFloat().contains (p) ? field.spinAt (p) : -1;
+}
+
+void SpinDrumEditor::fileDragMove (const StringArray&, int x, int y)
+{
+    const int over = spinAtEditorPoint (x, y);
+    if (over != field.fileDropSpin()) { field.setFileDropSpin (over); repaint(); }
+}
+
+void SpinDrumEditor::fileDragExit (const StringArray&)
 {
     dragging = false;
+    field.setFileDropSpin (-1);
+    repaint();
+}
+
+void SpinDrumEditor::filesDropped (const StringArray& paths, int x, int y)
+{
+    const int onSpin = spinAtEditorPoint (x, y);
+    dragging = false;
+    field.setFileDropSpin (-1);
     repaint();
     Array<File> files;
     for (auto& p : paths)
@@ -217,10 +259,10 @@ void SpinDrumEditor::filesDropped (const StringArray& paths, int, int)
         if (f.isDirectory()) files.addArray (f.findChildFiles (File::findFiles, false));
         else files.add (f);
     }
-    openFiles (files);
+    openFiles (files, onSpin);
 }
 
-void SpinDrumEditor::openFiles (const Array<File>& files)
+void SpinDrumEditor::openFiles (const Array<File>& files, int onSpin)
 {
     auto& model = proc.model;
     Array<File> audio;
@@ -248,7 +290,7 @@ void SpinDrumEditor::openFiles (const Array<File>& files)
         model.notifySessions();
         model.notifyToast (msg);
     }
-    if (! audio.isEmpty()) model.importAudioFiles (audio);
+    if (! audio.isEmpty()) model.importAudioFiles (audio, onSpin >= 0 ? model.dropTargets (onSpin) : std::vector<int> {});
 }
 
 void SpinDrumEditor::chooseSamples()
