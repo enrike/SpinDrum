@@ -558,22 +558,47 @@ void Model::loadFilesAsync (Array<File> files, LoadKind kind, String activePath)
     loader.addJob ([weak, files, kind, fmt, activePath]
     {
         auto items = std::make_shared<std::vector<std::unique_ptr<SampleItem>>>();
+        auto problems = std::make_shared<StringArray>();
+        auto* job = ThreadPoolJob::getCurrentThreadPoolJob();
+        auto stopping = [job] { return job != nullptr && job->shouldExit(); };   // the model is being destroyed
         for (auto& f : files)
         {
+            if (stopping()) return;
             std::unique_ptr<AudioFormatReader> reader (fmt->createReaderFor (f));
             if (reader == nullptr || reader->lengthInSamples < 2 || reader->sampleRate <= 0) continue;
-            const int len = (int) std::min<int64> (reader->lengthInSamples, (int64) 600 * 192000);   // 10 min at most
+            // a damaged header can claim hours, and the whole file is decoded to float: refuse long files
+            if ((double) reader->lengthInSamples > MAX_SAMPLE_SECONDS * reader->sampleRate)
+            {
+                problems->add (f.getFileName() + " is longer than " + String (MAX_SAMPLE_MINUTES) + " minutes");
+                continue;
+            }
+            const int len = (int) reader->lengthInSamples;
             const int nch = std::min (2, (int) reader->numChannels);
-            AudioBuffer<float> buf (nch, len);
-            if (! reader->read (&buf, 0, len, 0, true, nch > 1)) continue;
+            auto d = std::make_unique<SampleData>();
+            try
+            {
+                d->c0.resize ((size_t) len);
+                if (nch > 1) d->c1.resize ((size_t) len);
+            }
+            catch (const std::bad_alloc&)   // an exception here would end the app (or the host)
+            {
+                problems->add (f.getFileName() + ": not enough memory");
+                continue;
+            }
+            bool ok = true;
+            for (int pos = 0; ok && pos < len; pos += LOAD_CHUNK_FRAMES)   // in chunks, so a close does not wait
+            {
+                if (stopping()) return;
+                const int m = std::min (LOAD_CHUNK_FRAMES, len - pos);
+                float* dest[2] = { d->c0.data() + pos, nch > 1 ? d->c1.data() + pos : nullptr };
+                ok = reader->read (dest, nch, (int64) pos, m);
+            }
+            if (! ok) continue;
             auto item = std::make_unique<SampleItem>();
             item->name = f.getFileNameWithoutExtension();
             item->path = f.getFullPathName();
             item->duration = len / reader->sampleRate;
-            auto d = std::make_unique<SampleData>();
             d->len = len; d->sr = reader->sampleRate; d->stereo = nch > 1;
-            d->c0.assign (buf.getReadPointer (0), buf.getReadPointer (0) + len);
-            if (nch > 1) d->c1.assign (buf.getReadPointer (1), buf.getReadPointer (1) + len);
             const int block = std::max (1, len / NUM_PEAKS);
             for (int i = 0; i < NUM_PEAKS; ++i)
             {
@@ -588,19 +613,22 @@ void Model::loadFilesAsync (Array<File> files, LoadKind kind, String activePath)
             item->data = std::move (d);
             items->push_back (std::move (item));
         }
-        MessageManager::callAsync ([weak, items, kind, activePath]
+        MessageManager::callAsync ([weak, items, problems, kind, activePath]
         {
-            if (auto* m = weak.get()) m->onFilesLoaded (std::move (*items), kind, activePath);
+            if (auto* m = weak.get()) m->onFilesLoaded (std::move (*items), kind, activePath, *problems);
         });
     });
 }
 
-void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const String& activePath)
+void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const String& activePath,
+                           const StringArray& problems)
 {
     loadingJobs = std::max (0, loadingJobs - 1);
+    const String notLoaded = problems.isEmpty() ? String() : String::fromUTF8 (" \xc2\xb7 not loaded: ") + problems.joinIntoString (", ");
     if (items.empty())
     {
-        if (kind != LoadKind::Restore) notifyToast ("Could not decode any audio file.");
+        if (! problems.isEmpty()) notifyToast ("Not loaded: " + problems.joinIntoString (", ") + ".");
+        else if (kind != LoadKind::Restore) notifyToast ("Could not decode any audio file.");
         listeners.call ([] (Listener& l) { l.libraryChanged(); });
         return;
     }
@@ -632,6 +660,7 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
     const int relinked = relinkPending();
     if (kind == LoadKind::Restore)
     {
+        if (! problems.isEmpty()) notifyToast ("Not loaded: " + problems.joinIntoString (", ") + ".");
         if (current.sampleId == 0 || getSample (current.sampleId) == nullptr)
         {
             for (auto& s : library) if (s->path == activePath) current.sampleId = s->id;
@@ -661,7 +690,7 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
     else msg << String::fromUTF8 (" \xc2\xb7 new spins take it");
     if (relinked > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << relinked << " spin" << (relinked == 1 ? "" : "s") << " linked";
     if (full > 0) msg << String::fromUTF8 (" \xc2\xb7 library full, ") << full << " not loaded";
-    notifyToast (msg + ".");
+    notifyToast (msg + notLoaded + ".");
 }
 
 SampleItem* Model::findSample (const SampleRef& ref)

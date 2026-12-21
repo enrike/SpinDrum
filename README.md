@@ -69,6 +69,8 @@ MIDI needed); start the host's transport to have the spins follow the song.
   as failing validation): remove the download quarantine once, in Terminal, then rescan the plugins (in Logic:
   *Plug-in Manager → Reset & Rescan Selection*):
   `xattr -dr com.apple.quarantine /Applications/SpinDrum.app ~/Library/Audio/Plug-Ins/VST3/SpinDrum.vst3 ~/Library/Audio/Plug-Ins/Components/SpinDrum.component ~/Library/Audio/Plug-Ins/LV2/SpinDrum.lv2`
+  For the app alone, right-click `SpinDrum.app` → *Open* → *Open* also works; on macOS 15 (Sequoia) and later
+  that is not enough: try to open it once, then *System Settings → Privacy & Security → Open Anyway*.
 
 ## Building
 
@@ -113,8 +115,8 @@ git tag v0.1.0 origin/main
 git push origin v0.1.0
 ```
 
-The binaries are not code-signed: on macOS run `xattr -dr com.apple.quarantine <file>` (or right-click > Open)
-the first time (see Install).
+The binaries are not code-signed: on macOS run `xattr -dr com.apple.quarantine <file>` the first time (or, for the
+app, right-click > Open; on macOS 15 and later *Privacy & Security → Open Anyway*; see Install).
 
 ## Code structure
 

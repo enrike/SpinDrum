@@ -42,6 +42,9 @@ juce::StringArray choiceNames (const char* paramId);
 
 // ---------------------------------------------------------------- constants
 constexpr int NUM_PEAKS = 120;
+constexpr int MAX_SAMPLE_MINUTES = 10;                        // longer files are refused (a damaged header can claim hours)
+constexpr double MAX_SAMPLE_SECONDS = MAX_SAMPLE_MINUTES * 60.0;
+constexpr int LOAD_CHUNK_FRAMES = 1 << 20;                    // files are read in chunks of 1M frames
 constexpr float MIN_REGION = 0.01f;                  // smallest region (1 % of the sample)
 constexpr float DEFAULT_SPIN_DB = -6.0f;
 constexpr float DEFAULT_TURN_BEATS = 4.0f;
@@ -217,7 +220,8 @@ private:
     void applyToSelected (const std::function<void (Spin&)>& fn);
     enum class LoadKind { Restore, User, Recording };
     void loadFilesAsync (juce::Array<juce::File> files, LoadKind kind, juce::String activePath = {});
-    void onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const juce::String& activePath);
+    void onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const juce::String& activePath,
+                        const juce::StringArray& problems = {});
     SampleItem* findSample (const SampleRef& ref);
     int relinkPending();
     void retire (std::unique_ptr<SampleItem> item);

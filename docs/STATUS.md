@@ -85,6 +85,15 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   three platforms (macOS got a runner this time), https://github.com/enrike/SpinDrum/releases/tag/v0.1.1
   (pre-release, the three packages; notes with the macOS note).
 
+- (2026-12-21) Branch `code-review` (from `next`), local: the points of Slicer's code review that apply
+  (message from the Slicer session, owner's OK; DECISIONS.md "Slicer's code review"): bypass = silence, output
+  channels from the output bus (mono downmix), Rec WAV with nothing recorded, sample loading (10-minute limit
+  refused, bad_alloc, chunks, stop on close), SAMPLING recorder before prepare, idle repaints (new `IxiUiKit.h`),
+  master gain, macOS notes (Sequoia). Tests 5/5 with a new robustness step; ASan + UBSan (`scripts/asan-build.sh`)
+  and TSan (plugin and host tests): clean. Not pushed.
+- The v0.1.1 Release notes still say right-click → Open is enough on macOS: the owner corrects them on the web
+  (text given in the chat, 2026-12-21).
+
 ## Pending
 
 

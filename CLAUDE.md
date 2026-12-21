@@ -36,9 +36,10 @@
 - When the version bump is merged, always give the owner (owner's rule, 2026-12-17): the GitHub link that creates
   the tag and the Release on `main`, filled in
   (`https://github.com/enrike/SpinDrum/releases/new?tag=vX.Y.Z&target=main&title=SpinDrum%20vX.Y.Z&prerelease=1`),
-  and the Release notes ready to paste: the changes since the last version and the macOS note (not signed or
-  notarized; "cannot be opened" / "is damaged"; the `xattr -dr com.apple.quarantine …` command from the README's
-  Install section, then rescan the plugins; right-click → Open for the app alone).
+  and the Release notes ready to paste: the changes since the last version and the macOS note, the guide's §8
+  text with `SpinDrum` in it (not signed or notarized; app: right-click → Open, and on macOS 15 Sequoia and later
+  *Privacy & Security → Open Anyway*; plugins: the `xattr -dr com.apple.quarantine …` command from the README's
+  Install section, VST3, AU and LV2, then rescan them). Check that every name in it is SpinDrum.
 - These sessions cannot create tags or Releases (403), so the owner creates the tag from their computer:
   `git fetch origin && git tag vX.Y.Z origin/main && git push origin vX.Y.Z` (or on GitHub: *Releases → Draft a new
   release → new tag on `main`*; the workflow then uploads the packages to that Release with `--clobber`

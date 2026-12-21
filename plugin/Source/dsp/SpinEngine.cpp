@@ -446,14 +446,18 @@ void SpinEngine::process (float* outL, float* outR, int n, const Params& p) noex
 
     // master volume (smoothed) and meters
     const float target = dbToGain (std::clamp (p.masterDb, MIN_DB, MAX_DB));
-    float pkL = 0, pkR = 0;
-    for (int k = 0; k < n; ++k)
+    if (mGainSettled && ! (target < mGain || target > mGain))   // settled: one plain gain for the block
+        for (int k = 0; k < n; ++k) { outL[k] *= target; outR[k] *= target; }
+    else
     {
-        mGain += kMaster * (target - mGain);
-        outL[k] *= mGain; outR[k] *= mGain;
-        pkL = std::max (pkL, std::abs (outL[k]));
-        pkR = std::max (pkR, std::abs (outR[k]));
+        for (int k = 0; k < n; ++k) { mGain += kMaster * (target - mGain); outL[k] *= mGain; outR[k] *= mGain; }
+        // the one-pole stalls short of the target in float (the step drops below the last bit): snap the last
+        // 0.01 % (an inaudible step), so it really settles
+        mGainSettled = std::abs (target - mGain) <= 1.0e-4f * std::max (target, 1.0e-3f);
+        if (mGainSettled) mGain = target;
     }
+    float pkL = 0, pkR = 0;
+    for (int k = 0; k < n; ++k) { pkL = std::max (pkL, std::abs (outL[k])); pkR = std::max (pkR, std::abs (outR[k])); }
     if (pkL > status.peakL.load (relaxed)) status.peakL.store (pkL, relaxed);
     if (pkR > status.peakR.load (relaxed)) status.peakR.store (pkR, relaxed);
 

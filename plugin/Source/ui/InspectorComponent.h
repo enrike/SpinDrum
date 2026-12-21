@@ -134,6 +134,9 @@ private:
     std::vector<std::pair<int, int>> separators;   // card index, y
     int contentHeight = 900;
     juce::String lastSpinKey;
+    const SampleItem* shownPeaksItem = nullptr;
+    int peaksKey = 0;
+    std::vector<float> peaksScratch;
 };
 
 class InspectorComponent : public juce::Component

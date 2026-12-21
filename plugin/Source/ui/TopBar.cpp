@@ -127,8 +127,8 @@ void TopBar::toggleRecording()
 {
     if (proc.isRecording())
     {
-        proc.stopRecording();
-        proc.model.notifyToast ("Recording saved to " + lastRecFile.getFullPathName());
+        proc.model.notifyToast (proc.stopRecording() ? "Recording saved to " + lastRecFile.getFullPathName()
+                                                     : String ("Nothing was recorded."));
     }
     else
     {

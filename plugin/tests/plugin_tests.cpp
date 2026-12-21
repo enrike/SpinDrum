@@ -50,7 +50,8 @@ static MouseEvent mouseAt (Component& c, Point<float> p, ModifierKeys mods = {})
 
 struct Runner : private Timer
 {
-    File dir, shots, rided, tone, sessFile;
+    File dir, shots, rided, tone, sessFile, longFile;
+    int libraryBefore = 0;
     std::unique_ptr<SpinDrumProcessor> proc, proc2;
     std::unique_ptr<SpinDrumEditor> editor;
     AudioBuffer<float> buf { 2, 512 };
@@ -465,7 +466,7 @@ struct Runner : private Timer
                            "region: the editor sets the selected spin's region");
                     check (std::abs (reg.start() - 0.25f) < 1e-6f && std::abs (reg.end() - 0.75f) < 1e-6f, "region: the editor shows it");
                     reg.reset();
-                    check (m.spins[0].regionStart == 0.0f && m.spins[0].regionEnd == 1.0f, "region: reset = the whole sample");
+                    check (std::abs (m.spins[0].regionStart) < 1e-6f && std::abs (m.spins[0].regionEnd - 1.0f) < 1e-6f, "region: reset = the whole sample");
                     check (toasts.last.contains ("Region reset"), "region: reset toast");
                 }
                 // ---- pause + stop all: silence after the 30 ms fade
@@ -512,6 +513,79 @@ struct Runner : private Timer
                 ++step; return;
             }
             case 15:
+            {
+                // ---- robustness (Slicer's code review, Dec 2026; guide §6)
+                // bypassed = silence, also with the input in the buffer
+                for (int c = 0; c < 2; ++c) for (int i = 0; i < buf.getNumSamples(); ++i) buf.setSample (c, i, 0.5f);
+                proc->processBlockBypassed (buf, midi);
+                check (buf.getMagnitude (0, buf.getNumSamples()) < 1e-9f, "bypass: silence (the input is not passed through)");
+
+                // a mono output with a stereo input: the buffer has two channels, channel 0 (heard) gets the downmix
+                AudioProcessor::BusesLayout mono;
+                mono.inputBuses.add (AudioChannelSet::stereo());
+                mono.outputBuses.add (AudioChannelSet::mono());
+                proc->releaseResources();
+                check (proc->setBusesLayout (mono), "mono output with a stereo input: layout accepted");
+                proc->prepareToPlay (48000, 512);
+                m.setParam ("panOn", 1.0f);
+                const int id = m.createSpin (1, 1.0f, 0.5f);   // at the right edge: only the right channel in stereo
+                float heard = 0;
+                for (int b = 0; b < 8; ++b)
+                {
+                    buf.clear();
+                    for (int i = 0; i < buf.getNumSamples(); ++i) buf.setSample (1, i, 0.25f);   // the input
+                    proc->processBlock (buf, midi);
+                    heard = std::max (heard, buf.getMagnitude (0, 0, buf.getNumSamples()));
+                }
+                check (heard > 0.01f, "mono output: a spin panned right is heard on channel 0 (" + String (heard, 3) + ")");
+                m.setSelection ({ id });
+                m.deleteSelected();
+                AudioProcessor::BusesLayout stereo;
+                stereo.inputBuses.add (AudioChannelSet::disabled());
+                stereo.outputBuses.add (AudioChannelSet::stereo());
+                proc->releaseResources();
+                proc->setBusesLayout (stereo);
+                proc->prepareToPlay (48000, 512);
+
+                // Rec WAV: 24-bit stereo, every frame counted; nothing recorded = no file left
+                File out;
+                String err;
+                check (proc->startRecording (out, err), "Rec WAV starts " + err);
+                render (10, *proc);
+                check (proc->stopRecording(), "Rec WAV: stop says it recorded");
+                {
+                    WavAudioFormat wav;
+                    std::unique_ptr<AudioFormatReader> r (wav.createReaderFor (new FileInputStream (out), true));
+                    check (r != nullptr && r->numChannels == 2 && r->bitsPerSample == 24 && r->lengthInSamples == 10 * 512,
+                           "Rec WAV: 24-bit stereo, " + String (r != nullptr ? r->lengthInSamples : 0) + " frames (5120)");
+                }
+                check (proc->startRecording (out, err), "Rec WAV starts again");
+                check (! proc->stopRecording() && ! out.existsAsFile(), "Rec WAV: stopped with nothing recorded, the empty file is deleted");
+
+                // the SAMPLING recorder before prepare(): returns at once (it used to loop forever)
+                {
+                    SampleRecorder unprepared;
+                    float silence[64] {};
+                    unprepared.process (silence, silence, 64);
+                    check (true, "SAMPLING recorder before prepare(): returns");
+                }
+
+                // a file longer than the limit is refused with a toast (a damaged header can claim hours)
+                longFile = writeSine (dir, "long.wav", 8000, MAX_SAMPLE_SECONDS + 1, 220, 1);
+                libraryBefore = (int) m.library.size();
+                toasts.last.clear();
+                m.importAudioFiles ({ longFile });
+                ++step; return;
+            }
+            case 16:
+            {
+                if (! waitFor (toasts.last.contains ("longer than"), "long file refused")) return;
+                check (toasts.last.contains ("long.wav is longer than " + String (MAX_SAMPLE_MINUTES) + " minutes"),
+                       "long file refused: " + toasts.last);
+                check ((int) proc->model.library.size() == libraryBefore, "long file: not in the library");
+                ++step; return;
+            }
+            case 17:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();

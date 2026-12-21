@@ -106,3 +106,28 @@ and decided a shared look; the owner confirmed the seven changes for SpinDrum.
 - **Top bar**: the ixi logo is the site link (`ixi::ui::LogoLink`); the `www.ixi-audio.net` text link is gone.
   Hide Panel has the panel icon and the text, 104 px. No Play / Stop button in SpinDrum (the spins always turn).
 - `IxiUiKit.h` copied from the guide (adds `playIcon`, `stopIcon`, `panelIcon`, `LogoLink`).
+
+## Slicer's code review (2026-12-21)
+
+Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner said to apply them.
+
+- **Bypass = silence**: `processBlockBypassed` clears the buffer (JUCE's default leaves the input in it).
+- **Output channels from the output bus**: the buffer has max (inputs, outputs) channels, so a mono output with a
+  stereo input now gets the mono downmix on channel 0 (before, only the left channel was heard).
+- **Rec WAV**: stopping with nothing recorded (no block reached the file) deletes the file and says "Nothing was
+  recorded." (24-bit stereo, try-lock and frame count were already as the guide).
+- **Sample loading**: files longer than **10 minutes are refused** with a toast (they were cut to 10 minutes); the
+  memory is reserved with a `std::bad_alloc` catch ("not enough memory" toast instead of ending the app or the
+  host); files are read straight into the sample in chunks of 1M frames (no second copy while loading) and the
+  loader stops between files and chunks when the model is destroyed.
+- **SAMPLING recorder**: `process` returns at once before `prepare()` (it looped forever with an empty buffer).
+- **Idle repaints**: `IxiUiKit.h` copied from the guide's `main` (buttons repaint only on a real change); the
+  waveform peaks are copied only when the sample changes.
+- **Master volume**: smoothed only while it moves, then one plain gain per block; the one-pole snaps to its target
+  in the last 0.01 % (in float it stalls short of it).
+- Not applied: host gestures left open (§10) — SpinDrum opens and closes a gesture on each change, no drag keeps
+  one open.
+- Tests: a robustness step in the plugin tests (bypass, mono output with a stereo input, Rec WAV format and frame
+  count, nothing recorded, recorder before prepare, a file over the limit). `scripts/asan-build.sh` from the guide.
+- macOS notes: right-click → Open is not enough on macOS 15 (Sequoia) and later (*Privacy & Security → Open
+  Anyway*): README and the Release-notes rule in CLAUDE.md.

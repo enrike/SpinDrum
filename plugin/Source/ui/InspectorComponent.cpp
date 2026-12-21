@@ -361,8 +361,13 @@ void InspectorContent::syncFromModel()
     deleteSampleBtn.setEnabled (sampleIdx >= 0);
     deleteAllBtn.setEnabled (! model.library.empty());
     const auto* item = model.getSample (c.sampleId);
-    region.editor.setPeaks (item != nullptr ? item->id : 0,
-                            item != nullptr ? std::vector<float> (item->peaks.begin(), item->peaks.end()) : std::vector<float>());
+    if (item != shownPeaksItem)   // copy the peaks only on a change (a reloaded file is a new item with the same id)
+    {
+        shownPeaksItem = item;
+        peaksScratch.clear();
+        if (item != nullptr) peaksScratch.assign (item->peaks.begin(), item->peaks.end());
+        region.editor.setPeaks (++peaksKey, peaksScratch);
+    }
     region.setValues (c.regionStart, c.regionEnd, item != nullptr ? item->duration : 0.0);
 
     bgBtn.setStyle ({ model.background, model.background.brighter (0.1f), line, slate700 });
