@@ -226,6 +226,7 @@ void Model::spinChanged (Spin& s)
     t.gainDb[i].store (s.gainDb, relaxed);
     t.beats[i].store (s.beats, relaxed);
     t.mute[i].store (s.mute ? 1 : 0, relaxed);
+    t.reverse[i].store (s.reverse ? 1 : 0, relaxed);
     t.hold[i].store ((keyHold && selected.count (s.id) > 0) ? 1 : 0, relaxed);
     t.used[i].store (1, std::memory_order_release);
 }
@@ -355,6 +356,7 @@ void Model::syncCurrentFromPrimary()
         current.gainDb = p->gainDb;
         current.beats = p->beats;
         current.mute = p->mute;
+        current.reverse = p->reverse;
     }
 }
 
@@ -502,6 +504,21 @@ void Model::toggleMuteSelected()
     notifySelection();
 }
 
+void Model::setReverse (bool on)
+{
+    current.reverse = on;
+    applyToSelected ([on] (Spin& s) { s.reverse = on; });
+}
+
+void Model::toggleReverseSelected()
+{
+    if (selected.empty()) return;
+    bool allReversed = true;
+    for (auto* s : selectedSpins()) allReversed &= s->reverse;
+    setReverse (! allReversed);
+    notifySelection();
+}
+
 void Model::setKeyHold (bool on)
 {
     if (keyHold == on) return;
@@ -558,11 +575,13 @@ int Model::copySound (int fromId, int toId, bool toSelection)
     const int sampleId = src->sampleId;
     const auto pending = src->pending;
     const float a = src->regionStart, b = src->regionEnd;
+    const bool rev = src->reverse;
     for (int id : ids)
         if (auto* s = getSpin (id))
         {
             s->sampleId = sampleId; s->pending = pending;
             s->regionStart = a; s->regionEnd = b;
+            s->reverse = rev;
             spinChanged (*s);
         }
     notifySpins();
@@ -958,6 +977,7 @@ var Model::toSessionJson() const
         o->setProperty ("volumeDb", std::round (s.gainDb * 10.0f) / 10.0f);
         o->setProperty ("turnBeats", r4 (s.beats));
         o->setProperty ("mute", s.mute);
+        o->setProperty ("reverse", s.reverse);
         if (withPlace)
         {
             o->setProperty ("phase", r4 (phaseOf (s)));
@@ -1031,6 +1051,7 @@ std::vector<Model::SpinRecord> Model::parseSpins (const var& arrVar, const var& 
         s.gainDb = (float) num (v["volumeDb"], MIN_DB, MAX_DB, DEFAULT_SPIN_DB);
         s.beats = clampBeats (num (v["turnBeats"], MIN_BEATS, MAX_BEATS, DEFAULT_TURN_BEATS));
         s.mute = (bool) v["mute"];
+        s.reverse = (bool) v["reverse"];               // absent in older sessions: forwards
         s.sampleId = 0;
         s.pending.reset();
         const int idx = (int) num (v["sample"], -1, 1e6, -1);

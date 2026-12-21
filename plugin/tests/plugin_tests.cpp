@@ -281,6 +281,8 @@ struct Runner : private Timer
             {
                 // ---- session round trip
                 m.selectOnly (m.spins[0].id);
+                m.spins[0].reverse = true;
+                m.spinChanged (m.spins[0]);
                 render (10, *proc);
                 savedSession = m.toSessionJson();
                 const auto n = m.spins.size();
@@ -294,6 +296,8 @@ struct Runner : private Timer
                 bool same = m.spins.size() == n;
                 for (size_t i = 0; same && i < n; ++i) same = std::abs (m.spins[i].x - xs[i]) < 1e-3f;
                 check (same, "the same spins at the same places");
+                check (m.spins[0].reverse && ! m.spins.back().reverse && proc->engine.spins.reverse[(size_t) m.spins[0].slot].load() == 1,
+                       "session: reverse kept (and sent to the engine)");
                 bool inPhase = m.spins.size() == n;
                 for (size_t i = 0; inPhase && i < n; ++i)
                 {
@@ -593,11 +597,11 @@ struct Runner : private Timer
                 while (! m.spins.empty()) { m.selectAll(); m.deleteSelected(); }
                 const int a = m.createSpin (3, 0.25f, 0.5f), b = m.createSpin (5, 0.75f, 0.5f), c = m.createSpin (4, 0.5f, 0.2f);
                 auto spin = [&m] (int id) -> Spin& { return *m.getSpin (id); };
-                spin (a).sampleId = m.library[0]->id; spin (a).regionStart = 0.2f; spin (a).regionEnd = 0.6f;
+                spin (a).sampleId = m.library[0]->id; spin (a).regionStart = 0.2f; spin (a).regionEnd = 0.6f; spin (a).reverse = true;
                 for (int id : { b, c }) { spin (id).sampleId = 0; spin (id).regionStart = 0.0f; spin (id).regionEnd = 1.0f; }
                 auto sameSound = [&] (int id) { return spin (id).sampleId == spin (a).sampleId
                                                        && std::abs (spin (id).regionStart - 0.2f) < 1e-6f
-                                                       && std::abs (spin (id).regionEnd - 0.6f) < 1e-6f; };
+                                                       && std::abs (spin (id).regionEnd - 0.6f) < 1e-6f && spin (id).reverse; };
                 const auto pa = field.centreOf (spin (a)), pb = field.centreOf (spin (b)), pc = field.centreOf (spin (c));
                 m.setSelection ({ c });
                 // onto the field or onto itself: nothing
@@ -619,7 +623,15 @@ struct Runner : private Timer
                 snapshot ("editor_sound_drag.png", 2.0f);
                 field.mouseUp (mouseAt (field, pb, right));
                 check (sameSound (b) && ! sameSound (c) && m.selected == std::set<int> { c },
-                       "sound drag onto spin " + String (m.spinNumber (b)) + ": copied (sample + region): " + toasts.last);
+                       "sound drag onto spin " + String (m.spinNumber (b)) + ": copied (sample, region, reverse): " + toasts.last);
+                // reverse on / off for the selection (the panel and the menu)
+                m.setSelection ({ b, c });
+                m.toggleReverseSelected();
+                const bool bothOn = spin (b).reverse && spin (c).reverse;
+                m.toggleReverseSelected();
+                check (bothOn && ! spin (b).reverse && ! spin (c).reverse, "reverse: on for the selection, then off");
+                spin (b).reverse = true;
+                m.setSelection ({ c });
                 // onto a selected spin: the whole selection but the source
                 spin (b).sampleId = 0;
                 m.setSelection ({ a, b, c });

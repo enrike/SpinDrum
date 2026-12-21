@@ -27,8 +27,9 @@ DAW, on Windows, macOS and Linux.
 - **Restart, hold, pause.** Q restarts the selected spins on the next beat, so spins restarted together play
   together. Hold (press and keep it down, or E held down) stops the rotation of the selected spins until you let go, so a spin
   can be left a little behind the others, as a hand on a record; Space pauses and resumes every spin.
-- **Per spin**: sample and region of it, volume (dB), mute (Z; a muted spin keeps turning in
-  silence); right-click a spin for its menu, shape. Hits of the same spin overlap; up to 32 hits sound at the same time.
+- **Per spin**: sample and region of it, reverse, volume (dB), mute (Z; a muted spin keeps turning in
+  silence); right-click a spin for its menu (clone it, copy its sound...), drag it with the right button onto
+  another spin to give it its sound; shape. Hits of the same spin overlap; up to 32 hits sound at the same time.
 - **Pitch Grid.** Off, Cents, Scale or Harmonic, as in Slicer and Lauki: a dragged spin sticks to the grid, and
   with Scale or Harmonic every spin plays on it wherever it is.
 - **Sessions** store every spin with its phase (the rhythm comes back in time), the settings and the list of

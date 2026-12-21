@@ -308,10 +308,9 @@ void FieldComponent::showSpinMenu (int id)
     m.addSectionHeader (nsel > 1 ? String (nsel) + " spins"
                                  : "Spin " + String (model.spinNumber (id)) + " (" + String (sp->squares)
                                        + (sp->squares == 1 ? " square)" : " squares)"));
-    // the spins' state and sound
+    // the sound (the same items, words and order in every ixi app, guide §3)
     m.addItem (1, sp->mute ? "unmute" : "mute");
-    m.addItem (2, "restart");
-    m.addItem (3, "stop sounds");
+    m.addItem (10, "reverse sound", true, sp->reverse);
     m.addItem (4, String::fromUTF8 ("import sound\xe2\x80\xa6"));
     for (size_t i = 0; i < model.library.size(); ++i)
         sound.addItem (100 + (int) i, model.library[i]->name, true, model.library[i]->id == sp->sampleId);
@@ -321,7 +320,9 @@ void FieldComponent::showSpinMenu (int id)
         if (o.id != id) copyTo.addItem (400 + o.slot, "spin " + String (model.spinNumber (o.id)));
     m.addSubMenu ("copy sound to", copyTo, model.spins.size() > 1 && (sp->sampleId != 0 || sp->pending));
     m.addSeparator();
-    // the spins' own settings
+    // this app's own: playing and the spin's settings
+    m.addItem (2, "restart");
+    m.addItem (3, "stop sounds");
     for (int k = 1; k <= MAX_SQUARES; ++k) squares.addItem (200 + k, String (k), true, k == sp->squares);
     m.addSubMenu ("squares", squares);
     for (int i = 0; i < (int) std::size (TURN_CHOICES); ++i)
@@ -350,6 +351,7 @@ void FieldComponent::showSpinMenu (int id)
             case 7: md.stopAll(); break;
             case 8: md.togglePause(); break;
             case 9: safe->cloneSelected(); break;
+            case 10: md.toggleReverseSelected(); break;
             default:
                 if (r >= 100 && r < 100 + (int) md.library.size()) md.setSampleForSelection (md.library[(size_t) (r - 100)]->id);
                 else if (r > 200 && r <= 200 + MAX_SQUARES) md.setSquares (r - 200);
@@ -538,7 +540,7 @@ String FieldComponent::getTooltip()
     String t;
     t << "Spin " << model.spinNumber (s->id) << ": " << s->squares << (s->squares == 1 ? " hit" : " hits") << " per turn"
       << (s->mute ? " (muted)" : "") << "\n"
-      << "sound: " << sound << "\n"
+      << "sound: " << sound << (s->reverse ? " (reversed)" : "") << "\n"
       << "volume: " << formatDb (s->gainDb) << "\n"
       << "pitch: " << (p.pitchOn ? formatPitch (model.pitchOf (*s)) : String ("off")) << "\n"
       << "pan: " << (p.panOn ? formatPan (s->x * 2.0f - 1.0f) : String ("off")) << "\n"

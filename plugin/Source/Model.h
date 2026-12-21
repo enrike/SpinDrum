@@ -74,6 +74,7 @@ struct Spin
     float gainDb = DEFAULT_SPIN_DB;
     float beats = DEFAULT_TURN_BEATS;
     bool mute = false;
+    bool reverse = false;           // the sound plays backwards (its region from the end)
 };
 
 struct SampleItem
@@ -152,6 +153,8 @@ public:
     void setRegion (float start, float end);
     void setMute (bool on);
     void toggleMuteSelected();
+    void setReverse (bool on);
+    void toggleReverseSelected();
     void setKeyHold (bool on);                     // E or the Hold button held: holds the selected spins
     bool isKeyHold() const { return keyHold; }
     void restartSelected();                        // Q: on the next beat
@@ -161,7 +164,7 @@ public:
     /** The spins that get `fromId`'s sound when it is dropped on `toId` (guide §3, the right-button drag): every
         selected spin but `fromId` when `toId` is selected (and `toSelection`), else `toId` alone; none on itself. */
     std::vector<int> soundTargets (int fromId, int toId, bool toSelection = true) const;
-    /** Copies `fromId`'s sound (sample + region) to soundTargets(); toasts what it did. Returns how many got it. */
+    /** Copies `fromId`'s sound (sample, region, reverse) to soundTargets(); toasts what it did. Returns how many got it. */
     int copySound (int fromId, int toId, bool toSelection = true);
     /** Clones the selected spins (as Lauki's Clone pad): each copy `dxNorm` to the right (left at the edge), same
         pitch, sounding at once like a new spin; the copies get selected. Returns how many were made. */

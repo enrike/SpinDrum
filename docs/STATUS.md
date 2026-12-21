@@ -91,6 +91,12 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   refused, bad_alloc, chunks, stop on close), SAMPLING recorder before prepare, idle repaints (new `IxiUiKit.h`),
   master gain, macOS notes (Sequoia). Tests 5/5 with a new robustness step; ASan + UBSan (`scripts/asan-build.sh`)
   and TSan (plugin and host tests): clean. Not pushed.
+  Pushed on the owner's word; Linux Standalone build run 50891240556 green. Waiting for the owner's test.
+- (2026-12-21) Branch `context-menu` (from `code-review`), local: right-click a spin opens its menu (as Shell's),
+  the numeral stays upright, a right-button drag copies a spin's sound onto another (or onto the selection),
+  "copy sound to ▸", clone spin(s) (as Lauki), reverse per spin (DECISIONS.md "Context menu"). Engine 112 checks,
+  tests 5/5. Not pushed. Still to do: write the menu and sound-drag standard in the guide (owner asked), then tell
+  the other app sessions only with the owner's OK.
 - The v0.1.1 Release notes still say right-click → Open is enough on macOS: the owner corrects them on the web
   (text given in the chat, 2026-12-21).
 

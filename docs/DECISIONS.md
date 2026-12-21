@@ -142,3 +142,21 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   pause all / resume all. Lower case, as Shell. Right-click on empty space: nothing.
 - **The numeral stays upright** (owner, 2026-12-21; changes decision 7a): only the squares turn. It is a little
   cheaper to draw (no rotation of its path).
+- **Menu order, as Shell's (the guide's standard)**: header; the sound: mute / unmute, reverse sound (ticked),
+  import sound…, sound ▸, copy sound to ▸; separator; this app's own: restart, stop sounds, squares ▸, turn ▸,
+  full region, clone spin(s), delete spin(s); separator; the whole field: stop all sounds, pause all / resume all.
+- **Right button: a click opens the menu, a drag copies the sound** (owner, 2026-12-21: a way, the same in every
+  app, to take the sound of one object to another; the menu alone is no good when the objects cannot be told
+  apart). Right-drag (Ctrl-drag on a Mac) from a spin onto another: it gets the sound (sample, region, reverse).
+  Dropped on a selected spin, every selected spin but the source gets it. Feedback: the copy cursor, a dotted
+  line from the spin to the pointer, the spins that will get it ringed in blue; a toast says what was copied.
+  On the field, on itself, Esc, or a lost mouse-up: nothing. Less than 4 px is a click, and the menu now opens at
+  mouse up. The press selects nothing (the selection may be the target). Because the spins have numbers, the
+  menu also has "copy sound to ▸" (spin N), to that spin alone.
+- **Clone spin(s)** (owner: as Lauki's Clone pad): in the menu; a copy of each selected spin (everything but its
+  place and phase) the widest spin's size + 8 px to the right (to the left at the edge), same pitch; it sounds at
+  once like a new spin; the copies get selected; up to 10 spins (a toast says when the maximum stopped it).
+- **Reverse** (owner, 2026-12-21): per spin, in the SPIN card (Reverse, violet as Lauki's REV) under the sample,
+  and in the menu (reverse sound). The voice plays its region from the end to the start at a negative rate, with
+  the same attack, end fade and length. New spins take the panel's; saved in sessions and the plugin state
+  ("reverse", absent = forwards); copied with the sound. No key (R is Sampling).

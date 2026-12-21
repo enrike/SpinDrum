@@ -92,6 +92,7 @@ private:
     juce::ComboBox turnBox;
     juce::Slider volSlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     ToggleRow muteRow { juce::Colour (0xffbe123c) };
+    ToggleRow reverseRow { juce::Colour (0xff7c3aed) };   // violet, as Lauki's REV
     Txt holdLbl { ixi::ui::sans (11.0f), ixi::ui::slate700 };
     bool holdShown = false;
     Btn holdBtn { "Hold", Btn::normal(), 11.0f };   // momentary: holds the selected spins while pressed

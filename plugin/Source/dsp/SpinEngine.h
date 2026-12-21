@@ -71,6 +71,7 @@ struct SpinTable
     std::array<std::atomic<float>, MAX_SPINS> gainDb {};
     std::array<std::atomic<float>, MAX_SPINS> beats {};        // length of a turn in beats
     std::array<std::atomic<uint8_t>, MAX_SPINS> mute {}, hold {};
+    std::array<std::atomic<uint8_t>, MAX_SPINS> reverse {};    // the region plays from its end to its start
 };
 
 struct Params
