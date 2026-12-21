@@ -52,6 +52,13 @@ struct Runner : private Timer
 {
     File dir, shots, rided, tone, sessFile, longFile;
     int libraryBefore = 0;
+    int dropA = -1, dropB = -1, dropC = -1, panelSample = 0;
+    File drop1, drop2;
+    const SampleItem* sampleAt (const File& f) const
+    {
+        for (auto& it : proc->model.library) if (File (it->path) == f) return it.get();
+        return nullptr;
+    }
     std::unique_ptr<SpinDrumProcessor> proc, proc2;
     std::unique_ptr<SpinDrumEditor> editor;
     AudioBuffer<float> buf { 2, 512 };
@@ -666,9 +673,52 @@ struct Runner : private Timer
                 check ((int) m.spins.size() == MAX_SPINS && toasts.last.contains ("Maximum"), "clone up to the maximum: " + toasts.last);
                 render (20, *proc);
                 while (! m.spins.empty()) { m.selectAll(); m.deleteSelected(); }
+                // ---- audio files dropped on a spin (guide §3): that spin, or its selection, gets the first one
+                dropA = m.createSpin (2, 0.3f, 0.5f);
+                dropB = m.createSpin (3, 0.7f, 0.5f);
+                dropC = m.createSpin (4, 0.5f, 0.8f);
+                for (auto& s : m.spins) { s.sampleId = m.library[0]->id; m.spinChanged (s); }
+                m.setSelection ({ dropC });
+                panelSample = m.current.sampleId;   // the selection sets the panel
+                {
+                    const auto at = editor->getLocalPoint (&field, field.centreOf (*m.getSpin (dropA)).toInt());
+                    drop1 = writeSine (dir, "drop1.wav", 44100, 0.2, 330, 1);
+                    drop2 = writeSine (dir, "drop2.wav", 44100, 0.2, 220, 2);
+                    editor->fileDragEnter ({ drop1.getFullPathName() }, at.x, at.y);
+                    check (field.fileDropSpin() == dropA, "file drag over a spin: it is the target");
+                    snapshot ("editor_file_drop.png", 2.0f);
+                    editor->filesDropped ({ drop1.getFullPathName() }, at.x, at.y);
+                    check (field.fileDropSpin() < 0, "file drop: the mark goes");
+                }
                 ++step; return;
             }
             case 18:
+            {
+                const auto* item = sampleAt (drop1);
+                if (! waitFor (item != nullptr && ! m.isLoading(), "dropped drop1.wav")) return;
+                check (m.getSpin (dropA)->sampleId == item->id && m.getSpin (dropB)->sampleId != item->id
+                           && m.getSpin (dropC)->sampleId != item->id,
+                       "audio dropped on a spin: that spin alone gets it: " + toasts.last);
+                check (m.selected == std::set<int> { dropC } && m.current.sampleId == panelSample,
+                       "audio dropped on a spin: the selection and the panel's sound stay");
+                // on a selected spin: the selection
+                m.setSelection ({ dropB, dropC });
+                auto& field = editor->getField();
+                const auto at = editor->getLocalPoint (&field, field.centreOf (*m.getSpin (dropB)).toInt());
+                editor->filesDropped ({ drop2.getFullPathName() }, at.x, at.y);
+                ++step; return;
+            }
+            case 19:
+            {
+                if (! waitFor (! m.isLoading() && toasts.last.contains ("on 2 spins"), "dropped on a selected spin")) return;
+                const auto* r = sampleAt (drop2);
+                check (r != nullptr && m.getSpin (dropB)->sampleId == r->id && m.getSpin (dropC)->sampleId == r->id
+                           && m.getSpin (dropA)->sampleId != r->id && m.current.sampleId == r->id,
+                       "audio dropped on a selected spin: the selection gets it: " + toasts.last);
+                while (! m.spins.empty()) { m.selectAll(); m.deleteSelected(); }
+                ++step; return;
+            }
+            case 20:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();

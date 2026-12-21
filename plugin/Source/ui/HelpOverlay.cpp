@@ -10,7 +10,7 @@ const char* const HELP_TEXT = R"(THE IDEA
 SpinDrum is a rhythm machine of spinning wheels. Each spin is a ring of 1 to 10 squares (the number in the middle) that turns clockwise and plays its sample every time one of its squares passes 12 o'clock, where the small mark above it is. A spin with 3 squares plays 3 hits per turn; a 3 and a 4 with the same turn play 3 against 4. Where a spin is sets how it sounds: left <-> right = stereo pan, bottom <-> top = pitch (from the minimum to the maximum of the Pitch Range, -12 to +12 semitones by default); its size is its volume. Up to 10 spins.
 
 GET STARTED
-- Load a sample: Load Sample(s) in the SPIN card, or drop audio files on the window. The first one becomes the current sound and goes to the selected spins. Files longer than 10 minutes are not loaded.
+- Load a sample: Load Sample(s) in the SPIN card, or drop audio files on the window. The first one becomes the current sound and goes to the selected spins. Drop it on a spin instead and that spin alone gets it (the whole selection, if that spin is selected); the spins that will get it are ringed while you drag. Files longer than 10 minutes are not loaded.
 - Hold a number key (1 to 9, 0 = 10) and click on the field: a spin with that many squares appears there and plays at once. Or press Create (it uses the shape chosen in the panel).
 - A new spin takes the panel's sound, region, reverse, volume, turn and mute.
 

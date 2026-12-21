@@ -160,3 +160,9 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   and in the menu (reverse sound). The voice plays its region from the end to the start at a negative rate, with
   the same attack, end fade and length. New spins take the panel's; saved in sessions and the plugin state
   ("reverse", absent = forwards); copied with the sound. No key (R is Sampling).
+- **Audio files dropped on a spin** (owner, 2026-12-21, for every app with items tied to sounds): the first
+  file goes to that spin, or to the selection when the spin is selected (the same rule as the right-button
+  drag); all of them go to the library. The selection does not change, and the panel's sound changes only
+  when the selected spin got it. While dragging over a spin, the spins that will get it are ringed and a label
+  at the top of the field says "Drop here: spin N (k squares) gets this sound" instead of the full-window
+  overlay; elsewhere it works as before (the selected spins and the panel get it).

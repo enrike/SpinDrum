@@ -247,6 +247,7 @@ void FieldComponent::paint (Graphics& g)
     for (auto& s : model.spins) if (! model.selected.count (s.id)) paintSpin (g, s, now);
     for (auto& s : model.spins) if (model.selected.count (s.id)) paintSpin (g, s, now);   // selected on top
     if (drag == Drag::Sound && moved) paintSoundDrag (g);
+    if (fileDropId >= 0) paintTargets (g, model.dropTargets (fileDropId));
     if (drag == Drag::Box && ! box.isEmpty())
     {
         Path rect, dashed;
@@ -268,12 +269,10 @@ void FieldComponent::paint (Graphics& g)
     }
 }
 
-void FieldComponent::paintSoundDrag (Graphics& g)
+void FieldComponent::paintTargets (Graphics& g, const std::vector<int>& ids)
 {
-    // the right-button drag: a dotted line from the spin to the pointer, the spins that will get the sound ringed
-    const Spin* src = model.getSpin (grabbedId);
-    if (src == nullptr) return;
-    for (int id : model.soundTargets (grabbedId, soundTarget))
+    // the spins that will get a sound (right-button drag, audio files dropped): ringed in blue (guide §3)
+    for (int id : ids)
         if (const auto* t = model.getSpin (id))
         {
             const float r = sizeOf (*t) * 0.5f + 4.0f;
@@ -283,6 +282,14 @@ void FieldComponent::paintSoundDrag (Graphics& g)
             g.setColour (blue);
             g.drawEllipse (c.x - r, c.y - r, 2 * r, 2 * r, 2.0f);
         }
+}
+
+void FieldComponent::paintSoundDrag (Graphics& g)
+{
+    // the right-button drag: a dotted line from the spin to the pointer, the spins that will get the sound ringed
+    const Spin* src = model.getSpin (grabbedId);
+    if (src == nullptr) return;
+    paintTargets (g, model.soundTargets (grabbedId, soundTarget));
     const auto from = centreOf (*src);
     const float r0 = sizeOf (*src) * 0.5f;
     const float d = from.getDistanceFrom (soundPointer);

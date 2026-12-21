@@ -28,6 +28,9 @@ public:
     bool cancelSoundDrag();
     bool isDraggingSound() const { return drag == Drag::Sound && moved; }
     void cloneSelected();                  // the context menu's "clone spin(s)"
+    /** Audio files dragged from outside over spin `id` (-1 = none): the spins that will get the sound are ringed. */
+    void setFileDropSpin (int id) { if (id != fileDropId) { fileDropId = id; repaint(); } }
+    int fileDropSpin() const { return fileDropId; }
 
     void invalidateGuides() { guides = {}; repaint(); }
 
@@ -62,6 +65,7 @@ private:
     void endDrag();
     void showSpinMenu (int id);
     void paintSoundDrag (juce::Graphics&);
+    void paintTargets (juce::Graphics&, const std::vector<int>& ids);
 
     Model& model;
     juce::Image guides;
@@ -72,7 +76,8 @@ private:
     static constexpr float SOUND_DRAG_PX = 4.0f;           // less than this is a click (the menu)
     juce::Point<float> soundPointer;                       // px, where the dragged sound is
     int soundTarget = -1;                                  // the spin under it (never the source)
-    int buttonsUpTicks = 0;                                // timer ticks with no button down during a drag
+    int buttonsUpTicks = 0;
+    int fileDropId = -1;                                   // spin under audio files dragged from outside                                // timer ticks with no button down during a drag
     int grabbedId = -1, hoverId = -1;
     juce::Point<float> dragStart;                          // px
     std::vector<std::pair<int, juce::Point<float>>> dragFrom;   // id -> normalised position at mouse down

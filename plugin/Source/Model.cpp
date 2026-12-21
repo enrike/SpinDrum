@@ -631,7 +631,16 @@ int Model::cloneSelected (float dxNorm)
 // ---------------------------------------------------------------- library
 static bool isAudioFile (const File& f) { return f.hasFileExtension ("wav;mp3;ogg;flac;aiff;aif;m4a;aac;opus;webm"); }
 
-void Model::importAudioFiles (const Array<File>& in)
+std::vector<int> Model::dropTargets (int id) const
+{
+    std::vector<int> ids;
+    if (getSpin (id) == nullptr) return ids;
+    if (selected.count (id)) { for (auto& s : spins) if (selected.count (s.id)) ids.push_back (s.id); }
+    else ids.push_back (id);
+    return ids;
+}
+
+void Model::importAudioFiles (const Array<File>& in, std::vector<int> toSpins)
 {
     Array<File> files;
     for (auto& f : in) if (f.existsAsFile() && isAudioFile (f)) files.add (f);
@@ -639,15 +648,15 @@ void Model::importAudioFiles (const Array<File>& in)
     struct NaturalSort { static int compareElements (const File& a, const File& b) { return a.getFileName().compareNatural (b.getFileName()); } };
     NaturalSort sorter;
     files.sort (sorter);
-    loadFilesAsync (files, LoadKind::User);
+    loadFilesAsync (files, LoadKind::User, {}, std::move (toSpins));
 }
 
-void Model::loadFilesAsync (Array<File> files, LoadKind kind, String activePath)
+void Model::loadFilesAsync (Array<File> files, LoadKind kind, String activePath, std::vector<int> toSpins)
 {
     WeakReference<Model> weak (this);
     auto* fmt = &formats;
     ++loadingJobs;
-    loader.addJob ([weak, files, kind, fmt, activePath]
+    loader.addJob ([weak, files, kind, fmt, activePath, toSpins]
     {
         auto items = std::make_shared<std::vector<std::unique_ptr<SampleItem>>>();
         auto problems = std::make_shared<StringArray>();
@@ -705,15 +714,15 @@ void Model::loadFilesAsync (Array<File> files, LoadKind kind, String activePath)
             item->data = std::move (d);
             items->push_back (std::move (item));
         }
-        MessageManager::callAsync ([weak, items, problems, kind, activePath]
+        MessageManager::callAsync ([weak, items, problems, kind, activePath, toSpins]
         {
-            if (auto* m = weak.get()) m->onFilesLoaded (std::move (*items), kind, activePath, *problems);
+            if (auto* m = weak.get()) m->onFilesLoaded (std::move (*items), kind, activePath, *problems, toSpins);
         });
     });
 }
 
 void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const String& activePath,
-                           const StringArray& problems)
+                           const StringArray& problems, const std::vector<int>& toSpins)
 {
     loadingJobs = std::max (0, loadingJobs - 1);
     const String notLoaded = problems.isEmpty() ? String() : String::fromUTF8 (" \xc2\xb7 not loaded: ") + problems.joinIntoString (", ");
@@ -766,20 +775,39 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
     }
     if (added.empty()) { notifyToast ("The library is full (" + String (MAX_SAMPLES) + " samples)."); return; }
 
-    // the first one loaded becomes the current sound and goes to the selected spins (as picking it in the menu)
     auto* first = added.front();
-    current.sampleId = first->id;
-    applyToSelected ([first] (Spin& s) { s.sampleId = first->id; s.pending.reset(); });
-    pushAll();
-    listeners.call ([] (Listener& l) { l.libraryChanged(); });
-    notifySelection();
     const int n = (int) added.size();
-    const int sel = (int) selected.size();
     String msg = kind == LoadKind::Recording ? "Recorded \"" + first->name + "\" (" + String (first->duration, 2) + " s)"
                                              : n == 1 ? "Loaded \"" + first->name + "\" (" + String (first->duration, 2) + " s)"
                                                       : "Loaded " + String (n) + " samples";
-    if (sel > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << (sel == 1 ? String ("on the selected spin") : "on " + String (sel) + " selected spins");
-    else msg << String::fromUTF8 (" \xc2\xb7 new spins take it");
+    // dropped on a spin: the first one goes to that spin (or its selection) only, the panel keeps its sound
+    std::vector<Spin*> dropped;
+    for (int id : toSpins) if (auto* s = getSpin (id)) dropped.push_back (s);
+    if (! toSpins.empty())
+    {
+        for (auto* s : dropped) { s->sampleId = first->id; s->pending.reset(); spinChanged (*s); }
+        // the panel shows the primary spin's sound: it changes only when that spin got the new one
+        for (auto* s : dropped) if (s->id == primaryId && selected.count (s->id)) current.sampleId = first->id;
+        notifySpins();
+        listeners.call ([] (Listener& l) { l.libraryChanged(); });
+        notifySelection();
+        msg << String::fromUTF8 (" \xc2\xb7 ")
+            << (dropped.empty() ? String ("its spin is gone")
+                                : dropped.size() == 1 ? "on spin " + String (spinNumber (dropped[0]->id))
+                                                      : "on " + String ((int) dropped.size()) + " spins");
+    }
+    else
+    {
+        // the first one loaded becomes the current sound and goes to the selected spins (as picking it in the menu)
+        current.sampleId = first->id;
+        applyToSelected ([first] (Spin& s) { s.sampleId = first->id; s.pending.reset(); });
+        pushAll();
+        listeners.call ([] (Listener& l) { l.libraryChanged(); });
+        notifySelection();
+        const int sel = (int) selected.size();
+        if (sel > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << (sel == 1 ? String ("on the selected spin") : "on " + String (sel) + " selected spins");
+        else msg << String::fromUTF8 (" \xc2\xb7 new spins take it");
+    }
     if (relinked > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << relinked << " spin" << (relinked == 1 ? "" : "s") << " linked";
     if (full > 0) msg << String::fromUTF8 (" \xc2\xb7 library full, ") << full << " not loaded";
     notifyToast (msg + notLoaded + ".");

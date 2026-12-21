@@ -183,7 +183,11 @@ public:
     bool isSynced() const { return engine.status.synced.load (std::memory_order_relaxed) != 0; }
 
     // ---- library ----
-    void importAudioFiles (const juce::Array<juce::File>& files);
+    /** Loads audio files into the library; the first one goes to `toSpins` (audio dropped on a spin, guide §3) or,
+        when that is empty, to the selected spins and the panel. */
+    void importAudioFiles (const juce::Array<juce::File>& files, std::vector<int> toSpins = {});
+    /** The spins that get the sound of audio dropped on spin `id`: the selection when `id` is part of it, else `id`. */
+    std::vector<int> dropTargets (int id) const;
     void deleteSample (int sampleId);
     void deleteAllSamples();
     bool isLoading() const { return loadingJobs > 0; }
@@ -230,9 +234,9 @@ private:
     void syncCurrentFromPrimary();
     void applyToSelected (const std::function<void (Spin&)>& fn);
     enum class LoadKind { Restore, User, Recording };
-    void loadFilesAsync (juce::Array<juce::File> files, LoadKind kind, juce::String activePath = {});
+    void loadFilesAsync (juce::Array<juce::File> files, LoadKind kind, juce::String activePath = {}, std::vector<int> toSpins = {});
     void onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const juce::String& activePath,
-                        const juce::StringArray& problems = {});
+                        const juce::StringArray& problems = {}, const std::vector<int>& toSpins = {});
     SampleItem* findSample (const SampleRef& ref);
     int relinkPending();
     void retire (std::unique_ptr<SampleItem> item);

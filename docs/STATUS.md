@@ -95,7 +95,8 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-21) Branch `context-menu` (from `code-review`), local: right-click a spin opens its menu (as Shell's),
   the numeral stays upright, a right-button drag copies a spin's sound onto another (or onto the selection),
   "copy sound to ▸", clone spin(s) (as Lauki), reverse per spin (DECISIONS.md "Context menu"). Engine 112 checks,
-  tests 5/5. Not pushed. Still to do: write the menu and sound-drag standard in the guide (owner asked), then tell
+  tests 5/5. Pushed on the owner's word (2026-12-21). Then (local): audio files dropped on a spin go to that
+  spin (or its selection). Still to do: write the menu and sound-drag standard in the guide (owner asked), then tell
   the other app sessions only with the owner's OK.
 - The v0.1.1 Release notes still say right-click → Open is enough on macOS: the owner corrects them on the web
   (text given in the chat, 2026-12-21).
