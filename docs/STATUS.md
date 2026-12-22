@@ -106,8 +106,8 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 ## Pending
 
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply
-  to Slicer (its layers share one sample). Committed locally in ixi-juce-guide, branch `item-rules-fixes`; to push
-  and merge on the owner's word. Shell is implementing the three rules; Lauki has not answered yet.
+  to Slicer (its layers share one sample). Merged: enrike/ixi-juce-guide#27.
+  Shell is implementing the three rules; Lauki has not answered yet.
 - Before v0.2.0 (not done, needs the owner's OK): `.github/workflows/build.yml` lacks the guide's release step
   "macOS notes in the Release" (`templates/ci/build.yml`, guide §8), which appends the macOS note by itself.
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
