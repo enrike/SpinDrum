@@ -438,6 +438,15 @@ struct Runner : private Timer
                     snapshot ("editor_cents.png", 2.0f);
                 }
                 m.setParam ("pitchGrid", 0.0f);
+                // a narrow Pitch Range: some numbered references stay on the field
+                m.setParam ("pitchMin", 1.0f); m.setParam ("pitchMax", 8.0f);
+                snapshot ("editor_zoom.png");
+                m.setParam ("pitchGrid", (float) PitchGrid::Scale);
+                snapshot ("editor_zoom_scale.png");
+                m.setParam ("pitchGrid", 0.0f);
+                m.setParam ("pitchMin", 4.0f); m.setParam ("pitchMax", 5.0f);
+                snapshot ("editor_zoom_1st.png");
+                m.setParam ("pitchMin", -12.0f); m.setParam ("pitchMax", 12.0f);
                 ++step; return;
             case 11:
             {

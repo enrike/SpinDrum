@@ -112,6 +112,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   a647476, run 51010077693 green on the three platforms, the three packages in
   https://github.com/enrike/SpinDrum/releases/tag/v0.2.0 (pre-release). Work goes on in `next`, from `main`.
 
+- (2026-12-22) `next`, local: numbered pitch references always in view, whatever the Pitch Range (DECISIONS.md "Pitch
+  references always in view"). Guide §3 and `PitchGrid.h` template: merged (enrike/ixi-juce-guide#28).
+
 ## Pending
 
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply

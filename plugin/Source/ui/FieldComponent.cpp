@@ -125,18 +125,15 @@ void FieldComponent::paintGuides (Graphics& g)
     if (p.pitchOn)
     {
         const double lo = p.pitchMin, hi = p.pitchMax;
-        auto line = [&] (double st, float alpha, const String& label)
+        auto line = [&] (double st, float alpha)
         {
-            const float y = yOf (st);
             gg.setColour (ink.withAlpha (alpha));
-            gg.fillRect (0.0f, std::round (y), W, 1.0f);
-            if (label.isNotEmpty())
-            {
-                gg.setColour (ink.withAlpha (0.45f));
-                gg.drawText (label, Rectangle<float> (4, y - 12, 60, 11), Justification::bottomLeft);
-            }
+            gg.fillRect (0.0f, std::round (yOf (st)), W, 1.0f);
         };
         const float semitonePx = H / (float) (hi - lo);
+        // the numbered references: octaves, or closer steps when the range is narrow, so some are always on screen
+        const double labelMargin = 16.0 / semitonePx;   // px at the top and bottom where a label does not fit
+        const int labelStep = pitchLabelStepCents (lo, hi, labelMargin);
         if (p.pitchGrid == PitchGrid::Cents)
         {
             // the marks dragged spins stick to, on the left (as Lauki): semitones, half semitones, cents
@@ -153,8 +150,17 @@ void FieldComponent::paintGuides (Graphics& g)
         {
             const int count = harmonicCount (lo, hi);
             for (int h = 1; h <= count; ++h)
-                line (harmonicSemitones (lo, h), h == 1 || (h & (h - 1)) == 0 ? 0.16f : 0.08f,
-                      semitonePx * 12.0f * (float) (std::log2 (h + 1.0) - std::log2 ((double) h)) > 11.0f || (h & (h - 1)) == 0 ? "h" + String (h) : String());
+            {
+                const bool octave = (h & (h - 1)) == 0;
+                const double st = harmonicSemitones (lo, h);
+                line (st, octave ? 0.16f : 0.08f);
+                if (octave || semitonePx * 12.0f * (float) (std::log2 (h + 1.0) - std::log2 ((double) h)) > 11.0f)
+                {
+                    gg.setColour (ink.withAlpha (0.45f));   // on the right: the semitones are on the left
+                    const float y = yOf (st), right = y > H - 16 ? 20.0f : 4.0f;   // h1 at the bottom: beside the R
+                    gg.drawText ("h" + String (h), Rectangle<float> (W - 40 - right, y - 12, 40, 11), Justification::bottomRight);
+                }
+            }
         }
         else
         {
@@ -163,10 +169,21 @@ void FieldComponent::paintGuides (Graphics& g)
                 const bool octave = st % 12 == 0;
                 if (p.pitchGrid == PitchGrid::Scale && ! inScale (st, p.scale)) continue;
                 if (! octave && semitonePx < 4.0f) continue;
-                const bool edge = st <= (int) std::ceil (lo) || st >= (int) std::floor (hi);   // no label on the edges
-                const String label = octave && ! edge ? (st > 0 ? "+" : "") + String (st) + " st" : String();
-                line ((double) st, octave ? (st == 0 ? 0.22f : 0.15f) : 0.06f, label);
+                line ((double) st, octave ? (st == 0 ? 0.22f : 0.15f) : 0.06f);
             }
+        }
+        const bool freeLines = p.pitchGrid == PitchGrid::Off || p.pitchGrid == PitchGrid::Cents;
+        for (int k = (int) std::ceil ((lo + labelMargin) * 100.0 / labelStep - 1e-6) * labelStep;
+             k <= (int) std::floor ((hi - labelMargin) * 100.0 + 1e-6); k += labelStep)
+        {
+            const double st = k / 100.0;
+            const float y = yOf (st);
+            // Scale / Harmonic keep full lines for their own notes: there a reference is only a tick
+            if (! freeLines)       { gg.setColour (ink.withAlpha (0.35f)); gg.fillRect (0.0f, std::round (y), 11.0f, 1.0f); }
+            else if (k % 1200 != 0) line (st, 0.07f);
+            gg.setColour (ink.withAlpha (0.45f));
+            gg.drawText ((k > 0 ? "+" : "") + String (st, k % 100 == 0 ? 0 : 1) + " st",
+                         Rectangle<float> (4, y - 12, 60, 11), Justification::bottomLeft);
         }
     }
     else
