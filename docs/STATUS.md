@@ -2,7 +2,7 @@
 
 Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md and docs/ORIGINAL.md.
 
-## Where things are (2026-12-21)
+## Where things are (2026-12-22)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
   https://github.com/enrike/ixi-juce-guide. Version **v0.1.1** (the shared look; released 2026-12-17, pre-release).
@@ -103,13 +103,18 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - The v0.1.1 Release notes on the web now have the corrected macOS paragraph (Sequoia, `xattr` for the plugins);
   checked 2026-12-22.
 
+- (2026-12-22) Branch `release-0.2.0` (from `next`), local: `project(SpinDrum VERSION 0.2.0)`, the guide's release
+  step "macOS notes in the Release" in the CI (with the LV2 line), README screenshot renewed. Tests 5/5. Ardour 8.4
+  headless export again, 4 squares, a turn of 4 beats, 14 s at 48 kHz (LV2 and VST3; one tempo and 120 -> 100 BPM at
+  beat 8; reverse): every hit is there. LV2 exact with one tempo, 153 samples (3 ms) early after the tempo change, as
+  expected; VST3 within 13 samples. Loops were not tried in Ardour (engine tests only). After the merge the owner
+  creates the tag `v0.2.0` on the new `main`.
+
 ## Pending
 
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply
   to Slicer (its layers share one sample). Merged: enrike/ixi-juce-guide#27.
   Shell is implementing the three rules; Lauki has not answered yet.
-- Before v0.2.0 (not done, needs the owner's OK): `.github/workflows/build.yml` lacks the guide's release step
-  "macOS notes in the Release" (`templates/ci/build.yml`, guide §8), which appends the macOS note by itself.
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
