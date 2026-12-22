@@ -2,7 +2,7 @@
 
 Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md and docs/ORIGINAL.md.
 
-## Where things are (2026-12-17)
+## Where things are (2026-12-22)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
   https://github.com/enrike/ixi-juce-guide. Version **v0.1.1** (the shared look; released 2026-12-17, pre-release).
@@ -96,14 +96,25 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   the numeral stays upright, a right-button drag copies a spin's sound onto another (or onto the selection),
   "copy sound to ▸", clone spin(s) (as Lauki), reverse per spin (DECISIONS.md "Context menu"). Engine 112 checks,
   tests 5/5. Pushed on the owner's word (2026-12-21). Then (local): audio files dropped on a spin go to that
-  spin (or its selection). Still to do: write the menu and sound-drag standard in the guide (owner asked), then tell
-  the other app sessions only with the owner's OK.
-- The v0.1.1 Release notes still say right-click → Open is enough on macOS: the owner corrects them on the web
-  (text given in the chat, 2026-12-21).
+  spin (or its selection). Linux Standalone run 50910963716 green; merged into `main` on the owner's word, with
+  `code-review` (enrike/SpinDrum#8, 2026-12-21). The guide's rules (menu, sound drag, file drop on an item):
+  enrike/ixi-juce-guide#26, merged; the Lauki, Shell and Slicer sessions were told (owner's word). Next work on
+  `next`, from `main`.
+- The v0.1.1 Release notes on the web now have the corrected macOS paragraph (Sequoia, `xattr` for the plugins);
+  checked 2026-12-22.
+
+- (2026-12-22) Branch `release-0.2.0` (from `next`), local: `project(SpinDrum VERSION 0.2.0)`, the guide's release
+  step "macOS notes in the Release" in the CI (with the LV2 line), README screenshot renewed. Tests 5/5. Ardour 8.4
+  headless export again, 4 squares, a turn of 4 beats, 14 s at 48 kHz (LV2 and VST3; one tempo and 120 -> 100 BPM at
+  beat 8; reverse): every hit is there. LV2 exact with one tempo, 153 samples (3 ms) early after the tempo change, as
+  expected; VST3 within 13 samples. Loops were not tried in Ardour (engine tests only). After the merge the owner
+  creates the tag `v0.2.0` on the new `main`.
 
 ## Pending
 
-
+- Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply
+  to Slicer (its layers share one sample). Merged: enrike/ixi-juce-guide#27.
+  Shell is implementing the three rules; Lauki has not answered yet.
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
