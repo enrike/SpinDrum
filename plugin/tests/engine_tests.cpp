@@ -635,6 +635,27 @@ void testChangeSquares()
     r.run ((int) (framesPerBeat() * 0.9) + 2);  // up to u = 1.0
     check (r.hits.size() == 3, "change N: only the squares ahead (" + std::to_string (r.hits.size()) + ")");
 }
+
+void testPitchLabels()
+{
+    // any Pitch Range on any field height: at least 3 numbered references inside, never on top of each other
+    bool some = true, apart = true;
+    for (int height : { 500, 900, 2900 })
+        for (int lo = -36; lo < 36; ++lo)
+            for (int hi = lo + 1; hi <= 36; ++hi)
+            {
+                const double stPx = (double) height / (hi - lo), margin = 16.0 / stPx;
+                const int step = pitchLabelStepCents (lo, hi, margin);
+                const int n = (int) std::floor ((hi - margin) * 100.0 / step + 1e-6)
+                            - (int) std::ceil ((lo + margin) * 100.0 / step - 1e-6) + 1;
+                some = some && n >= 3;
+                apart = apart && step / 100.0 * stPx >= 14.0;
+            }
+    check (some, "pitch labels: at least 3 inside every range");
+    check (apart, "pitch labels: never closer than 14 px");
+    check (pitchLabelStepCents (-36, 36) == 1200 && pitchLabelStepCents (-12, 12, 0.5) == 600
+           && pitchLabelStepCents (1, 8, 0.2) == 100 && pitchLabelStepCents (4, 5, 0.03) == 10, "pitch labels: the step follows the range");
+}
 } // namespace
 
 int main (int argc, char** argv)
@@ -657,6 +678,7 @@ int main (int argc, char** argv)
     testSetPhaseAndCreatePhase();
     testChangeSquares();
     testSavedOffset();
+    testPitchLabels();
     std::printf ("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }

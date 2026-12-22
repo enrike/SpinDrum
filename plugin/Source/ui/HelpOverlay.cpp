@@ -40,7 +40,7 @@ SAMPLE AND REGION
 - Region: the part of the sample each hit plays. Drag the dark handles for Start and End (a click outside the band moves the nearest edge there), drag the band to move it; Full or a double-click = the whole sample. Under it: In, Dur and Out in seconds.
 
 PITCH AND PAN
-- Pitch Range (SETTINGS & SESSIONS card) sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-12). Pitch (X, GENERAL card) off: every sample plays as it is.
+- Pitch Range (SETTINGS & SESSIONS card) sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-12); the numbers on the left of the field are semitones, closer together when the range is narrow, so some are always in view. Pitch (X, GENERAL card) off: every sample plays as it is.
 - Grid (under Pitch Range) sets what a dragged spin sticks to (pitch only): Off = free, Cents = the cent marks on the left (10 or 50 cents, by the size of the window), Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch).
 - Pan (P, GENERAL card) off: every spin in the centre.
 - Background (SETTINGS & SESSIONS card) changes the field colour; Guides (G) shows or hides the pitch lines and the pan centre.

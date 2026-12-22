@@ -5,7 +5,7 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 ## Where things are (2026-12-22)
 
 - Port of SpinDrum (ixi software, Macromedia Director 8.5, 2003) to JUCE following
-  https://github.com/enrike/ixi-juce-guide. Version **v0.1.1** (the shared look; released 2026-12-17, pre-release).
+  https://github.com/enrike/ixi-juce-guide. Version **v0.2.0** (released 2026-12-22, pre-release).
 - `first-version` (the whole first version, with the analysis of the original) merged into `main`
   (enrike/SpinDrum#1, 2026-12-13).
 - First version done, built and tested here (Linux):
@@ -107,8 +107,13 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   step "macOS notes in the Release" in the CI (with the LV2 line), README screenshot renewed. Tests 5/5. Ardour 8.4
   headless export again, 4 squares, a turn of 4 beats, 14 s at 48 kHz (LV2 and VST3; one tempo and 120 -> 100 BPM at
   beat 8; reverse): every hit is there. LV2 exact with one tempo, 153 samples (3 ms) early after the tempo change, as
-  expected; VST3 within 13 samples. Loops were not tried in Ardour (engine tests only). After the merge the owner
-  creates the tag `v0.2.0` on the new `main`.
+  expected; VST3 within 13 samples. Loops were not tried in Ardour (engine tests only). Merged
+  (enrike/SpinDrum#9). **v0.2.0 released**: tag on
+  a647476, run 51010077693 green on the three platforms, the three packages in
+  https://github.com/enrike/SpinDrum/releases/tag/v0.2.0 (pre-release). Work goes on in `next`, from `main`.
+
+- (2026-12-22) `next`, local: numbered pitch references always in view, whatever the Pitch Range (DECISIONS.md "Pitch
+  references always in view"). Guide §3 and `PitchGrid.h` template: merged (enrike/ixi-juce-guide#28).
 
 ## Pending
 

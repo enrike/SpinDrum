@@ -166,3 +166,13 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   when the selected spin got it. While dragging over a spin, the spins that will get it are ringed and a label
   at the top of the field says "Drop here: spin N (k squares) gets this sound" instead of the full-window
   overlay; elsewhere it works as before (the selected spins and the panel get it).
+
+## Pitch references always in view (2026-12-22)
+
+- Owner: with a narrow Pitch Range (zoom) the numbers on the field disappeared, because only the octaves (-12, 0,
+  +12...) had one. Now the numbered references follow the range: the widest step of 12, 6, 3, 1, 0.5 or 0.1
+  semitones that leaves **at least 3 numbers inside the field** (`pitchLabelStepCents` in `dsp/PitchGrid.h`, also in
+  the guide's template). So ±12 shows -6, 0, +6; +1 to +8 every semitone; +4 to +5 every 10 cents (`+4.5 st`).
+- With Off and Cents each numbered reference has its line; with Scale and Harmonic the full lines stay for the
+  grid's own notes and the reference is a short tick at the left. Harmonic also shows the semitones now; its
+  h1, h2... labels moved to the right side (guide §3).
