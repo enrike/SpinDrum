@@ -107,8 +107,8 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   step "macOS notes in the Release" in the CI (with the LV2 line), README screenshot renewed. Tests 5/5. Ardour 8.4
   headless export again, 4 squares, a turn of 4 beats, 14 s at 48 kHz (LV2 and VST3; one tempo and 120 -> 100 BPM at
   beat 8; reverse): every hit is there. LV2 exact with one tempo, 153 samples (3 ms) early after the tempo change, as
-  expected; VST3 within 13 samples. Loops were not tried in Ardour (engine tests only). After the merge the owner
-  creates the tag `v0.2.0` on the new `main`.
+  expected; VST3 within 13 samples. Loops were not tried in Ardour (engine tests only). Merged
+  (enrike/SpinDrum#9). Next: the owner creates the tag `v0.2.0` on `main`. Work goes on in `next`, from `main`.
 
 ## Pending
 
