@@ -112,8 +112,10 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   a647476, run 51010077693 green on the three platforms, the three packages in
   https://github.com/enrike/SpinDrum/releases/tag/v0.2.0 (pre-release). Work goes on in `next`, from `main`.
 
-- (2026-12-22) `next`, local: numbered pitch references always in view, whatever the Pitch Range (DECISIONS.md "Pitch
-  references always in view"). Guide §3 and `PitchGrid.h` template: merged (enrike/ixi-juce-guide#28).
+- (2026-12-22) Numbered pitch references always in view, whatever the Pitch Range (DECISIONS.md "Pitch references
+  always in view"): merged after v0.2.0 (enrike/SpinDrum#10; Linux Standalone run 51031594653), not released yet. Guide §3 and `PitchGrid.h` template: merged
+  (enrike/ixi-juce-guide#28; #29 GrainBox's exception; #30 non-linear axes, from Slicer). The other app sessions were
+  told. Next work on `next`, from `main`.
 
 ## Pending
 
