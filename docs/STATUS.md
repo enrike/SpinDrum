@@ -100,8 +100,8 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   `code-review` (enrike/SpinDrum#8, 2026-12-21). The guide's rules (menu, sound drag, file drop on an item):
   enrike/ixi-juce-guide#26, merged; the Lauki, Shell and Slicer sessions were told (owner's word). Next work on
   `next`, from `main`.
-- The v0.1.1 Release notes still say right-click → Open is enough on macOS: the owner corrects them on the web
-  (text given in the chat, 2026-12-21).
+- The v0.1.1 Release notes on the web now have the corrected macOS paragraph (Sequoia, `xattr` for the plugins);
+  checked 2026-12-22.
 
 ## Pending
 
@@ -109,8 +109,8 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   records paths with M + drag (not Alt + drag: Linux window managers take it, so no app uses Alt); and the
   item-rule rows "not Slicer: its layers share one sample" (Slicer's owner-approved exception). Shell is
   implementing the three rules; Lauki has not answered yet.
-
-
+- Before v0.2.0 (not done, needs the owner's OK): `.github/workflows/build.yml` lacks the guide's release step
+  "macOS notes in the Release" (`templates/ci/build.yml`, guide §8), which appends the macOS note by itself.
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
