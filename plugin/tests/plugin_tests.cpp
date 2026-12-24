@@ -850,6 +850,101 @@ struct Runner : private Timer
                 ++step; return;
             }
             case 23:
+            {
+                // ---- the SPIN card acts on the selected spins, or on all of them when none is selected (guide §3)
+                auto& content = editor->getInspector().content;
+                auto& e = *editor;
+                auto key = [&e] (char c) { e.keyPressed (KeyPress (c, {}, (juce_wchar) c)); };
+                while (! m.spins.empty()) { m.selectAll(); m.deleteSelected(); }
+                check (content.spinBadge.getText() == "NEW SPINS" && ! m.cardIsAll(), "card: NEW SPINS with no spins");
+                m.setMute (false); m.setReverse (false); m.setSquares (3); m.setTurn (4.0f); m.resetGainDb();
+                const int a = m.createSpin (3, 0.2f, 0.4f), b = m.createSpin (5, 0.5f, 0.7f), c = m.createSpin (4, 0.8f, 0.4f);
+                auto spin = [&m] (int id) -> Spin& { return *m.getSpin (id); };
+                auto gains = [&] (float x, float y, float z) { return std::abs (spin (a).gainDb - x) < 0.01f && std::abs (spin (b).gainDb - y) < 0.01f
+                                                                      && std::abs (spin (c).gainDb - z) < 0.01f; };
+                auto held = [&] (int id) { return proc->engine.spins.hold[(size_t) spin (id).slot].load() != 0; };
+                spin (a).gainDb = -3.0f; spin (b).gainDb = -13.0f; spin (c).gainDb = -23.0f;
+                spin (b).mute = true; spin (c).beats = 6.0f; spin (a).sampleId = 0;
+                m.pushAll();
+                check (! m.cardIsAll(), "card: one spin selected, not all");
+                check (content.spinBadge.getText() == "SPIN " + String (m.spinNumber (c)), "card: SPIN n");
+                m.setSelection ({ a, b });
+                check (content.spinBadge.getText() == "2 SPINS", "card: 2 SPINS");
+                m.setSelection ({ a, b, c });
+                check (content.spinBadge.getText() == "ALL SPINS", "card: ALL SPINS with every spin selected");
+                m.clearSelection();
+                check (content.spinBadge.getText() == "ALL SPINS" && m.cardIsAll(), "card: ALL SPINS with none selected");
+                check (content.muteRow.seg.isMixed() && ! content.reverseRow.seg.isMixed(), "card: a mixed switch lights neither side");
+                check (content.sampleBox.getSelectedItemIndex() < 0 && content.turnBox.getText().isEmpty(), "card: mixed Sample and Turn show none");
+                check (! content.deleteSpinBtn.isEnabled() && content.restartBtn.isEnabled() && content.stopSoundsBtn.isEnabled()
+                           && content.holdBtn.isEnabled(), "card: Delete off, Restart / Stop sounds / Hold on");
+                snapshot ("editor_all@2x.png", 2.0f);
+                // volume: relative, the slider is the loudest; what reached -60 dB comes back
+                check (std::abs (content.volSlider.getValue() + 3.0) < 0.01, "volume of all: the slider shows the loudest");
+                content.volSlider.setValue (0.0, sendNotificationSync);
+                check (gains (0.0f, -10.0f, -20.0f), "volume of all: moved together, the mix stays");
+                content.volSlider.setValue (-55.0, sendNotificationSync);
+                check (gains (-55.0f, -60.0f, -60.0f), "volume of all: -60 dB at least");
+                content.volSlider.setValue (-3.0, sendNotificationSync);
+                check (gains (-3.0f, -13.0f, -23.0f), "volume of all: the ones that reached -60 dB come back to their place");
+                key ('a');
+                check (gains (-2.0f, -12.0f, -22.0f), "A: all of them +1 dB");
+                spin (c).gainDb = -8.0f;                             // changed on its own: a new mix
+                content.volSlider.setValue (-4.0, sendNotificationSync);
+                check (gains (-4.0f, -14.0f, -10.0f), "volume of all: a spin changed on its own keeps its new place");
+                content.volSlider.onDefault();
+                check (gains (DEFAULT_SPIN_DB, DEFAULT_SPIN_DB, DEFAULT_SPIN_DB), "volume of all: double-click = all at -6 dB");
+                // the rest: the same value to all
+                m.setTurn (2.0f);
+                key ('z');
+                check (spin (a).mute && spin (b).mute && spin (c).mute && ! content.muteRow.seg.isMixed(), "Z, mixed: all muted");
+                key ('z');
+                check (! spin (a).mute && ! spin (b).mute && ! spin (c).mute, "Z again: all unmuted");
+                const int sid = m.library.back()->id;
+                m.setSampleForSelection (sid);
+                check (spin (a).sampleId == sid && spin (b).sampleId == sid && spin (c).sampleId == sid && std::abs (spin (a).beats - 2.0f) < 1e-4f
+                           && std::abs (spin (c).beats - 2.0f) < 1e-4f, "Sample and Turn: all of them");
+                m.setKeyHold (true);
+                check (held (a) && held (b) && held (c), "Hold with none selected: all held");
+                m.setKeyHold (false);
+                check (! held (a) && ! held (b) && ! held (c), "and let go");
+                key ('q');
+                render (1, *proc);
+                check (m.restartPending (spin (a)) && m.restartPending (spin (b)) && m.restartPending (spin (c)), "Q with none selected: all restart");
+                // a number key only sets the next spins; Shape in the card sets all
+                m.setSquares (7, false);
+                check (spin (a).squares == 3 && spin (b).squares == 5 && m.current.squares == 7, "number key with none selected: only the next spins");
+                m.setSquares (6);
+                check (spin (a).squares == 6 && spin (b).squares == 6 && spin (c).squares == 6, "Shape: all of them");
+                // delete and clone never act on all because nothing is selected
+                e.keyPressed (KeyPress (KeyPress::deleteKey));
+                m.cloneSelected (0.1f);
+                check (m.spins.size() == 3, "Del and clone with none selected: nothing");
+                // a few selected: only those
+                m.setSelection ({ a, b });
+                m.setTurn (8.0f);
+                content.volSlider.setValue (-10.0, sendNotificationSync);
+                check (gains (-10.0f, -10.0f, -6.0f) && std::abs (spin (c).beats - 2.0f) < 1e-4f, "2 selected: the third stays as it was");
+                // a new spin takes the values given to all; a file loaded with none selected leaves them alone
+                m.clearSelection();
+                m.setTurn (3.0f);
+                const int d = m.createSpin (2, 0.5f, 0.2f);
+                check (std::abs (spin (d).beats - 3.0f) < 1e-4f && spin (d).sampleId == sid, "the next spin takes them");
+                m.clearSelection();
+                lapSample = sid;
+                libraryBefore = (int) m.library.size();
+                m.importAudioFiles ({ writeSine (dir, "next.wav", 44100, 0.1, 500, 1) });
+                ++step; return;
+            }
+            case 24:
+            {
+                if (! waitFor ((int) m.library.size() == libraryBefore + 1 && ! m.isLoading(), "next.wav loaded")) return;
+                bool kept = true;
+                for (auto& s : m.spins) kept &= s.sampleId == lapSample;
+                check (kept && m.getSample (m.current.sampleId)->name == "next", "loaded with none selected: only the next spins: " + toasts.last);
+                ++step; return;
+            }
+            case 25:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();

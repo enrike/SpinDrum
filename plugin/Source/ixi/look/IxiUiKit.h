@@ -253,7 +253,7 @@ private:
 class Badge : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    enum class Tone { neutral, info, ok, warn, bad };
+    enum class Tone { neutral, info, ok, warn, bad, all };   // all: solid amber, the card acts on every item (guide §3)
 
     void set (const juce::String& t, Tone tone, bool monoFont = true)
     {
@@ -275,6 +275,7 @@ public:
             case Tone::ok: fgc = juce::Colour (0xff065f46); bgc = juce::Colour (0xffd1fae5); bc = juce::Colour (0xff6ee7b7); break;
             case Tone::warn: fgc = juce::Colour (0xff92400e); bgc = juce::Colour (0xfffef3c7); bc = juce::Colour (0xfffcd34d); break;
             case Tone::bad:   fgc = juce::Colour (0xff9f1239); bgc = juce::Colour (0xffffe4e6); bc = juce::Colour (0xfffda4af); break;
+            case Tone::all:   fgc = juce::Colours::white; bgc = bc = juce::Colour (0xffd97706); break;
             case Tone::neutral: break;
         }
         auto r = getLocalBounds().toFloat().reduced (0.5f);
@@ -308,7 +309,10 @@ public:
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
     }
 
-    void setState (bool s)                     { if (s != state) { state = s; repaint(); } }
+    void setState (bool s)                     { if (s != state || mixed) { state = s; mixed = false; repaint(); } }
+    /** Several items, some on and some off: neither side is lit, a click on either sets them all. */
+    void setMixed()                            { if (! mixed) { mixed = true; repaint(); } }
+    bool isMixed() const                       { return mixed; }
     bool getState() const                      { return state; }
     std::function<void (bool)> onChange;
 
@@ -327,7 +331,7 @@ public:
         for (int i = 0; i < 2; ++i)
         {
             auto seg = segmentBounds (i).toFloat();
-            const bool selected = (i == 1) == state;
+            const bool selected = ! mixed && (i == 1) == state;
             juce::Colour txt = muted;
             if (selected)
             {
@@ -348,8 +352,9 @@ public:
     void mouseDown (const juce::MouseEvent& e) override
     {
         const bool newState = segmentBounds (1).contains (e.getPosition());
-        if (newState != state)
+        if (newState != state || mixed)
         {
+            mixed = false;
             state = newState;
             repaint();
             if (onChange) onChange (state);
@@ -368,7 +373,7 @@ private:
 
     juce::String labels[2];
     juce::Colour onCol;
-    bool state = false;
+    bool state = false, mixed = false;
 };
 
 //==============================================================================
@@ -517,12 +522,12 @@ private:
 
 /** Side-panel cards: white, radius 4, 1 px `line` border; thin `lineSoft` separators inside.
     Lay the panel out top to bottom, collecting each card's rectangle, then paint them first. */
-inline void paintCard (juce::Graphics& g, juce::Rectangle<int> card)
+inline void paintCard (juce::Graphics& g, juce::Rectangle<int> card, bool actsOnAll = false)   // actsOnAll: amber (guide §3)
 {
-    g.setColour (juce::Colours::white);
+    g.setColour (actsOnAll ? juce::Colour (0xfffffbeb) : juce::Colours::white);
     g.fillRoundedRectangle (card.toFloat(), 4.0f);
-    g.setColour (line);
-    g.drawRoundedRectangle (card.toFloat().reduced (0.5f), 4.0f, 1.0f);
+    g.setColour (actsOnAll ? juce::Colour (0xffd97706) : line);
+    g.drawRoundedRectangle (card.toFloat().reduced (actsOnAll ? 1.0f : 0.5f), 4.0f, actsOnAll ? 2.0f : 1.0f);
 }
 inline void paintSeparator (juce::Graphics& g, juce::Rectangle<int> card, int y)
 {

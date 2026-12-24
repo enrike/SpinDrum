@@ -17,20 +17,21 @@ GET STARTED
 TIME
 - Every spin turns at the Tempo (GENERAL card, in BPM). Turn (SPIN card) is the length of one turn in beats: 4 beats = one bar of 4/4. A spin with N squares plays N hits every turn, so its hits fall on an even grid of the beat.
 - In a DAW the host's tempo is used. With Sync to host on, while the host plays every spin is placed by the song position: the hits fall on the beats and the song plays the same every time (also when rendering). When the host stops, the spins go on turning on their own from where they were. The badge of the GENERAL card says which clock the spins follow.
-- Restart (Q) starts the selected spins again from their first square on the next beat: spins restarted together play together.
-- Hold (keep the button or E down) stops the rotation of the selected spins until you let go: they go on a little behind, as a hand on a record; Pause all (Space) holds every spin, Space again resumes them.
+- Restart (Q), Hold (E), Mute (Z), Stop sounds (S) and A / W act on the selected spins, or on all of them with nothing selected.
+- Restart (Q) starts the spins again from their first square on the next beat: spins restarted together play together.
+- Hold (keep the button or E down) stops the rotation of the spins until you let go: they go on a little behind, as a hand on a record; Pause all (Space) holds every spin, Space again resumes them.
 
 SPINS
 - Click selects a spin (its values show in the SPIN card). Shift / Ctrl / Cmd + click adds or removes spins; drag on empty space to box-select (with those keys it adds).
 - Drag a spin to move it (the selected spins move together). Arrow keys move the selection (Shift: faster). With a pitch Grid, a dragged spin sticks to it.
-- Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they only set the values of the next spins.
+- Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they apply to all the spins: the card turns amber and says ALL SPINS. Volume then moves them all and keeps the mix (the slider shows the loudest; double-click: all at -6 dB). A switch with no side lit, or an empty Turn or Sample, means that the spins differ: a choice sets them all. Region needs a selected spin; Delete and Clone never act on all because nothing is selected. A sound loaded or recorded with nothing selected goes only to the next spins.
 - Shape 1-10 (or the number keys) = squares on the ring. Volume -60 to +6 dB (A / W: +1 / -1 dB); bigger = louder.
 - Mute (Z): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
 - Reverse (SPIN card): the sound plays backwards, from the end of its region to its start.
 - Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, reverse sound, import sound, sound, copy sound to; restart, stop sounds, squares, turn, full region, clone, delete; then stop all sounds and pause all.
 - Drag a spin with the right button (Ctrl + drag on a Mac) onto another spin: that spin gets its sound (sample, region and reverse). Dropped on a selected spin, the whole selection gets it. Dropped on the field, or Esc: nothing.
 - Clone (in the menu) makes a copy of the selected spins next to them, with the same sound and pitch.
-- Stop sounds (S) fades out the hits of the selected spins that are sounding; Esc fades out everything (the spins go on turning).
+- Stop sounds (S) fades out the hits of the spins that are sounding; Esc fades out everything (the spins go on turning).
 - Delete (Del or Backspace) removes the selected spins. Ctrl / Cmd + A selects all.
 - Hits of the same spin overlap. Up to 32 hits sound at the same time: more stop the oldest (the top bar shows how many are sounding). Each hit flashes its spin's squares in the colour of its shape.
 - Hover over a spin to see its sound, volume, pitch, pan and turn.
@@ -67,11 +68,11 @@ SHORTCUTS
 Arrows (+Shift) ....... Move the selected spins
 A / W ................. Volume +1 / -1 dB
 Q ..................... Restart on the next beat
-E (held) .............. Hold the selected spins
+E (held) .............. Hold the spins
 Z ..................... Mute / unmute
 Right-click a spin .... Its menu
 Right-drag a spin ..... Copy its sound to another
-S ..................... Stop the sounds of the selection
+S ..................... Stop the sounds of the spins
 Space ................. Pause / resume every spin
 Del / Backspace ....... Delete the selected spins
 Ctrl / Cmd + A ........ Select all

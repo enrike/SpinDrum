@@ -81,7 +81,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
   = 30 % opacity, hit = squares flash in the shape colour 100 ms, selection = blue circle 3 px outside (guide §3), selected spins on top, hover tooltip
   (sound, volume dB, pitch, pan, turn). Redraw 15 fps, 60 while dragging.
 - **Right panel cards**:
-  - **SPIN** (selected spins): Create (N) · Delete · shape 1–10 · Turn · Volume dB · Mute · Hold · Reverse (under the sample) ·
+  - **SPIN** (the selected spins, or all of them with none selected: DECISIONS.md "ALL SPINS"): Create (N) · Delete · shape 1–10 · Turn · Volume dB · Mute · Hold · Reverse (under the sample) ·
     Restart · Stop sounds; Sample menu + `Load Sample(s) | delete | delete all`; Region (Start / End, the guide's `RegionEditor.h`).
   - **GENERAL**: Tempo + Sync; Pause all / Stop all sounds; Pitch on/off; Pan on/off.
   - **SAMPLING** (guide, R).

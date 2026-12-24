@@ -123,6 +123,10 @@ public:
     SampleItem* getSample (int id);
     const SampleItem* getSample (int id) const;
     std::vector<Spin*> selectedSpins();
+    /** What the SPIN card and its keys act on (guide §3): the selected spins, or all of them when none is selected. */
+    std::vector<Spin*> cardSpins();
+    bool cardIsAll() const;                  // every spin: none selected, or all of them (more than one)
+    float cardGainDb();                      // the loudest of them (the panel's volume when there are no spins)
     Spin* primary() { return getSpin (primaryId); }
     int spinNumber (int id) const;           // 1-based position in creation order (for messages)
 
@@ -146,9 +150,11 @@ public:
     void bringToFront (int id);
     void moveSpins (const std::vector<std::pair<int, juce::Point<float>>>& positions);   // id -> new x, y
     void nudgeSelected (float dx, float dy);       // normalised
-    void setSquares (int squares);                 // selected spins + current
+    // the card's: they act on cardSpins() and stay for the next spins
+    void setSquares (int squares, bool allIfNoneSelected = true);
     void setTurn (float beats);
-    void setGainDb (float db);                     // absolute
+    void setGainDb (float db);                     // one spin: absolute; several: the loudest gets it, the mix stays
+    void resetGainDb();                            // double-click: all of them to the default
     void nudgeGainDb (float deltaDb);              // A / W
     void setRegion (float start, float end);
     void setMute (bool on);
@@ -235,6 +241,10 @@ private:
     void removeSpins (std::set<int> ids);   // by value: it may be given `selected`
     void syncCurrentFromPrimary();
     void applyToSelected (const std::function<void (Spin&)>& fn);
+    void applyToCard (const std::function<void (Spin&)>& fn);
+    // the volume of several spins moved together: how far each one is from the loudest, while nobody else changes them
+    // (spins that reached -60 dB come back to their place)
+    struct GainMix { std::map<int, float> offset, applied; } gainMix;
     enum class LoadKind { Restore, User, Recording };
     void loadFilesAsync (juce::Array<juce::File> files, LoadKind kind, juce::String activePath = {}, std::vector<int> toSpins = {});
     void onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadKind kind, const juce::String& activePath,

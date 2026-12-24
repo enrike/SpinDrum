@@ -158,6 +158,27 @@ std::vector<Spin*> Model::selectedSpins()
     return out;
 }
 
+std::vector<Spin*> Model::cardSpins()
+{
+    if (! selected.empty()) return selectedSpins();
+    std::vector<Spin*> out;
+    for (auto& s : spins) out.push_back (&s);
+    return out;
+}
+
+bool Model::cardIsAll() const
+{
+    return ! spins.empty() && (selected.empty() || (spins.size() > 1 && selected.size() == spins.size()));
+}
+
+float Model::cardGainDb()
+{
+    float top = MIN_DB;
+    const auto card = cardSpins();
+    for (auto* s : card) top = std::max (top, s->gainDb);
+    return card.empty() ? current.gainDb : top;
+}
+
 int Model::spinNumber (int id) const
 {
     const auto* s = getSpin (id);
@@ -227,7 +248,7 @@ void Model::spinChanged (Spin& s)
     t.beats[i].store (s.beats, relaxed);
     t.mute[i].store (s.mute ? 1 : 0, relaxed);
     t.reverse[i].store (s.reverse ? 1 : 0, relaxed);
-    t.hold[i].store ((keyHold && selected.count (s.id) > 0) ? 1 : 0, relaxed);
+    t.hold[i].store ((keyHold && (selected.empty() || selected.count (s.id) > 0)) ? 1 : 0, relaxed);
     t.used[i].store (1, std::memory_order_release);
 }
 
@@ -451,32 +472,64 @@ void Model::applyToSelected (const std::function<void (Spin&)>& fn)
     notifySpins();
 }
 
-void Model::setSquares (int n)
+void Model::applyToCard (const std::function<void (Spin&)>& fn)
+{
+    for (auto* s : cardSpins()) { fn (*s); spinChanged (*s); }
+    notifySpins();
+}
+
+void Model::setSquares (int n, bool allIfNoneSelected)
 {
     n = jlimit (1, MAX_SQUARES, n);
     current.squares = n;
-    applyToSelected ([n] (Spin& s) { s.squares = n; });
+    if (selected.empty() && ! allIfNoneSelected) { notifySpins(); return; }   // a number key: only the next spins
+    applyToCard ([n] (Spin& s) { s.squares = n; });
 }
 
 void Model::setTurn (float beats)
 {
     const float b = clampBeats (beats);
     current.beats = b;
-    applyToSelected ([b] (Spin& s) { s.beats = b; });
+    applyToCard ([b] (Spin& s) { s.beats = b; });
 }
 
 void Model::setGainDb (float db)
 {
     const float v = jlimit (MIN_DB, MAX_DB, db);
     current.gainDb = v;
-    applyToSelected ([v] (Spin& s) { s.gainDb = v; });
+    const auto card = cardSpins();
+    bool known = gainMix.applied.size() == card.size();
+    for (auto* s : card)
+    {
+        const auto it = gainMix.applied.find (s->id);
+        known = known && it != gainMix.applied.end() && std::abs (it->second - s->gainDb) < 1.0e-4f;
+    }
+    if (! known)
+    {
+        const float top = cardGainDb();
+        gainMix = {};
+        for (auto* s : card) gainMix.offset[s->id] = s->gainDb - top;
+    }
+    for (auto* s : card)
+    {
+        s->gainDb = jlimit (MIN_DB, MAX_DB, v + gainMix.offset[s->id]);
+        gainMix.applied[s->id] = s->gainDb;
+        spinChanged (*s);
+    }
+    notifySpins();
+}
+
+void Model::resetGainDb()
+{
+    current.gainDb = DEFAULT_SPIN_DB;
+    gainMix = {};
+    applyToCard ([] (Spin& s) { s.gainDb = DEFAULT_SPIN_DB; });
 }
 
 void Model::nudgeGainDb (float d)
 {
-    // relative, as the original's A / W (each spin keeps its own volume)
-    applyToSelected ([d] (Spin& s) { s.gainDb = jlimit (MIN_DB, MAX_DB, std::round ((s.gainDb + d) * 10.0f) / 10.0f); });
-    syncCurrentFromPrimary();
+    if (cardSpins().empty()) return;
+    setGainDb (std::round ((cardGainDb() + d) * 10.0f) / 10.0f);
     notifySelection();
 }
 
@@ -491,15 +544,16 @@ void Model::setRegion (float a, float b)
 void Model::setMute (bool on)
 {
     current.mute = on;
-    applyToSelected ([on] (Spin& s) { s.mute = on; });
+    applyToCard ([on] (Spin& s) { s.mute = on; });
 }
 
 void Model::toggleMuteSelected()
 {
-    if (selected.empty()) return;
+    const auto card = cardSpins();
+    if (card.empty()) return;
     // all muted -> unmute; else mute all (as one switch)
     bool allMuted = true;
-    for (auto* s : selectedSpins()) allMuted &= s->mute;
+    for (auto* s : card) allMuted &= s->mute;
     setMute (! allMuted);
     notifySelection();
 }
@@ -507,14 +561,15 @@ void Model::toggleMuteSelected()
 void Model::setReverse (bool on)
 {
     current.reverse = on;
-    applyToSelected ([on] (Spin& s) { s.reverse = on; });
+    applyToCard ([on] (Spin& s) { s.reverse = on; });
 }
 
 void Model::toggleReverseSelected()
 {
-    if (selected.empty()) return;
+    const auto card = cardSpins();
+    if (card.empty()) return;
     bool allReversed = true;
-    for (auto* s : selectedSpins()) allReversed &= s->reverse;
+    for (auto* s : card) allReversed &= s->reverse;
     setReverse (! allReversed);
     notifySelection();
 }
@@ -529,12 +584,12 @@ void Model::setKeyHold (bool on)
 
 void Model::restartSelected()
 {
-    for (auto* s : selectedSpins()) sendCmd (Command::Restart, s->slot);
+    for (auto* s : cardSpins()) sendCmd (Command::Restart, s->slot);
 }
 
 void Model::stopSoundsSelected()
 {
-    for (auto* s : selectedSpins()) sendCmd (Command::StopSounds, s->slot);
+    for (auto* s : cardSpins()) sendCmd (Command::StopSounds, s->slot);
 }
 
 void Model::stopAll() { sendCmd (Command::StopAll, -1); }
@@ -549,7 +604,7 @@ void Model::setSampleForSelection (int sampleId)
 {
     if (getSample (sampleId) == nullptr) return;
     current.sampleId = sampleId;
-    applyToSelected ([sampleId] (Spin& s) { s.sampleId = sampleId; s.pending.reset(); });
+    applyToCard ([sampleId] (Spin& s) { s.sampleId = sampleId; s.pending.reset(); });
     notifySelection();
 }
 

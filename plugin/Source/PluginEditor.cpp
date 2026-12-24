@@ -173,7 +173,7 @@ void SpinDrumEditor::checkHeldKeys()
         // a number pressed and released without creating a spin: the shape of the selection (and of new spins)
         const int n = digitDown;
         digitDown = 0;
-        if (! digitCreated) model.setSquares (n);
+        if (! digitCreated) model.setSquares (n, false);
         digitCreated = false;
     }
     if (eDown && ! isKeyReallyDown ('e')) { eDown = false; model.setKeyHold (false); }
