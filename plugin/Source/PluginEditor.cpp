@@ -114,11 +114,14 @@ void SpinDrumEditor::setFull (bool on)
     topBar.setVisible (! full);
     inspector.setVisible (inspectorVisible && ! full);
     exitFullBtn.setVisible (false);
+    ixi::setWindowFullScreen (*this, proc.wrapperType, full);   // the real one; in a plugin the window is the host's
     if (proc.wrapperType == AudioProcessor::wrapperType_Standalone)
-    {
-        if (resizableCorner != nullptr) resizableCorner->setVisible (! full);
-        ixi::FullScreen::set (*this, full);   // the real one; in a plugin the window is the host's
-    }
+        if (auto* window = findParentComponentOfClass<DocumentWindow>())
+        {
+            for (auto* c : window->getChildren())   // the title bar's Options button
+                if (auto* options = dynamic_cast<TextButton*> (c)) options->setVisible (! full);
+            window->resized();                      // with / without the title bar, also when the size is the same
+        }
     resized();
     grabKeyboardFocus();
     if (full) toast (String::fromUTF8 ("Full screen \xc2\xb7 Esc or V: back"));
@@ -134,7 +137,7 @@ void SpinDrumEditor::timerCallback()
 {
     topBar.tick();
     inspector.content.tick();
-    if (! full) maximise.remember (*this);
+    maximise.remember (*this);
     // full screen: the way out shows while the pointer is near the top and nothing is being dragged
     const auto mouse = getMouseXYRelative();
     const bool nearTop = full && ! help.isVisible() && ! field.isDragging() && getLocalBounds().contains (mouse) && mouse.y < 60;

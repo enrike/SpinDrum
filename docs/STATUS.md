@@ -130,9 +130,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   DECISIONS.md "Full screen"), the first JUCE app with it. Tests 5/5; the real Standalone driven under openbox and KWin
   5.27 (X11), 1920x1080: in and out with V, F11 and Esc (also held), from normal and from maximised, the size and the
   state come back; closing in full screen keeps the normal position. Not tried: macOS, Windows, Wayland, two
-  screens, inside a DAW. To offer to the guide once the owner has tried it: `FullScreen.h` + `LinuxFullScreen.cpp` as a
-  template. The guide's Mute + Lock line (#34) does not apply (no Lock).
-
+  screens, inside a DAW. The guide's Mute + Lock line (#34) does not apply (no Lock). On `all-spins`: replaced by the
+  guide's files (#38, from Slicer), and the maximise button gives the keyboard focus back (the shortcuts stopped
+  working after it). `scripts/full-screen-check.sh` passes under KWin and openbox.
 - (2026-12-24) Branch `all-spins` (from `full-screen`), pushed, waiting for the owner's test: the SPIN card acts on every spin with none
   selected (ixi-juce-guide#36, #37; DECISIONS.md "ALL SPINS"). Tests 5/5 (30 new checks); not tried by hand in the app.
 

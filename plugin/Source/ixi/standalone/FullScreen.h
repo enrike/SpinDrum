@@ -1,13 +1,20 @@
 /*
-    ixi audio — real full screen for the standalone window (guide §3 "Full screen"). SPDX-License-Identifier: GPL-3.0-or-later
+    ixi audio — real full screen for the standalone window (from Slicer). SPDX-License-Identifier: GPL-3.0-or-later
 
-    JUCE's kiosk mode plus what it leaves out:
-      - Linux: JUCE only gives the window the size of the screen; the window manager does not know, so a panel (KDE, GNOME)
-        can stay on top. The window also asks for _NET_WM_STATE_FULLSCREEN (LinuxFullScreen.cpp).
-      - the standalone's "Options" button is hidden with the title bar.
-      - closing the app in full screen: call leaveBeforeQuit() in the app's shutdown(), before the window is deleted, so
-        the window's position that JUCE saves is the normal one.
-    In a plugin there is nothing to do here: the window belongs to the host and the field fills the editor.
+    Only the window: hiding the top bar and the panel, the keys and the way out are the editor's (guide §3, "Full screen";
+    `setFull` in Slicer's PluginEditor.cpp). Add FullScreen.cpp to the plugin's sources.
+
+        void Editor::setFull (bool v)
+        {
+            if (v == full) return;
+            field.cancelInteraction();
+            full = v;
+            resized();                                                       // only the field, or everything
+            ixi::setWindowFullScreen (*this, processor.wrapperType, v);      // does nothing in a plugin
+            grabKeyboardFocus();
+        }
+
+    The standalone window's destructor calls ixi::leaveFullScreen (*this): see StandaloneApp.cpp.
 */
 #pragma once
 
@@ -15,34 +22,35 @@
 
 namespace ixi
 {
-/** Linux: asks the window manager for the full screen state (LinuxFullScreen.cpp); elsewhere it does nothing. */
-void setWindowManagerFullScreen (void* nativeWindowHandle, bool on);
+/** Linux: asks the window manager for _NET_WM_STATE_FULLSCREEN, or to take it off. JUCE's kiosk mode only gives the
+    window the size of the display there, and the desktop's panels may stay on top of it. */
+bool x11RequestFullScreen (unsigned long window, bool shouldBeFullScreen);
 
-struct FullScreen
+inline void setWindowFullScreen (juce::DocumentWindow& window, bool v)
 {
-    static void set (juce::Component& editor, bool on)
-    {
-        if (auto* window = editor.findParentComponentOfClass<juce::DocumentWindow>())
-            setWindow (*window, on);
-    }
+    auto* peer = window.getPeer();
+    if (peer == nullptr) return;
+   #if JUCE_LINUX || JUCE_BSD
+    // before JUCE changes the size, so the window manager remembers the normal one
+    x11RequestFullScreen ((unsigned long) (juce::pointer_sized_uint) peer->getNativeHandle(), v);
+   #endif
+    juce::Desktop::getInstance().setKioskModeComponent (v ? &window : nullptr, false);
+}
 
-    static void leaveBeforeQuit()
+inline void setWindowFullScreen (juce::AudioProcessorEditor& editor, juce::AudioProcessor::WrapperType wrapperType, bool v)
+{
+    if (wrapperType != juce::AudioProcessor::wrapperType_Standalone) return;   // the window is the host's
+    if (auto* window = editor.findParentComponentOfClass<juce::DocumentWindow>())
     {
-        if (auto* window = dynamic_cast<juce::DocumentWindow*> (juce::Desktop::getInstance().getKioskModeComponent()))
-            setWindow (*window, false);
+        if (editor.resizableCorner != nullptr) editor.resizableCorner->setVisible (! v);
+        setWindowFullScreen (*window, v);
     }
+}
 
-private:
-    static void setWindow (juce::DocumentWindow& window, bool on)
-    {
-        auto& desktop = juce::Desktop::getInstance();
-        if (window.getPeer() == nullptr || on == (desktop.getKioskModeComponent() == &window)) return;
-        // before JUCE changes the bounds: the window manager keeps the normal ones, to restore them
-        setWindowManagerFullScreen (window.getPeer()->getNativeHandle(), on);
-        desktop.setKioskModeComponent (on ? &window : nullptr, false);
-        for (auto* c : window.getChildren())
-            if (auto* options = dynamic_cast<juce::TextButton*> (c)) options->setVisible (! on);
-        window.resized();   // with / without the title bar, also when the size is the same
-    }
-};
+/** For the window's destructor: JUCE saves the window's position there, and in full screen it would save 0,0. */
+inline void leaveFullScreen (juce::Component& window)
+{
+    auto& desktop = juce::Desktop::getInstance();
+    if (desktop.getKioskModeComponent() == &window) desktop.setKioskModeComponent (nullptr);
+}
 } // namespace ixi

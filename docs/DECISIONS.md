@@ -196,11 +196,11 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   come back. Not saved. In a plugin the field fills the plugin's window.
 - **The Esc that leaves does not stop the sound**, not even held down: that key is ignored until it is released
   (`fullKey`, asked to the X server as the other held keys). The same for V and F11, so auto-repeat does not flicker.
-- **JUCE (first app)**: `ixi/standalone/FullScreen.h` = `Desktop::setKioskModeComponent` on the standalone's window, plus:
-  on Linux JUCE only resizes the window, so it also asks the window manager for `_NET_WM_STATE_FULLSCREEN`
-  (`LinuxFullScreen.cpp`, before the bounds change, so the manager keeps the normal ones); the standalone's Options button
-  and the corner resizer are hidden; the app leaves full screen in `shutdown()`, so the saved position is the normal one;
-  the maximise button's record of the bounds stops meanwhile.
+- **JUCE**: the guide's `FullScreen.h` / `.cpp` and `MaximiseButton.h` (from Slicer, ixi-juce-guide#38; SpinDrum's own first
+  version did the same and was replaced, so every app has one code). SpinDrum's own, in `setFull`: the title bar's Options
+  button is hidden too.
+- **Maximise button**: its click left the keyboard focus on the title bar, so no shortcut worked until a click on the field;
+  now it gives it back (guide). Found with the guide's `scripts/full-screen-check.sh`.
 - The Full Screen button hides when the top bar is too narrow for it; the keys always work.
 
 ## ALL SPINS: the SPIN card with nothing selected (2026-12-24)
