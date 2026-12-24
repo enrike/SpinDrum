@@ -215,7 +215,9 @@ private:
 
 //==============================================================================
 /** A button for actions that lose something: the first click turns it into "Sure?"
-    for 3 seconds, a second click in that time runs onConfirm. */
+    for 3 seconds, a second click in that time runs onConfirm.
+    For a delete button that follows its card's badge (guide §3), set `asks` (false: the click runs onConfirm at once)
+    and `minGapMs` (600: clicks closer than that to the previous one neither ask nor confirm). */
 class ConfirmButton : public StyledButton, private juce::Timer
 {
 public:
@@ -224,6 +226,12 @@ public:
     {
         StyledButton::onClick = [this]
         {
+            const auto now = juce::Time::getMillisecondCounter();
+            const bool tooSoon = clicked && now - lastClick < (juce::uint32) minGapMs;
+            clicked = true;
+            lastClick = now;
+            if (asks && ! asks()) { disarm(); if (onConfirm) onConfirm(); return; }
+            if (tooSoon) return;
             if (! armed) { armed = true; setButtonText ("Sure?"); setStyle (StyledButton::armed()); startTimer (3000); return; }
             disarm();
             if (onConfirm) onConfirm();
@@ -231,6 +239,9 @@ public:
     }
 
     std::function<void()> onConfirm;
+    std::function<bool()> asks;
+    int minGapMs = 0;
+    bool isArmed() const { return armed; }
 
     void disarm()
     {
@@ -245,7 +256,8 @@ private:
 
     juce::String idleText;
     Style idleStyle;
-    bool armed = false;
+    bool armed = false, clicked = false;
+    juce::uint32 lastClick = 0;
 };
 
 //==============================================================================

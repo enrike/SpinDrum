@@ -359,8 +359,16 @@ void Model::removeSpins (std::set<int> ids)
 void Model::deleteSelected()
 {
     if (selected.empty()) { notifyToast ("No spins selected to delete."); return; }
-    const int n = (int) selected.size();
-    removeSpins (selected);
+    deleteCard();
+}
+
+void Model::deleteCard()
+{
+    std::set<int> ids;
+    for (auto* s : cardSpins()) ids.insert (s->id);
+    if (ids.empty()) return;
+    const int n = (int) ids.size();
+    removeSpins (ids);
     notifySpins();
     notifySelection();
     notifyToast (n == 1 ? String ("Deleted 1 spin.") : "Deleted " + String (n) + " spins.");

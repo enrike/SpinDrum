@@ -24,7 +24,7 @@ TIME
 SPINS
 - Click selects a spin (its values show in the SPIN card). Shift / Ctrl / Cmd + click adds or removes spins; drag on empty space to box-select (with those keys it adds).
 - Drag a spin to move it (the selected spins move together). Arrow keys move the selection (Shift: faster). With a pitch Grid, a dragged spin sticks to it.
-- Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they apply to all the spins: the card says ALL SPINS in amber. Volume then moves them all and keeps the mix (the slider shows the loudest; double-click: all at -6 dB). A switch with no side lit, or an empty Turn or Sample, means that the spins differ: a choice sets them all. Region needs a selected spin; Delete and Clone never act on all because nothing is selected. A sound loaded or recorded with nothing selected goes only to the next spins.
+- Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they apply to all the spins: the card says ALL SPINS in amber. Volume then moves them all and keeps the mix (the slider shows the loudest; double-click: all at -6 dB). A switch with no side lit, or an empty Turn or Sample, means that the spins differ: a choice sets them all. The Delete button then deletes all the spins, but asks first (Sure?). Region and Clone need a selected spin. A sound loaded or recorded with nothing selected goes only to the next spins.
 - Shape 1-10 (or the number keys) = squares on the ring. Volume -60 to +6 dB (A / W: +1 / -1 dB); bigger = louder.
 - Mute (Z): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
 - Reverse (SPIN card): the sound plays backwards, from the end of its region to its start.
@@ -32,7 +32,7 @@ SPINS
 - Drag a spin with the right button (Ctrl + drag on a Mac) onto another spin: that spin gets its sound (sample, region and reverse). Dropped on a selected spin, the whole selection gets it. Dropped on the field, or Esc: nothing.
 - Clone (in the menu) makes a copy of the selected spins next to them, with the same sound and pitch.
 - Stop sounds (S) fades out the hits of the spins that are sounding; Esc fades out everything (the spins go on turning).
-- Delete (Del or Backspace) removes the selected spins. Ctrl / Cmd + A selects all.
+- Delete (button, Del or Backspace) removes the selected spins. With nothing selected the keys do nothing; the button removes all, after a second click on Sure? Ctrl / Cmd + A selects all.
 - Hits of the same spin overlap. Up to 32 hits sound at the same time: more stop the oldest (the top bar shows how many are sounding). Each hit flashes its spin's squares in the colour of its shape.
 - Hover over a spin to see its sound, volume, pitch, pan and turn.
 

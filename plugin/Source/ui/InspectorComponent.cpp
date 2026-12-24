@@ -108,8 +108,10 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     add ({ &spinHead, &spinBadge, &createBtn, &deleteSpinBtn });
     createBtn.setTooltip ("New spin at the centre of the field with the shape, sound, region, volume and turn shown here (or hold a number key and click on the field)");
     createBtn.onClick = [this] { model.createSpinFromPanel(); };
-    deleteSpinBtn.setTooltip ("Delete the selected spins (Del)");
-    deleteSpinBtn.onClick = [this] { model.deleteSelected(); };
+    // follows the badge (guide §3): the selected spins at once; all of them, with none selected, only after "Sure?"
+    deleteSpinBtn.asks = [this] { return model.selected.empty(); };
+    deleteSpinBtn.minGapMs = 600;
+    deleteSpinBtn.onConfirm = [this] { model.deleteCard(); };
 
     shapeLbl.setText ("Shape");
     shapeLbl.setTooltip ("Squares on the ring = hits per turn (keys 1 to 9, 0 = 10, with spins selected)");
@@ -361,7 +363,10 @@ void InspectorContent::syncFromModel()
     const bool sameReverse = same ([] (const Spin& s) { return s.reverse; });
     const bool sameSample = same ([] (const Spin& s) { return s.sampleId; });
     const bool sameRegion = same ([] (const Spin& s) { return std::make_pair (s.regionStart, s.regionEnd); });
-    deleteSpinBtn.setEnabled (nsel > 0);          // never all of them because nothing is selected
+    deleteSpinBtn.setEnabled (! card.empty());
+    if (! noneSelected && deleteSpinBtn.isArmed()) deleteSpinBtn.disarm();
+    deleteSpinBtn.setTooltip (noneSelected ? "Delete ALL the spins (it asks first). Del only deletes selected spins"
+                                           : "Delete the selected spins (Del)");
     restartBtn.setEnabled (! card.empty());
     stopSoundsBtn.setEnabled (! card.empty());
     holdBtn.setEnabled (! card.empty());
