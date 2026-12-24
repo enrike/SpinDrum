@@ -128,7 +128,7 @@ app, right-click > Open; on macOS 15 and later *Privacy & Security → Open Anyw
 | File | Contents |
 |------|----------|
 | `plugin/Source/dsp/SpinEngine.*` | Audio engine (audio thread, no GUI): 10 spin slots, rotation and sample-accurate hits, free / host clock, restart on the next beat, 32 one-shot voices with cubic resampling, pan, mute / stop fades |
-| `plugin/Source/dsp/PitchGrid.h` | Pitch grid (Off / Cents / Scale / Harmonic) and scales, same as Slicer and Lauki |
+| `plugin/Source/ixi/snippets/PitchGrid.h` | Pitch grid (Off / Cents / Scale / Harmonic) and its 16 scales, the same file in every ixi app |
 | `plugin/Source/Model.*` | State and logic on the message thread: spins, selection, sample library, sessions, sampling |
 | `plugin/Source/PluginProcessor.*` | Parameters, host tempo and position, plugin state, Rec WAV |
 | `plugin/Source/SampleRecorder.*` | SAMPLING recorder (into `Music/SpinDrum/recordings/rec-NNN.wav`), same as Lauki's and Slicer's |

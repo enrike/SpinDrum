@@ -120,10 +120,12 @@ public:
     /** A picture of the user's behind the field (guide §3): a score, a map, a photo. Only seen, it never touches the sound. */
     struct FieldImage
     {
-        juce::String name, id;               // id: which entry of imageData; empty = no image
+        juce::String name, path;             // linked, like the samples; the path stays when the file is not there
+        juce::String data;                   // sessions saved before the link: their copy (data URL), no path
+        juce::String id;                     // which picture it is (link and date of the file, or hash of the copy); empty = no image
         float amount = ixi::BackImage::kDefaultAmount;
         bool crop = false;                   // false = stretch
-        juce::Image image;                   // invalid while a session's one is being read
+        juce::Image image;                   // invalid while it is read, or not found
         float brightness = 1.0f, cover = 1.0f;
     };
     FieldImage fieldImage;
@@ -244,7 +246,7 @@ public:
 
     // ---- sessions (ixi::SessionStore) and plugin state ----
     ixi::SessionStore store { "SpinDrum" };
-    juce::var toSessionJson (bool withImageData = true) const;   // without: the plugin state keeps the images apart
+    juce::var toSessionJson() const;
     bool applySessionJson (const juce::var& data, const juce::File& sessionFile);
     juce::String selectSession (int index);        // applies a stored session; returns the toast message
     juce::String lastSessionNote;                  // "loading 2 samples · missing: a" of the last session applied
@@ -257,7 +259,7 @@ public:
     void notifySpins()     { listeners.call ([] (Listener& l) { l.spinsChanged(); }); }
     void notifySelection() { listeners.call ([] (Listener& l) { l.selectionChanged(); }); }
     void notifySettings()  { listeners.call ([] (Listener& l) { l.settingsChanged(); }); }
-    void notifySessions()  { keepImages(); listeners.call ([] (Listener& l) { l.sessionsChanged(); }); }
+    void notifySessions()  { listeners.call ([] (Listener& l) { l.sessionsChanged(); }); }
     void notifyRecorder()  { listeners.call ([] (Listener& l) { l.recorderChanged(); }); }
     void notifyToast (const juce::String& s) { listeners.call ([&s] (Listener& l) { l.toast (s); }); }
 
@@ -284,7 +286,7 @@ private:
     void restoreSpins (const std::vector<SpinRecord>& records, bool playNow);
     std::vector<SpinRecord> parseSpins (const juce::var& arr, const juce::var& samples, const juce::File& sessionFile,
                                         juce::Array<juce::File>& toLoad, juce::StringArray& missing);
-    void applySettingsJson (const juce::var& settings);
+    void applySettingsJson (const juce::var& settings, const juce::File& sessionFile);
 
     SpinEngine& engine;
     juce::AudioProcessorValueTreeState& apvts;
@@ -295,13 +297,11 @@ private:
     bool keyHold = false, restoringState = false;
     int loadingJobs = 0;
 
-    // the images of the current state and of the listed sessions, each one once, by id (data URLs)
-    std::map<juce::String, juce::String> imageData;
     int imageJobs = 0, imageRequest = 0;
-    void keepImages();
-    std::set<juce::String> usedImages() const;
-    juce::var imageToJson (bool withData) const;
-    void imageFromJson (const juce::var&);
+    void setImage (const ixi::BackImage::Packed&);
+    juce::var imageToJson() const;
+    void imageFromJson (const juce::var&, const juce::File& sessionFile);
+    juce::String missingImage;                    // the last session's image was not found: its name
     void readImage (std::function<ixi::BackImage::Packed()> read, std::function<void (ixi::BackImage::Packed)> done);
 
     // retired samples: freed once no voice uses them (status.retiredRefs == 0 after a few blocks)

@@ -42,11 +42,11 @@ SAMPLE AND REGION
 
 PITCH AND PAN
 - Pitch Range (SETTINGS card) sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-12); the numbers on the left of the field are semitones, closer together when the range is narrow, so some are always in view. Pitch (X, GENERAL card) off: every sample plays as it is.
-- Grid (under Pitch Range) sets what a dragged spin sticks to (pitch only): Off = free, Cents = the cent marks on the left (10 or 50 cents, by the size of the window), Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch).
+- Grid (under Pitch Range) sets what a dragged spin sticks to (pitch only): Off = free, Cents = the cent marks on the left (10 or 50 cents, by the size of the window), Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch). Pelog has the tuning of a Javanese gamelan, so its notes fall between the semitones.
 - Pan (P, GENERAL card) off: every spin in the centre.
 - Background (SETTINGS card) changes the field colour; Guides (G) shows or hides the pitch lines and the pan centre.
 - Image (SETTINGS card) puts a picture of yours (PNG or JPG) behind the field, to play over it: a score, a graphic score, a map, a photo, a drawing. Load Image chooses it, or drop the file on the window; the x removes it. It is only seen: it never changes the sound.
-- Amount is how much of the image is seen over the background colour (double-click: 35 %). Fit: Stretch shows the whole image, and each spin stays on the same point of it when the window changes size; Crop fills the field and keeps the proportions of the image. The image stays with the guides hidden and in full screen, and a copy of it goes in the sessions, so they open whole on another computer.
+- Amount is how much of the image is seen over the background colour (double-click: 35 %). Fit: Stretch shows the whole image, and each spin stays on the same point of it when the window changes size; Crop fills the field and keeps the proportions of the image. The image stays with the guides hidden and in full screen, and the sessions remember where its file is, as they do with the samples: to open one on another computer, take the image too, next to the session file.
 
 SAMPLING
 - Records a sound into the library. Source: Input 1, Input 2, Input 1+2 (stereo), SpinDrum output (after the master Vol) or Input + SpinDrum output. Inputs 1 and 2 make mono samples, the rest stereo.

@@ -250,10 +250,13 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   done on the loader's thread, and only the last request counts.
 - **Phones' photos**: JUCE ignores the orientation the camera writes (EXIF), so they would lie on their side; `BackImage` turns
   them. The header is read first and pictures over 100 megapixels are refused, before they take the memory.
-- **Sessions**: `settings.image = { name, id, amount (0..1), fit ("stretch" | "crop"), data }`. In the plugin state `data` is
-  apart, one `IMAGE` child per id, so ten sessions with the same score hold it once. The listed sessions give their data to
-  `Model::imageData` (`keepImages`, on every `notifySessions`); what nobody uses is dropped. Writing the state, which happens
-  every second, takes about 6 ms with the largest image.
+- **Sessions link it, like the samples** (owner, guide §3, 24 Dec 2026; the first version carried a copy): `settings.image = { path,
+  name, amount (0..1), fit ("stretch" | "crop") }`, also in the plugin state; no image data. Found by its path, or by its name next to
+  the session file (`SessionStore::resolveFile`). Not found: the plain colour, its name in the toast, and the link stays, so that
+  saving again does not lose it. A file changed since then is read again.
+  - Sessions with the copy inside (`data`, no `path`) still open and keep it. The first trial build (ad6253c, never released) kept the
+    copies apart in its plugin state (`IMAGE` children): they are given back to their sessions.
+  - `BackImage::pack` still makes the copy, which is not used now; the guide session is adapting the file.
 - **Dropping**: a folder's pictures are ignored (sample folders often bring a cover). With several images, the first. A session
   dropped with an image: the session first, then the image.
 - The field's cached layer (colour, image, guides) is now drawn at the screen's real scale, so image and guides are sharp on a
@@ -268,3 +271,15 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   (SAMPLING: Gain and Start at, the only pair).
 - SpinDrum's differences with the guide, all with the owner's yes: "ALL SPINS" (no spins, loading, number keys) and the
   colour of the SPIN card, above.
+
+## Seven more scales (2026-12-24)
+
+- Owner, SpinDrum first (guide §3, 028d0e3): Phrygian, Spanish, Harmonic minor, Pelog, Iwato, Bhairav and Diminished, after
+  the nine there were. `PitchGrid.h` is now the guide's file, unchanged, in `ixi/snippets/` (SpinDrum had its own copy).
+- Pelog has its real tuning (0, 120, 270, 670, 785 cents), so the field draws the notes with `forEachScaleNote`, not semitone by
+  semitone. The line, the place where a dragged spin lands and the pitch it plays are the same (tested at +6.7 st).
+- Sessions and plugin states keep the scale by its id, so the old ones open as they were. Two things do change:
+  - **Automation of `Scale` recorded in a DAW** may point to another scale: the host keeps it as 0..1 and the list is longer.
+    To say in the Release notes.
+  - A spin exactly halfway between two notes, below 0 st, now takes the upper one, as it always did above 0 st (all the
+    old scales compared at every cent of every range: only these exact ties differ).

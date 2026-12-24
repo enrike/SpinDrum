@@ -1081,9 +1081,9 @@ struct Runner : private Timer
                 check (at (0.02f, 0.03f) == m.background, "Amount 0: only the colour");
                 m.setImageAmount (0.5f);
                 m.guidesVisible = true; m.notifySettings();
-                // the session files carry it; the plugin state has it once, whatever the number of sessions
+                // the sessions and the plugin state link it, like the samples: no image data
                 savedSession = JSON::parse (JSON::toString (m.toSessionJson()));
-                check (savedSession["settings"]["image"]["data"].toString().startsWith ("data:image/jpeg;base64,"), "the session carries a copy");
+                check (savedSession["settings"]["image"]["path"].toString() == imageFile.getFullPathName() && ! savedSession["settings"]["image"].hasProperty ("data"), "the session links the image");
                 {
                     const ScopedLock sl (m.store.lock);
                     for (auto* k : { "img-a.json", "img-b.json" }) m.store.sessions[k] = { File(), JSON::parse (JSON::toString (savedSession)) };
@@ -1091,9 +1091,7 @@ struct Runner : private Timer
                 m.notifySessions();
                 const auto tree = m.toValueTree();
                 const auto text = tree.toXmlString();
-                int times = 0;
-                for (int i = text.indexOf ("base64,"); i >= 0; i = text.indexOf (i + 1, "base64,")) ++times;
-                check (times == 1, "the plugin state holds the image once (" + String (times) + ")");
+                check (text.contains (imageFile.getFileName()) && ! text.contains ("base64,"), "the plugin state links it too");
                 proc->getStateInformation (stateBlock);
                 proc2 = std::make_unique<SpinDrumProcessor>();
                 proc2->setStateInformation (stateBlock.getData(), (int) stateBlock.getSize());
@@ -1165,9 +1163,39 @@ struct Runner : private Timer
                 auto liar = dir.getChildFile ("liar.png");
                 liar.replaceWithData (huge.getData(), huge.getSize());
                 check (! ixi::BackImage::pack (liar).ok() && ! ixi::BackImage::unpack ("data:image/png;base64,AAAA").ok() && ! ixi::BackImage::unpack ("x").ok(), "damaged images are refused");
-                // the state is written every second: it must stay quick with the largest image
-                savedSession["settings"]["image"].getDynamicObject()->setProperty ("data", big.data);
+                // not found: the plain colour, its name in the toast, and the link stays
+                auto& ct = editor->getInspector().content;
+                auto* link = savedSession["settings"]["image"].getDynamicObject();
+                link->setProperty ("path", "/nowhere/Lost score.png");
+                link->setProperty ("name", "Lost score.png");
+                {
+                    const ScopedLock sl (m.store.lock);
+                    m.store.sessions["img-lost.json"] = { File(), JSON::parse (JSON::toString (savedSession)) };
+                }
+                const auto lost = m.selectSession ((int) std::distance (m.store.sessions.begin(), m.store.sessions.find ("img-lost.json")));
+                check (lost.contains ("background image not found: Lost score.png"), "an image not found is told: " + lost);
+                check (m.hasFieldImage() && ! m.fieldImage.image.isValid() && ct.imageBtn.getButtonText().startsWith ("Lost") && ct.imageXBtn.isVisible()
+                           && m.toSessionJson()["settings"]["image"]["path"].toString() == "/nowhere/Lost score.png", "its link stays: the name, the x, and saving again keeps it");
+                imageFile.copyFileTo (dir.getChildFile ("Lost score.png"));
+                m.applySessionJson (savedSession, dir.getChildFile ("any.json"));
+                check (m.fieldImage.path == dir.getChildFile ("Lost score.png").getFullPathName(), "found by its name next to the session file");
+                // sessions saved with the copy inside, before the link; the state is written every second: quick also with the largest one
+                link->removeProperty ("path");
+                link->setProperty ("data", big.data);
                 m.applySessionJson (savedSession, {});
+                check (m.hasFieldImage() && m.toSessionJson()["settings"]["image"]["data"].toString() == big.data
+                           && ! m.toSessionJson()["settings"]["image"].hasProperty ("path"), "a session with the copy inside keeps it");
+                {
+                    // the trial build of 24 Dec 2026: the copies apart in the state
+                    auto apart = JSON::parse (JSON::toString (savedSession));
+                    apart["settings"]["image"].getDynamicObject()->removeProperty ("data");
+                    apart["settings"]["image"].getDynamicObject()->setProperty ("id", big.id);
+                    auto tree = m.toValueTree();
+                    tree.setProperty ("session", JSON::toString (apart, true), nullptr);
+                    tree.appendChild (ValueTree ("IMAGE", { { "id", big.id }, { "data", big.data } }), nullptr);
+                    m2.fromValueTree (tree);
+                    check (m2.fieldImage.data == big.data, "a state of the trial build gives the copy back");
+                }
                 const auto t0 = Time::getMillisecondCounterHiRes();
                 for (int i = 0; i < 5; ++i) { MemoryBlock mb; proc->getStateInformation (mb); }
                 std::cout << "  writing the state with the largest image: " << (Time::getMillisecondCounterHiRes() - t0) / 5.0 << " ms" << std::endl;
@@ -1187,6 +1215,61 @@ struct Runner : private Timer
                 ++step; return;
             }
             case 29:
+            {
+                // ---- scales with notes between semitones (Pelog): the line, the dragged spin and the pitch agree
+                auto& field = editor->getField();
+                const char* ids[] = { "chromatic", "major", "minor", "dorian", "lydian", "penta", "minpenta", "hirajoshi", "whole",
+                                      "phrygian", "spanish", "harmminor", "pelog", "iwato", "bhairav", "diminished" };
+                bool order = kNumScales == 16, sessions = true;
+                for (int i = 0; order && i < kNumScales; ++i) order = String (kScales[i].id) == ids[i];
+                check (order, "the scales keep their ids and order, the new ones at the end");
+                m.setParam ("pitchMin", -12.0f); m.setParam ("pitchMax", 12.0f); m.setParam ("pitchOn", 1.0f);
+                m.setParam ("pitchGrid", (float) PitchGrid::Scale);
+                for (int i = 0; i < kNumScales; ++i)
+                {
+                    m.setParam ("scale", (float) i);
+                    MemoryBlock mb;
+                    proc->getStateInformation (mb);
+                    m.setParam ("scale", 0.0f);
+                    SpinDrumProcessor other;
+                    other.setStateInformation (mb.getData(), (int) mb.getSize());
+                    sessions = sessions && other.model.engineParams().scale == i;
+                }
+                check (sessions, "every scale comes back with the plugin state");
+                m.setParam ("scale", 12.0f);
+                check (m.toSessionJson()["settings"]["scale"].toString() == "pelog", "the session says pelog");
+                m.newSession();
+                const int id = m.createSpin (3, 0.6f, 0.5f);
+                check (id >= 0 && m.spins.size() == 1, "Pelog: a spin to drag");
+                if (id < 0) { finish(); return; }
+                auto& s = m.spins[0];
+                m.setParam ("pitchGrid", (float) PitchGrid::Scale);     // the new session went back to the defaults
+                m.setParam ("scale", 12.0f);
+                m.clearSelection();
+                const auto c = field.centreOf (s);
+                field.mouseDown (mouseAt (field, c));
+                const float H = (float) field.getHeight();
+                const auto pos = field.draggedPositions ({ 0.0f, -H * 6.4f / 24.0f });
+                field.mouseUp (mouseAt (field, c));
+                check (pos.size() == 1, "Pelog: one spin dragged");
+                if (pos.size() == 1) { s.y = pos[0].second.y; m.spinChanged (s); }
+                check (std::abs (m.pitchOf (s) - 6.7) < 1.0e-6 && std::abs (s.y - (float) (18.7 / 24.0)) < 1.0e-5f, "Pelog: a spin dragged near +6.4 lands on +6.7 and plays it");
+                check (formatPitch (m.pitchOf (s)).contains ("+6.70 st (+670 ct)"), "Pelog: its text has the decimals: " + formatPitch (m.pitchOf (s)));
+                m.guidesVisible = true;
+                m.notifySettings();
+                const auto img = field.createComponentSnapshot (field.getLocalBounds());
+                const int col = (int) ((float) field.getWidth() * 0.3f);
+                auto isLine = [&] (double st)
+                {
+                    const int row = (int) std::round (H * (1.0 - (st + 12.0) / 24.0));
+                    return img.getPixelAt (col, row) != img.getPixelAt (col, row - 3) && img.getPixelAt (col, row) != img.getPixelAt (col, row + 3);
+                };
+                check (isLine (6.7) && isLine (1.2) && isLine (2.7) && isLine (7.85) && isLine (-5.3) && isLine (0.0), "Pelog: a line on each of its notes");
+                check (! isLine (7.0) && ! isLine (1.0) && ! isLine (3.0) && ! isLine (5.0), "Pelog: no line on the semitones beside them");
+                snapshot ("editor_pelog@2x.png", 2.0f);
+                ++step; return;
+            }
+            case 30:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();

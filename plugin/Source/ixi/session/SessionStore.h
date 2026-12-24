@@ -201,6 +201,19 @@ public:
     }
 
     // ---- samples ----------------------------------------------------------------------
+    /** The file of a { path, name } of a session: the path if it exists, else the name next to the session file.
+        Not there: an empty File, and `name` says what to look for. For the samples and the background image. */
+    static juce::File resolveFile (const juce::var& item, const juce::File& sessionFile, juce::String& name)
+    {
+        const auto path = item["path"].toString();
+        name = item["name"].toString();
+        if (name.isEmpty()) name = path.fromLastOccurrenceOf ("/", false, false).fromLastOccurrenceOf ("\\", false, false);
+        if (juce::File::isAbsolutePath (path) && juce::File (path).existsAsFile()) return juce::File (path);
+        if (sessionFile != juce::File() && name.isNotEmpty() && sessionFile.getSiblingFile (name).existsAsFile())
+            return sessionFile.getSiblingFile (name);   // moved together with the session file
+        return {};
+    }
+
     /** Resolves "samples": [{path, name}] of a session. `missing` gets the names not found. */
     static juce::Array<juce::File> resolveSamples (const juce::var& session, const juce::File& sessionFile,
                                                    juce::StringArray& missing, int& activeIndex)
@@ -214,15 +227,8 @@ public:
         const int wanted = (int) session.getProperty ("activeSample", 0);
         for (int i = 0; i < arr->size(); ++i)
         {
-            const auto& item = (*arr)[i];
-            const auto path = item["path"].toString();
-            auto name = item["name"].toString();
-            if (name.isEmpty()) name = path.fromLastOccurrenceOf ("/", false, false).fromLastOccurrenceOf ("\\", false, false);
-            juce::File f;
-            if (juce::File::isAbsolutePath (path) && juce::File (path).existsAsFile())
-                f = juce::File (path);
-            else if (sessionFile != juce::File() && name.isNotEmpty() && sessionFile.getSiblingFile (name).existsAsFile())
-                f = sessionFile.getSiblingFile (name);   // moved together with the session file
+            juce::String name;
+            const auto f = resolveFile ((*arr)[i], sessionFile, name);
             if (f == juce::File()) { if (name.isNotEmpty()) missing.add (name); continue; }
             if (i == wanted) activeIndex = files.size();
             files.add (f);
