@@ -28,7 +28,8 @@ public:
     bool keyStateChanged (bool isKeyDown) override;
 
     bool isInterestedInFileDrag (const juce::StringArray&) override;
-    void fileDragEnter (const juce::StringArray& f, int x, int y) override { dragging = true; fileDragMove (f, x, y); repaint(); }
+    void fileDragEnter (const juce::StringArray& f, int x, int y) override { dragging = true; draggingImage = ! imagesIn (f).isEmpty(); fileDragMove (f, x, y); repaint(); }
+    static juce::Array<juce::File> imagesIn (const juce::StringArray& paths);   // for the background: only files, not the ones in a folder
     void fileDragMove (const juce::StringArray&, int x, int y) override;
     void fileDragExit (const juce::StringArray&) override;
     void filesDropped (const juce::StringArray&, int, int) override;
@@ -51,6 +52,7 @@ private:
     void setFull (bool on);            // only the field (guide §3 "Full screen"); not saved anywhere
     void toggleGuides();
     void chooseSamples();
+    void chooseImage();
     void saveSession();
     void importSession();
     void checkHeldKeys();
@@ -72,7 +74,7 @@ private:
     bool full = false;
     int fullKey = 0;                   // the key that entered or left full screen, until it is released (auto-repeat)
 
-    bool inspectorVisible = true, dragging = false, focusedOnce = false;
+    bool inspectorVisible = true, dragging = false, draggingImage = false, focusedOnce = false;
     int digitDown = 0;                 // number key held (1..10), 0 = none
     bool digitCreated = false;         // a spin was created while it was held: its release changes nothing
     bool eDown = false, spaceDown = false;

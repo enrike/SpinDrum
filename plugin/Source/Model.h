@@ -5,12 +5,14 @@
 
 #include <JuceHeader.h>
 
+#include <map>
 #include <optional>
 #include <set>
 
 #include "dsp/SpinEngine.h"
 #include "SampleRecorder.h"
 #include "ixi/session/SessionStore.h"
+#include "ixi/look/BackImage.h"
 
 namespace spindrum
 {
@@ -115,6 +117,24 @@ public:
     std::vector<std::unique_ptr<SampleItem>> library;
     juce::Colour background = DEFAULT_BACKGROUND;
     bool guidesVisible = true;
+    /** A picture of the user's behind the field (guide §3): a score, a map, a photo. Only seen, it never touches the sound. */
+    struct FieldImage
+    {
+        juce::String name, id;               // id: which entry of imageData; empty = no image
+        float amount = ixi::BackImage::kDefaultAmount;
+        bool crop = false;                   // false = stretch
+        juce::Image image;                   // invalid while a session's one is being read
+        float brightness = 1.0f, cover = 1.0f;
+    };
+    FieldImage fieldImage;
+    bool hasFieldImage() const { return fieldImage.id.isNotEmpty(); }
+    bool isLoadingImage() const { return imageJobs > 0; }
+    void loadFieldImage (const juce::File&);
+    void removeFieldImage();
+    void setImageAmount (float amount)       { fieldImage.amount = juce::jlimit (0.0f, 1.0f, amount); notifySettings(); }
+    void setImageCrop (bool crop)            { fieldImage.crop = crop; notifySettings(); }
+    /** The field reads as dark (colour and image together): white ink on it. */
+    bool isFieldDark() const;
     std::atomic<bool> paused { false };      // Space: every rotation held (read by the audio thread)
     std::atomic<bool> hostSync { false };    // the processor sees a host position (plugins)
 
@@ -224,7 +244,7 @@ public:
 
     // ---- sessions (ixi::SessionStore) and plugin state ----
     ixi::SessionStore store { "SpinDrum" };
-    juce::var toSessionJson() const;
+    juce::var toSessionJson (bool withImageData = true) const;   // without: the plugin state keeps the images apart
     bool applySessionJson (const juce::var& data, const juce::File& sessionFile);
     juce::String selectSession (int index);        // applies a stored session; returns the toast message
     juce::String lastSessionNote;                  // "loading 2 samples · missing: a" of the last session applied
@@ -237,7 +257,7 @@ public:
     void notifySpins()     { listeners.call ([] (Listener& l) { l.spinsChanged(); }); }
     void notifySelection() { listeners.call ([] (Listener& l) { l.selectionChanged(); }); }
     void notifySettings()  { listeners.call ([] (Listener& l) { l.settingsChanged(); }); }
-    void notifySessions()  { listeners.call ([] (Listener& l) { l.sessionsChanged(); }); }
+    void notifySessions()  { keepImages(); listeners.call ([] (Listener& l) { l.sessionsChanged(); }); }
     void notifyRecorder()  { listeners.call ([] (Listener& l) { l.recorderChanged(); }); }
     void notifyToast (const juce::String& s) { listeners.call ([&s] (Listener& l) { l.toast (s); }); }
 
@@ -274,6 +294,15 @@ private:
     std::vector<int> freeSampleSlots;
     bool keyHold = false, restoringState = false;
     int loadingJobs = 0;
+
+    // the images of the current state and of the listed sessions, each one once, by id (data URLs)
+    std::map<juce::String, juce::String> imageData;
+    int imageJobs = 0, imageRequest = 0;
+    void keepImages();
+    std::set<juce::String> usedImages() const;
+    juce::var imageToJson (bool withData) const;
+    void imageFromJson (const juce::var&);
+    void readImage (std::function<ixi::BackImage::Packed()> read, std::function<void (ixi::BackImage::Packed)> done);
 
     // retired samples: freed once no voice uses them (status.retiredRefs == 0 after a few blocks)
     std::vector<std::unique_ptr<SampleItem>> graveyard;

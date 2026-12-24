@@ -106,18 +106,25 @@ int FieldComponent::pitchStepCents() const
 void FieldComponent::paintGuides (Graphics& g)
 {
     const auto p = model.engineParams();
-    const String key = String (getWidth()) + "x" + String (getHeight()) + "|" + model.background.toString() + "|"
+    // one layer, drawn again only when something of it changes: the colour, the user's image, the guides
+    const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
+    const auto& im = model.fieldImage;
+    auto show = [&] { g.drawImageTransformed (guides, AffineTransform::scale (1.0f / scale)); };
+    const String key = String (scale) + "|" + im.id + String ((int) im.image.isValid()) + ":" + String (im.amount, 3) + String ((int) im.crop) + "|"
+                     + String (getWidth()) + "x" + String (getHeight()) + "|" + model.background.toString() + "|"
                      + String ((int) model.guidesVisible) + String ((int) p.pitchOn) + String ((int) p.panOn) + "|"
                      + String (p.pitchMin) + ":" + String (p.pitchMax) + ":" + String ((int) p.pitchGrid) + ":" + String (p.scale);
-    if (guides.isValid() && key == guidesKey) { g.drawImageAt (guides, 0, 0); return; }
+    if (guides.isValid() && key == guidesKey) { show(); return; }
     guidesKey = key;
-    guides = Image (Image::RGB, std::max (1, getWidth()), std::max (1, getHeight()), false);
+    guides = Image (Image::RGB, std::max (1, roundToInt ((float) getWidth() * scale)), std::max (1, roundToInt ((float) getHeight() * scale)), false);
     Graphics gg (guides);
     gg.fillAll (model.background);
-    if (! model.guidesVisible) { g.drawImageAt (guides, 0, 0); return; }
+    gg.addTransform (AffineTransform::scale (scale));
+    ixi::BackImage::draw (gg, getLocalBounds().toFloat(), im.image, im.amount, im.crop);
+    if (! model.guidesVisible) { show(); return; }
 
     const float W = (float) getWidth(), H = (float) getHeight();
-    const bool dark = model.background.getPerceivedBrightness() < 0.5f;
+    const bool dark = model.isFieldDark();
     const Colour ink = dark ? Colours::white : Colours::black;
     auto yOf = [&] (double st) { return (float) (H * (1.0 - (st - p.pitchMin) / (p.pitchMax - p.pitchMin))); };
     gg.setFont (mono (9.0f));
@@ -201,7 +208,7 @@ void FieldComponent::paintGuides (Graphics& g)
         gg.drawText ("R", Rectangle<float> (W - 24, H - 14, 20, 11), Justification::bottomRight);
     }
     else gg.drawText ("Pan off (P)", Rectangle<float> (W - 104, H - 14, 100, 11), Justification::bottomRight);
-    g.drawImageAt (guides, 0, 0);
+    show();
 }
 
 void FieldComponent::paintSpin (Graphics& g, const Spin& s, double now)
@@ -214,7 +221,7 @@ void FieldComponent::paintSpin (Graphics& g, const Spin& s, double now)
     const float sq = n < 2 ? S * 0.155f : std::min (S * 0.155f, 2.0f * ringR * std::sin (MathConstants<float>::pi / (float) n) * 0.68f);
     const float angle = model.phaseOf (s) * MathConstants<float>::twoPi;   // clockwise from 12 o'clock
     const bool flash = now < flashUntil[(size_t) s.slot];
-    const bool dark = model.background.getPerceivedBrightness() < 0.5f;
+    const bool dark = model.isFieldDark();
     const float alpha = s.mute ? 0.3f : 1.0f;     // muted: 30 % (original)
 
     // the 12 o'clock mark above it, where its hits happen
@@ -278,7 +285,7 @@ void FieldComponent::paint (Graphics& g)
     }
     if (model.spins.empty())
     {
-        g.setColour ((model.background.getPerceivedBrightness() < 0.5f ? Colours::white : slate700).withAlpha (0.7f));
+        g.setColour ((model.isFieldDark() ? Colours::white : slate700).withAlpha (0.7f));
         g.setFont (sans (13.0f));
         String hint = u8 ("Hold a number key (1\xe2\x80\xa6" "9, 0 = 10) and click here to create a spin, or press Create in the panel.");
         if (model.library.empty()) hint << "\nLoad a sample first: Load Sample(s) in the panel, or drop audio files on the window.";

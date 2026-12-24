@@ -1014,7 +1014,136 @@ String Model::currentSampleName() const
     return library.empty() ? String() : File (library.front()->path).getFileName();
 }
 
-var Model::toSessionJson() const
+// ---------------------------------------------------------------- the image behind the field (guide §3)
+bool Model::isFieldDark() const
+{
+    const float mix = fieldImage.image.isValid() ? fieldImage.amount * fieldImage.cover : 0.0f;
+    return background.getPerceivedBrightness() * (1.0f - mix) + fieldImage.brightness * mix < 0.5f;
+}
+
+/** Decoding and scaling are slow: on the loader's thread. Only the last request counts. */
+void Model::readImage (std::function<ixi::BackImage::Packed()> read, std::function<void (ixi::BackImage::Packed)> done)
+{
+    WeakReference<Model> weak (this);
+    const int request = ++imageRequest;
+    ++imageJobs;
+    loader.addJob ([weak, request, read, done]
+    {
+        auto packed = read();
+        MessageManager::callAsync ([weak, request, done, packed]
+        {
+            auto* m = weak.get();
+            if (m == nullptr) return;
+            --m->imageJobs;
+            if (request == m->imageRequest) done (packed);
+        });
+    });
+}
+
+void Model::loadFieldImage (const File& file)
+{
+    readImage ([file] { return ixi::BackImage::pack (file); },
+               [this, file] (ixi::BackImage::Packed p)
+               {
+                   if (! p.ok()) { notifyToast ("Could not read \"" + file.getFileName() + "\" as an image (PNG or JPG)."); return; }
+                   imageData[p.id] = p.data;
+                   fieldImage.name = file.getFileName();
+                   fieldImage.id = p.id;
+                   fieldImage.image = p.image;
+                   fieldImage.brightness = p.brightness;
+                   fieldImage.cover = p.cover;
+                   keepImages();
+                   notifySettings();
+                   notifyToast ("Background image: \"" + file.getFileName() + "\". Amount and Fit are in SETTINGS.");
+               });
+}
+
+void Model::removeFieldImage()
+{
+    ++imageRequest;   // one still being read does not come back
+    fieldImage = {};
+    keepImages();
+    notifySettings();
+}
+
+var Model::imageToJson (bool withData) const
+{
+    if (! hasFieldImage()) return {};
+    auto* o = new DynamicObject();
+    var v (o);
+    o->setProperty ("name", fieldImage.name);
+    o->setProperty ("id", fieldImage.id);
+    o->setProperty ("amount", std::round (fieldImage.amount * 100.0f) / 100.0f);
+    o->setProperty ("fit", fieldImage.crop ? "crop" : "stretch");
+    if (withData)
+        if (const auto it = imageData.find (fieldImage.id); it != imageData.end()) o->setProperty ("data", it->second);
+    return v;
+}
+
+void Model::imageFromJson (const var& v)
+{
+    ++imageRequest;
+    String id = v["id"].toString();
+    if (const String data = v["data"].toString(); data.isNotEmpty())
+    {
+        id = ixi::BackImage::idOf (data);
+        imageData[id] = data;
+    }
+    const auto it = imageData.find (id);
+    if (! v.isObject() || it == imageData.end()) { fieldImage = {}; return; }
+    if (fieldImage.id != id) { fieldImage.image = {}; fieldImage.id = id; }
+    fieldImage.name = v["name"].toString();
+    fieldImage.amount = (float) num (v["amount"], 0, 1, ixi::BackImage::kDefaultAmount);
+    fieldImage.crop = v["fit"].toString() == "crop";
+    if (fieldImage.image.isValid()) return;
+    readImage ([data = it->second] { return ixi::BackImage::unpack (data); },
+               [this] (ixi::BackImage::Packed p)
+               {
+                   if (! p.ok())
+                   {
+                       notifyToast ("The background image of the session could not be read.");
+                       removeFieldImage();
+                       return;
+                   }
+                   fieldImage.image = p.image;
+                   fieldImage.brightness = p.brightness;
+                   fieldImage.cover = p.cover;
+                   notifySettings();
+               });
+}
+
+std::set<String> Model::usedImages() const
+{
+    std::set<String> used;
+    if (hasFieldImage()) used.insert (fieldImage.id);
+    const ScopedLock sl (store.lock);
+    for (auto& [key, e] : store.sessions)
+        if (const String id = e.data["settings"]["image"]["id"].toString(); id.isNotEmpty()) used.insert (id);
+    return used;
+}
+
+/** The sessions of the list leave their images in imageData, and the ones nobody uses go. */
+void Model::keepImages()
+{
+    {
+        const ScopedLock sl (store.lock);
+        for (auto& [key, e] : store.sessions)
+        {
+            const var image = e.data["settings"]["image"];
+            const String data = image["data"].toString();
+            auto* o = image.getDynamicObject();
+            if (o == nullptr || data.isEmpty()) continue;
+            const String id = ixi::BackImage::idOf (data);
+            imageData[id] = data;
+            o->setProperty ("id", id);
+            o->removeProperty ("data");
+        }
+    }
+    const auto used = usedImages();
+    for (auto it = imageData.begin(); it != imageData.end();) it = used.count (it->first) > 0 ? std::next (it) : imageData.erase (it);
+}
+
+var Model::toSessionJson (bool withImageData) const
 {
     auto r4 = [] (double v) { return std::round (v * 10000.0) / 10000.0; };
     auto root = std::make_unique<DynamicObject>();
@@ -1034,6 +1163,7 @@ var Model::toSessionJson() const
     settings->setProperty ("panOn", param ("panOn") >= 0.5f);
     settings->setProperty ("background", colourToHex (background));
     settings->setProperty ("guides", guidesVisible);
+    if (hasFieldImage()) settings->setProperty ("image", imageToJson (withImageData));
     root->setProperty ("settings", var (settings.release()));
 
     // samples: the whole library (also unused ones) + those of spins waiting for theirs
@@ -1113,6 +1243,7 @@ void Model::applySettingsJson (const var& g)
     setParam ("panOn", g["panOn"].isVoid() || (bool) g["panOn"] ? 1.0f : 0.0f);
     background = hexToColour (g["background"].toString(), DEFAULT_BACKGROUND);
     guidesVisible = g["guides"].isVoid() || (bool) g["guides"];
+    imageFromJson (g["image"]);
 }
 
 std::vector<Model::SpinRecord> Model::parseSpins (const var& arrVar, const var& samplesVar, const File& sessionFile,
@@ -1205,6 +1336,7 @@ bool Model::applySessionJson (const var& data, const File& sessionFile)
         const var& g = data["settings"];
         background = hexToColour (g["background"].toString(), DEFAULT_BACKGROUND);
         guidesVisible = g["guides"].isVoid() || (bool) g["guides"];
+        imageFromJson (g["image"]);
     }
     else applySettingsJson (data["settings"]);
 
@@ -1263,6 +1395,7 @@ void Model::newSession()
     current.sampleId = keepSample;
     for (const auto& d : PARAMS) if (auto* p = apvts.getParameter (d.id)) { p->beginChangeGesture(); p->setValueNotifyingHost (p->getDefaultValue()); p->endChangeGesture(); }
     background = DEFAULT_BACKGROUND;
+    removeFieldImage();
     guidesVisible = true;
     paused = false;
     {
@@ -1280,6 +1413,7 @@ void Model::resetToDefault()
 {
     for (const auto& d : PARAMS) if (auto* p = apvts.getParameter (d.id)) { p->beginChangeGesture(); p->setValueNotifyingHost (p->getDefaultValue()); p->endChangeGesture(); }
     background = DEFAULT_BACKGROUND;
+    removeFieldImage();
     guidesVisible = true;
     notifySettings();
     notifySpins();
@@ -1294,7 +1428,10 @@ ValueTree Model::toValueTree() const
     v.setProperty ("recThreshold", recThresholdDb(), nullptr);
     for (int i = 0; i < kNumRecSources; ++i)
         v.setProperty (String ("recGain_") + kRecSourceIds[i], recorder.gainDb[i].load(), nullptr);
-    v.setProperty ("session", JSON::toString (toSessionJson(), true), nullptr);
+    v.setProperty ("session", JSON::toString (toSessionJson (false), true), nullptr);
+    const auto used = usedImages();
+    for (auto& [id, data] : imageData)
+        if (used.count (id) > 0) v.appendChild (ValueTree ("IMAGE", { { "id", id }, { "data", data } }), nullptr);
     for (int i = 0; i < kNumFoldCards; ++i) v.setProperty (kFoldIds[i], cardOpen[(size_t) i], nullptr);
     store.toState (v);
     return v;
@@ -1317,6 +1454,8 @@ void Model::fromValueTree (const ValueTree& v)
     notifyRecorder();
     store.fromState (v);
     notifySessions();
+    for (const auto& child : v)   // after notifySessions, which drops the images nobody uses yet
+        if (child.hasType ("IMAGE")) imageData[child["id"].toString()] = child["data"].toString();
     const var data = JSON::parse (v.getProperty ("session").toString());
     if (data.isObject() && data["spins"].isArray())
     {

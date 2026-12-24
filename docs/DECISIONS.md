@@ -241,3 +241,21 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - Owner: the guide's "The colour of the item" (§3, 4aad1b2: a square of the selected item's colour before the card's title)
   does not apply here. The spins are white and only flash, 100 ms on each hit, in the colour of their shape, so the
   square would not tell which spin is selected.
+
+## Background image (2026-12-24)
+
+- Owner, for every app with a field (guide §3, SETTINGS, d110f38): a picture of the user's behind the field, "for scores etc.".
+  PNG or JPG, `Load Image` or dropped on the window (also over a spin). Amount 35 %, Fit Stretch. It never touches the sound.
+- `ixi/look/BackImage.h` (to offer to the guide) reads, reduces and draws; `Model::fieldImage` holds the current one. Reading is
+  done on the loader's thread, and only the last request counts.
+- **Phones' photos**: JUCE ignores the orientation the camera writes (EXIF), so they would lie on their side; `BackImage` turns
+  them. The header is read first and pictures over 100 megapixels are refused, before they take the memory.
+- **Sessions**: `settings.image = { name, id, amount (0..1), fit ("stretch" | "crop"), data }`. In the plugin state `data` is
+  apart, one `IMAGE` child per id, so ten sessions with the same score hold it once. The listed sessions give their data to
+  `Model::imageData` (`keepImages`, on every `notifySessions`); what nobody uses is dropped. Writing the state, which happens
+  every second, takes about 6 ms with the largest image.
+- **Dropping**: a folder's pictures are ignored (sample folders often bring a cover). With several images, the first. A session
+  dropped with an image: the session first, then the image.
+- The field's cached layer (colour, image, guides) is now drawn at the screen's real scale, so image and guides are sharp on a
+  high-density screen. The ink is white or black by the colour and the image together (`Model::isFieldDark`).
+- Panel at 1280 wide: 862 px as it opens the first time, 912 with an image; it still fits in the 946 of the default window.

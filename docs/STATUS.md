@@ -139,6 +139,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-24) `fold-cards` merged into `main` (enrike/SpinDrum#14, Linux Standalone run 51610635648 green): SESSIONS and SETTINGS are two cards and, with SAMPLING,
   they fold (guide b651433; DECISIONS.md "Cards that fold"). Tests 5/5; clicked in the real Standalone under openbox.
 - Guide: `IxiUiKit.h` pieces of ALL SPINS pushed to ixi-juce-guide `item-card-widgets`, not merged.
+- (2026-12-24) Branch `background-image` (from `next`), local, not pushed: the guide's background image (d110f38; DECISIONS.md
+  "Background image"). Tests 5/5; tried with a score in the real Standalone under openbox (button, full screen, reopening).
+  Not tried: a real drop from a file manager, macOS, Windows, inside a DAW.
 
 ## Pending
 

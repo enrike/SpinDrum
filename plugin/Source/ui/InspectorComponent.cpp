@@ -280,6 +280,21 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     guidesBtn.onClick = [this] { if (onToggleGuides) onToggleGuides(); };
     add ({ &bgLbl, &bgBtn, &guidesBtn });
 
+    imageLbl.setText ("Image");
+    imageBtn.onClick = [this] { if (onLoadImage) onLoadImage(); };
+    imageXBtn.setTooltip ("Remove the image");
+    imageXBtn.onClick = [this] { model.removeFieldImage(); };
+    amountLbl.setText ("Amount");
+    imageAmount.setRange (0, 100, 1);
+    imageAmount.setDoubleClickReturnValue (true, ixi::BackImage::kDefaultAmount * 100.0);
+    imageAmount.setTooltip ("How much of the image is seen over the background colour (double-click: 35 %)");
+    imageAmount.onValueChange = [this] { if (! updating) model.setImageAmount ((float) imageAmount.getValue() / 100.0f); };
+    fitLbl.setText ("Fit");
+    fitLbl.setTooltip ("Stretch: the whole image, each spin stays on the same point of it when the window changes size. "
+                         "Crop: fills the field and keeps the proportions");
+    imageFit.onChange = [this] (bool crop) { if (! updating) model.setImageCrop (crop); };
+    add ({ &imageLbl, &imageBtn, &imageXBtn, &amountLbl, &imageAmount, &amountVal, &fitLbl, &imageFit });
+
     // ---------------- SAMPLING (from Lauki)
     add ({ &samplingHead, &recBadge, &recMeter });
     recMeter.setTooltip ("Level of the chosen source (the amber mark is the Start at level)");
@@ -346,10 +361,27 @@ void InspectorContent::rebuildSessions()
 
 void InspectorContent::syncFolds()
 {
-    if (shownOpen == model.cardOpen) return;
+    if (shownOpen == model.cardOpen && shownImage == model.hasFieldImage()) return;
     shownOpen = model.cardOpen;
+    shownImage = model.hasFieldImage();
     resized();
     if (onHeightChanged) onHeightChanged();
+}
+
+void InspectorContent::syncImage()
+{
+    const ScopedValueSetter<bool> svs (updating, true);
+    const auto& im = model.fieldImage;
+    String t = shownImage ? im.name : String ("Load Image");
+    for (int n = im.name.length() - 1; shownImage && n > 0 && textWidth (sans (11.0f), t) > (float) imageBtn.getWidth() - 14.0f; --n)
+        t = im.name.substring (0, n).trimEnd() + u8 (IXI_ELLIPSIS);
+    imageBtn.setButtonText (t);
+    imageBtn.setTooltip (shownImage ? im.name + ". Click to choose another image"
+                                    : String ("A picture of yours behind the field (PNG or JPG): a score, a graphic score, a map, a photo to play over. "
+                                              "You can also drop it on the window"));
+    imageAmount.setValue (std::round (im.amount * 100.0f), dontSendNotification);
+    amountVal.setText (String (roundToInt (im.amount * 100.0f)) + " %");
+    imageFit.setState (im.crop);
 }
 
 /** What SESSIONS and SETTINGS tell with their card closed. */
@@ -461,6 +493,7 @@ void InspectorContent::syncFromModel()
     bgBtn.setStyle ({ model.background, model.background.brighter (0.1f), line, slate700 });
     bgBtn.setTooltip ("Field colour #" + model.background.toDisplayString (false).toLowerCase() + ". Click to change it");
     setGuidesText (model.guidesVisible);
+    syncImage();
     pauseBtn.setStyle (model.paused.load() ? Btn::active() : Btn::normal());
     pauseBtn.setButtonText (model.paused.load() ? "Resume all (Space)" : "Pause all (Space)");
 }
@@ -724,7 +757,7 @@ void InspectorContent::resized()
 
     // ---- SETTINGS
     if (fold (settingsHead, Model::FoldSettings, { &pitchLbl, &pitchVal, &pitchRange, &pitchScale, &gridLbl, &gridBox, &scaleBox,
-                                                   &bgLbl, &bgBtn, &guidesBtn, &resetBtn }))
+                                                   &bgLbl, &bgBtn, &guidesBtn, &imageLbl, &imageBtn, &resetBtn }))
     {
         pitchLbl.setBounds (ix, y, iw - 100, 16);
         pitchVal.setBounds (ix + iw - 100, y, 100, 16);
@@ -749,14 +782,34 @@ void InspectorContent::resized()
             bgLbl.setBounds (ix, y, 66, btnH);
             bgBtn.setBounds (ix + 68, y + 2, 26, btnH - 4);
             guidesBtn.setBounds (ix + iw - half, y, half, btnH);
+            y += btnH + btnGap;
+        }
+        {
+            auto r = Rectangle<int> (ix, y, iw, btnH);
+            imageLbl.setBounds (r.removeFromLeft (52));
+            r.removeFromLeft (6);
+            if (shownImage) { imageXBtn.setBounds (r.removeFromRight (22)); r.removeFromRight (6); }
+            imageBtn.setBounds (r);
             y += btnH;
+        }
+        if (shownImage)
+        {
+            y += btnGap;
+            labelled (amountLbl, imageAmount, &amountVal, 52, 56, 20);
+            y += btnGap;
+            fitLbl.setBounds (ix, y, 52, 20);
+            imageFit.setBounds (ix + iw - 120, y, 120, 20);
+            y += 20;
         }
         sep();
         resetBtn.setBounds (ix + iw - 104, y, 104, 20);
         y += 20 + cardPad;
     }
     endCard();
+    for (auto* c : std::initializer_list<Component*> { &imageXBtn, &amountLbl, &imageAmount, &amountVal, &fitLbl, &imageFit })
+        c->setVisible (shownImage && shownOpen[(size_t) Model::FoldSettings]);
     contentHeight = y;
+    syncImage();
     ignoreUnused (btnGap);
     syncFoldBadges();
     repaint();
