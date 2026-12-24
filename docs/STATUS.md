@@ -117,10 +117,11 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   (enrike/ixi-juce-guide#28; #29 GrainBox's exception; #30 non-linear axes, from Slicer). The other app sessions were
   told. Next work on `next`, from `main`.
 
-- (2026-12-24) Branch `sampling-gain` (from `next`), local, not pushed: the guide's **Gain** in the SAMPLING card
-  (enrike/ixi-juce-guide#33, from Circles; DECISIONS.md "SAMPLING Gain"): +6 dB by default for the sources with the
-  output. Window opens at 1280x990; README screenshot renewed. Tests 5/5; the output sampled four times in a row
-  stays at -15.03 dB. Not listened to in the app; waiting for the owner's word to push.
+- (2026-12-24) `sampling-gain`: the guide's **Gain** in the SAMPLING card (enrike/ixi-juce-guide#33, from Circles;
+  DECISIONS.md "SAMPLING Gain"): +6 dB by default for the sources with the output. Window opens at 1280x990; README
+  screenshot renewed. Tests 5/5; the output sampled four times in a row stays at -15.03 dB. Linux Standalone run
+  51546872791 green; merged on the owner's word (enrike/SpinDrum#11), not released yet. Next work on `next`, from
+  `main`.
 - Guide news read (2026-12-24): side panel measures (#32: 5 px between widgets; some rows here still have 6, not
   changed) and Rec WAV without a dialog (#31: SpinDrum already does it).
 
