@@ -68,7 +68,8 @@ set(SPINDRUM_SOURCES
 target_sources(SpinDrum PRIVATE ${SPINDRUM_SOURCES} plugin/Source/StandaloneApp.cpp)
 target_include_directories(SpinDrum PRIVATE plugin/Source)
 
-juce_add_binary_data(SpinDrumAssets SOURCES plugin/Resources/ixi_logo.png)
+juce_add_binary_data(SpinDrumAssets SOURCES plugin/Resources/ixi_logo.png
+    "presets/1 Calm.json" "presets/2 Rhythm.json" "presets/3 Melody.json" "presets/4 Extreme.json")
 
 set(SPINDRUM_DEFINITIONS
     JUCE_WEB_BROWSER=0

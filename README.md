@@ -36,6 +36,7 @@ DAW, on Windows, macOS and Linux.
   samples; you can switch between them while playing.
 - **All spins at once.** With nothing selected the SPIN card says ALL SPINS and acts on every spin; its volume moves
   them all and keeps the mix.
+- **Presets.** Four sessions inside the app (Calm, Rhythm, Melody, Extreme) that play with your own samples.
 - **Background image.** A score, a graphic score, a map or a photo of yours behind the field, to play over it.
 - **Full Screen** (V or F11) leaves only the field, for playing live or recording video; Esc comes back.
 - **Sampling** records an audio input, SpinDrum's own output or both into a new sample (up to 1 minute), which is

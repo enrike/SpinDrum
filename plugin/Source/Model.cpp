@@ -115,6 +115,11 @@ Model::Model (SpinEngine& e, AudioProcessorValueTreeState& a) : engine (e), apvt
     store.snapshot = [this] { return toSessionJson(); };
     store.apply = [this] (const var& data, const File& f) { return applySessionJson (data, f); };
     store.looksValid = [] (const var& v) { return v["spins"].isArray(); };
+    // the presets (guide §5): their file names are the ids in saved states, never rename them
+    store.addPreset ("1 Calm.json",    BinaryData::_1_Calm_json,    BinaryData::_1_Calm_jsonSize);
+    store.addPreset ("2 Rhythm.json",  BinaryData::_2_Rhythm_json,  BinaryData::_2_Rhythm_jsonSize);
+    store.addPreset ("3 Melody.json",  BinaryData::_3_Melody_json,  BinaryData::_3_Melody_jsonSize);
+    store.addPreset ("4 Extreme.json", BinaryData::_4_Extreme_json, BinaryData::_4_Extreme_jsonSize);
     startTimerHz (15);
 }
 
@@ -830,6 +835,7 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
             for (auto& s : library) if (s->path == activePath) current.sampleId = s->id;
             if (getSample (current.sampleId) == nullptr && ! library.empty()) current.sampleId = library.front()->id;
         }
+        soundForSilentSpins();
         pushAll();
         listeners.call ([] (Listener& l) { l.libraryChanged(); });
         notifySpins();
@@ -864,11 +870,13 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
         // the first one loaded becomes the current sound and goes to the selected spins (as picking it in the menu)
         current.sampleId = first->id;
         applyToSelected ([first] (Spin& s) { s.sampleId = first->id; s.pending.reset(); });
+        const int woken = soundForSilentSpins();
         pushAll();
         listeners.call ([] (Listener& l) { l.libraryChanged(); });
         notifySelection();
         const int sel = (int) selected.size();
         if (sel > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << (sel == 1 ? String ("on the selected spin") : "on " + String (sel) + " selected spins");
+        else if (woken > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << (woken == 1 ? String ("the spin plays it") : "the " + String (woken) + " spins play it");
         else msg << String::fromUTF8 (" \xc2\xb7 new spins take it");
     }
     if (relinked > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << relinked << " spin" << (relinked == 1 ? "" : "s") << " linked";
@@ -884,6 +892,16 @@ SampleItem* Model::findSample (const SampleRef& ref)
         if (fileName.isNotEmpty() && (File (s->path).getFileName().equalsIgnoreCase (fileName) || s->name.equalsIgnoreCase (fileName)))
             return s.get();
     return nullptr;
+}
+
+int Model::soundForSilentSpins()
+{
+    if (! lastSessionSilent || getSample (current.sampleId) == nullptr) return 0;
+    lastSessionSilent = false;
+    int count = 0;
+    for (auto& s : spins)
+        if (s.sampleId == 0 && ! s.pending) { s.sampleId = current.sampleId; spinChanged (s); ++count; }
+    return count;
 }
 
 int Model::relinkPending()
@@ -1194,7 +1212,7 @@ var Model::toSessionJson() const
     return var (root.release());
 }
 
-void Model::applySettingsJson (const var& g, const File& sessionFile)
+void Model::applySettingsJson (const var& g, const File& sessionFile, bool image)
 {
     setParam ("masterVolume", (float) num (g["masterVolumeDb"], MIN_DB, MAX_DB, 0));
     setParam ("tempo", (float) num (g["tempo"], MIN_BPM, MAX_BPM, 120));
@@ -1213,7 +1231,7 @@ void Model::applySettingsJson (const var& g, const File& sessionFile)
     setParam ("panOn", g["panOn"].isVoid() || (bool) g["panOn"] ? 1.0f : 0.0f);
     background = hexToColour (g["background"].toString(), DEFAULT_BACKGROUND);
     guidesVisible = g["guides"].isVoid() || (bool) g["guides"];
-    imageFromJson (g["image"], sessionFile);
+    if (image) imageFromJson (g["image"], sessionFile);
 }
 
 std::vector<Model::SpinRecord> Model::parseSpins (const var& arrVar, const var& samplesVar, const File& sessionFile,
@@ -1300,6 +1318,9 @@ bool Model::applySessionJson (const var& data, const File& sessionFile)
     if (! data.isObject()) return false;
     if (data["app"].isString() && ! data["app"].toString().equalsIgnoreCase (SESSION_APP_ID)) return false;
     if (! data["spins"].isArray()) return false;
+    // without the `samples` key (a preset; saved sessions always write it) the user's sounds and background image stay
+    const bool keepSounds = ! data.hasProperty ("samples");
+    missingImage = {};
     if (restoringState)
     {
         // the parameters come from the APVTS part of the plugin state
@@ -1308,7 +1329,7 @@ bool Model::applySessionJson (const var& data, const File& sessionFile)
         guidesVisible = g["guides"].isVoid() || (bool) g["guides"];
         imageFromJson (g["image"], sessionFile);
     }
-    else applySettingsJson (data["settings"], sessionFile);
+    else applySettingsJson (data["settings"], sessionFile, ! keepSounds || data["settings"].hasProperty ("image"));
 
     Array<File> toLoad;
     StringArray missing;
@@ -1317,8 +1338,27 @@ bool Model::applySessionJson (const var& data, const File& sessionFile)
     // the panel's current values
     {
         std::vector<SpinRecord> cur = parseSpins (Array<var> { data["current"] }, samplesVar, sessionFile, toLoad, missing);
-        if (! cur.empty()) { auto c = cur.front().spin; c.id = 0; c.slot = -1; c.x = c.y = 0.5f; current = c; }
+        if (! cur.empty())
+        {
+            auto c = cur.front().spin;
+            c.id = 0; c.slot = -1; c.x = c.y = 0.5f;
+            if (keepSounds) { c.sampleId = current.sampleId; c.pending = current.pending; }
+            current = c;
+        }
     }
+    if (keepSounds)
+    {
+        // spin 1 keeps the sound of the spin 1 there was, and so on; the ones without any take the current sound
+        if (getSample (current.sampleId) == nullptr && ! library.empty()) current.sampleId = library.front()->id;
+        for (size_t i = 0; i < records.size(); ++i)
+        {
+            auto& r = records[i].spin;
+            for (const auto& old : spins)
+                if (old.slot == (int) i) { r.sampleId = getSample (old.sampleId) != nullptr ? old.sampleId : 0; r.pending = old.pending; }
+            if (r.sampleId == 0 && ! r.pending) r.sampleId = current.sampleId;
+        }
+    }
+    lastSessionSilent = keepSounds && library.empty();
     restoreSpins (records, false);
     if (const auto* sel = data["selected"].getArray())
         for (const auto& v : *sel)
@@ -1352,7 +1392,15 @@ bool Model::applySessionJson (const var& data, const File& sessionFile)
 String Model::selectSession (int index)
 {
     lastSessionNote = {};
+    lastSessionSilent = false;
+    bool preset = false;
+    {
+        const ScopedLock sl (store.lock);
+        if (index >= 0 && index < (int) store.sessions.size()) preset = std::next (store.sessions.begin(), index)->second.preset;
+    }
     String msg = store.select (index);
+    if (preset && msg.startsWith ("Session ")) msg = "Preset " + msg.fromFirstOccurrenceOf (" ", false, false);
+    if (lastSessionSilent) msg << (loadingJobs > 0 ? "" : " Load a sample to hear it.");
     if (lastSessionNote.isNotEmpty()) msg = msg.upToLastOccurrenceOf (".", false, false) + String::fromUTF8 (" \xc2\xb7 ") + lastSessionNote + ".";
     notifySessions();
     return msg;
@@ -1365,6 +1413,7 @@ void Model::newSession()
     removeSpins (all);
     selected.clear();
     primaryId = -1;
+    lastSessionSilent = false;
     const int keepSample = current.sampleId;
     current = Spin {};
     current.sampleId = keepSample;

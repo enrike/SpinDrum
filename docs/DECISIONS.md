@@ -289,3 +289,20 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - Owner (guide §3): each pixel of a slider is a value of its own; the text may be rounded, the value applied is not. Only
   Amount (1 %) and Start at (1 dB) were coarser: both are continuous now. Volume, Tempo, Gain and the master volume already
   had steps (0.1) finer than a pixel, also in the host parameters. Pitch Range stays in whole semitones, its natural step.
+
+## Presets (2026-12-24)
+
+- Owner (guide §5): four sessions inside the app, `presets/1 Calm.json`, `2 Rhythm`, `3 Melody`, `4 Extreme`, without samples. A session
+  without the `samples` key keeps the user's library and background image (`applySessionJson`, `keepSounds`); the ones the app
+  saves always have the key, so they behave as before.
+- The spins are made anew, so "each keeps the sound it has" goes by the spin's number: the new spin 1 takes the sound of the old
+  spin 1. The ones without any take the current sound. With several samples in use, the preset plays with all of them.
+- **Nothing loaded**: the spins are silent and the toast says to load a sample; that first load goes to all of them, also with none
+  selected (`soundForSilentSpins`). It is the one exception to "a sound loaded with none selected is for the next spins", and
+  only right after such a preset: the toast has just promised it.
+- What they are: 1, four spins with turns of 8 to 24 beats at 60 BPM, one of them reversed. 2, a bar of 4 at 112 BPM: 4 against 3
+  and 5, with an off-beat. 3, one note per spin in the minor pentatonic, with turns of 4, 5, 6 and 8 beats, so the melody changes. 4,
+  ten spins over the whole range on the harmonic series, up to 40 hits per beat at 180 BPM.
+- They start a tenth of a beat before the first hits, so that something sounds as soon as they load.
+- Levels: with one second of sine at full scale, all under 0 dBFS (tested, 20 s each). A long and loud sample overlaps with itself
+  more and can go over: there is no limiter, as with any session.

@@ -249,6 +249,7 @@ public:
     juce::var toSessionJson() const;
     bool applySessionJson (const juce::var& data, const juce::File& sessionFile);
     juce::String selectSession (int index);        // applies a stored session; returns the toast message
+    bool lastSessionSilent = false;                // it came without samples (a preset) and there is none loaded yet
     juce::String lastSessionNote;                  // "loading 2 samples · missing: a" of the last session applied
     juce::String currentSampleName() const;
     void newSession();
@@ -281,12 +282,13 @@ private:
                         const juce::StringArray& problems = {}, const std::vector<int>& toSpins = {});
     SampleItem* findSample (const SampleRef& ref);
     int relinkPending();
+    int soundForSilentSpins();                     // after a preset with nothing loaded: its spins take the current sound
     void retire (std::unique_ptr<SampleItem> item);
     struct SpinRecord { Spin spin; double phase = 0; };
     void restoreSpins (const std::vector<SpinRecord>& records, bool playNow);
     std::vector<SpinRecord> parseSpins (const juce::var& arr, const juce::var& samples, const juce::File& sessionFile,
                                         juce::Array<juce::File>& toLoad, juce::StringArray& missing);
-    void applySettingsJson (const juce::var& settings, const juce::File& sessionFile);
+    void applySettingsJson (const juce::var& settings, const juce::File& sessionFile, bool image);
 
     SpinEngine& engine;
     juce::AudioProcessorValueTreeState& apvts;
