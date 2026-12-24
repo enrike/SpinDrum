@@ -876,8 +876,8 @@ struct Runner : private Timer
                 check (content.spinBadge.getText() == "ALL SPINS" && m.cardIsAll(), "card: ALL SPINS with none selected");
                 check (content.muteRow.seg.isMixed() && ! content.reverseRow.seg.isMixed(), "card: a mixed switch lights neither side");
                 check (content.sampleBox.getSelectedItemIndex() < 0 && content.turnBox.getText().isEmpty(), "card: mixed Sample and Turn show none");
-                check (! content.deleteSpinBtn.isEnabled() && content.restartBtn.isEnabled() && content.stopSoundsBtn.isEnabled()
-                           && content.holdBtn.isEnabled(), "card: Delete off, Restart / Stop sounds / Hold on");
+                check (content.deleteSpinBtn.isEnabled() && content.restartBtn.isEnabled() && content.stopSoundsBtn.isEnabled()
+                           && content.holdBtn.isEnabled(), "card: Delete, Restart, Stop sounds and Hold on");
                 snapshot ("editor_all@2x.png", 2.0f);
                 // volume: relative, the slider is the loudest; what reached -60 dB comes back
                 check (std::abs (content.volSlider.getValue() + 3.0) < 0.01, "volume of all: the slider shows the loudest");
@@ -916,7 +916,7 @@ struct Runner : private Timer
                 check (spin (a).squares == 3 && spin (b).squares == 5 && m.current.squares == 7, "number key with none selected: only the next spins");
                 m.setSquares (6);
                 check (spin (a).squares == 6 && spin (b).squares == 6 && spin (c).squares == 6, "Shape: all of them");
-                // delete and clone never act on all because nothing is selected
+                // the Del key and clone need a selection
                 e.keyPressed (KeyPress (KeyPress::deleteKey));
                 m.cloneSelected (0.1f);
                 check (m.spins.size() == 3, "Del and clone with none selected: nothing");
@@ -942,6 +942,28 @@ struct Runner : private Timer
                 bool kept = true;
                 for (auto& s : m.spins) kept &= s.sampleId == lapSample;
                 check (kept && m.getSample (m.current.sampleId)->name == "next", "loaded with none selected: only the next spins: " + toasts.last);
+                // the Delete button: selected spins at once, all of them only after "Sure?", never by clicking fast
+                auto& del = editor->getInspector().content.deleteSpinBtn;
+                const int total = (int) m.spins.size();
+                m.selectOnly (m.spins.front().id);
+                del.onClick();
+                check ((int) m.spins.size() == total - 1 && ! del.isArmed(), "Delete: the selected spin at once");
+                m.clearSelection();
+                del.onClick(); del.onClick();
+                check ((int) m.spins.size() == total - 1 && ! del.isArmed(), "Delete, none selected: fast clicks do not even ask");
+                Thread::sleep (650);
+                del.onClick();
+                check ((int) m.spins.size() == total - 1 && del.isArmed() && del.getButtonText() == "Sure?", "Delete, none selected: asks");
+                del.onClick();
+                check ((int) m.spins.size() == total - 1, "a double click does not confirm");
+                m.selectOnly (m.spins.front().id);
+                check (! del.isArmed(), "selecting a spin takes the question away");
+                m.clearSelection();
+                Thread::sleep (650);
+                del.onClick();
+                Thread::sleep (650);
+                del.onClick();
+                check (m.spins.empty() && ! del.isArmed() && ! del.isEnabled(), "Delete, confirmed: all of them: " + toasts.last);
                 ++step; return;
             }
             case 25:

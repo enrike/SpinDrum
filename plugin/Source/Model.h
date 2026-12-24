@@ -141,6 +141,7 @@ public:
     int createSpin (int squares, float x, float y); // id, or -1 (10 spins)
     void createSpinFromPanel();                     // Create button: at the centre (moved if taken)
     void deleteSelected();
+    void deleteCard();                       // the Delete button: the selected spins, or all of them (it asks first)
     void selectOnly (int id);
     void toggleSelected (int id);
     void setPrimary (int id);                      // the panel shows it; the selection stays

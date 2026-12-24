@@ -86,7 +86,7 @@ public:   // the SPIN card's controls: the tests read them
     // SPIN
     ixi::ui::Heading spinHead { "Spin" };
     ixi::ui::Badge spinBadge;
-    Btn deleteSpinBtn { "Delete", Btn::danger(), 11.0f };
+    ixi::ui::ConfirmButton deleteSpinBtn { "Delete", Btn::danger(), 11.0f };
     Txt shapeLbl, turnLbl, turnVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight },
         volLbl, volVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
     std::array<std::unique_ptr<Btn>, MAX_SQUARES> shapeBtns;

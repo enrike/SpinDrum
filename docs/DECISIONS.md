@@ -211,12 +211,15 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - **Volume** of several spins is relative: the slider shows the loudest and moves them all; `GainMix` remembers the
   distances until something else changes one of them, so the ones that reached -60 dB come back. Double-click: all at
   -6 dB. A / W go the same way. The other controls give the same value to all; mixed values light nothing.
-- Restart, Stop sounds, Hold and the keys Q, S, E, Z, A / W act on all too. Region needs a selected spin. **Delete and
-  clone never act on all** because nothing is selected.
+- Restart, Stop sounds, Hold and the keys Q, S, E, Z, A / W act on all too. Region and clone need a selected spin.
+- **Delete** (guide a80f78d, owner; at first it never acted on all): the button follows the badge. Selected spins go at
+  once; all of them, with none selected, only after "Sure?" (3 s). Clicks less than 0.6 s after the previous one neither
+  ask nor confirm; selecting a spin takes the question away. The Del key only deletes selected spins.
 - Where SpinDrum differs from the guide or the guide says nothing (owner's OK):
   - With **no spins** the card is not disabled: it prepares the first one, as before (NEW SPINS).
   - A sound **loaded or recorded** with none selected goes to the library and the next spins, never to all.
   - The **number keys**, arrows and Del with none selected do as before: a number sets only the next spins' shape.
 - The next spins take the values given to all. What is lost: preparing the next spin with other values while there are
   spins; create it (it gets selected) and change it.
-- `IxiUiKit.h` got two additions, to offer to the guide: `Badge::Tone::all` and `SegmentedToggle::setMixed()`.
+- `IxiUiKit.h` got three additions, to offer to the guide: `Badge::Tone::all`, `SegmentedToggle::setMixed()` and
+  `ConfirmButton::asks` / `minGapMs`.
