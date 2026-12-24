@@ -125,6 +125,13 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - Guide news read (2026-12-24): side panel measures (#32: 5 px between widgets; some rows here still have 6, not
   changed) and Rec WAV without a dialog (#31: SpinDrum already does it).
 
+- (2026-12-24) Branch `full-screen` (from `next`), local, not pushed: the guide's full screen (ixi-juce-guide#35;
+  DECISIONS.md "Full screen"), the first JUCE app with it. Tests 5/5; the real Standalone driven under openbox and KWin
+  5.27 (X11), 1920x1080: in and out with V, F11 and Esc (also held), from normal and from maximised, the size and the
+  state come back; closing in full screen keeps the normal position. Not tried: macOS, Windows, Wayland, two
+  screens, inside a DAW. To offer to the guide once the owner has tried it: `FullScreen.h` + `LinuxFullScreen.cpp` as a
+  template. The guide's Mute + Lock line (#34) does not apply (no Lock).
+
 ## Pending
 
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply

@@ -74,7 +74,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 ## 5. UI
 
 - **Top bar** (template): SpinDrum + v0.1.0 + ixi logo (the site link, guide §3); master box (voices badge, L/R meters,
-  Vol); Rec WAV; Help; Hide Panel.
+  Vol); Rec WAV; Help; Hide Panel; Full Screen (V, F11).
 - **Field** (`ui/FieldComponent`): background colour (setting); a faint tick above each spin at 12 o'clock
   (where its hits happen, decision 7); optional pitch grid lines (G, as Slicer/Lauki), at least 3 of them numbered in any Pitch Range. Spins drawn by code: N squares on a
   ring + numeral, size from the volume (dB → the original's 52–112 px range, scaled with the field), mute

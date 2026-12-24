@@ -17,6 +17,7 @@
 #if JucePlugin_Build_Standalone && JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP
 
 #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
+#include "ixi/standalone/FullScreen.h"
 
 namespace
 {
@@ -78,6 +79,7 @@ public:
 
     void shutdown() override
     {
+        ixi::FullScreen::leaveBeforeQuit();
         pluginHolder = nullptr;
         mainWindow = nullptr;
         appProperties.saveIfNeeded();

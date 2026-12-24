@@ -58,6 +58,7 @@ SETTINGS & SESSIONS, TOP BAR
 - new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice): every setting back to default; spins, samples and sessions are kept.
 - The plugin state saved by your DAW includes the spins (with their place in the song) and the sample paths, which are reloaded automatically.
 - Top bar: the ixi logo opens www.ixi-audio.net; voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
+- Full Screen (V or F11): only the field, for playing live or recording video. Mouse, menus and keys go on working. Esc, V or F11 come back (this Esc does not stop the sound; the next one does), and so does the button that shows at the top right when the pointer is near the top. In a plugin the field fills the plugin's window.
 - Standalone app: Options only has the audio settings; use Session to save and load.
 
 SHORTCUTS
@@ -77,7 +78,8 @@ Ctrl / Cmd + A ........ Select all
 P / X ................. Pan / pitch on or off
 G ..................... Show / hide guides
 R ..................... Sampling on / off
-Esc ................... Close this help / stop all sounds
+V / F11 ............... Full screen: only the field
+Esc ................... Close this help / leave full screen / stop all sounds
 H / ? ................. This help
 
 SpinDrum was first made by ixi software in 2003 (Macromedia Director); this is its JUCE version, by www.ixi-audio.net.

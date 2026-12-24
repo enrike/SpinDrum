@@ -1,5 +1,5 @@
 // SpinDrum — top bar (template from Lauki): title, version, ixi logo (the site link), hints, master box (voices, L/R meters,
-// Vol), Rec WAV, Help, Hide Panel. SPDX-License-Identifier: GPL-3.0-or-later
+// Vol), Rec WAV, Help, Hide Panel, Full Screen. SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 #include <JuceHeader.h>
@@ -31,7 +31,7 @@ public:
     ~TopBar() override;
     void tick();                       // ~15 Hz from the editor
     void setInspectorVisible (bool on);
-    std::function<void()> onHelp, onToggleInspector;
+    std::function<void()> onHelp, onToggleInspector, onFullScreen;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -48,7 +48,8 @@ private:
                           peakR { {}, ixi::ui::StyledButton::normal(), 10.0f, true },
                           recBtn { "Rec WAV", ixi::ui::StyledButton::normal(), 12.0f },
                           helpBtn { "Help", ixi::ui::StyledButton::normal(), 12.0f },
-                          panelBtn { "Hide Panel", ixi::ui::StyledButton::normal(), 12.0f };
+                          panelBtn { "Hide Panel", ixi::ui::StyledButton::normal(), 12.0f },
+                          fullBtn { "Full Screen", ixi::ui::StyledButton::normal(), 12.0f };
     ixi::ui::TextItem volLabel { ixi::ui::sans (10.0f), ixi::ui::slate700 },
                       volValue { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
     juce::Slider masterVol { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };

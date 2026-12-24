@@ -27,6 +27,7 @@ public:
     /** Esc during a right-button sound drag: drops nothing. False when no sound drag is on. */
     bool cancelSoundDrag();
     bool isDraggingSound() const { return drag == Drag::Sound && moved; }
+    bool isDragging() const { return drag != Drag::None; }
     void cloneSelected();                  // the context menu's "clone spin(s)"
     /** Audio files dragged from outside over spin `id` (-1 = none): the spins that will get the sound are ringed. */
     void setFileDropSpin (int id) { if (id != fileDropId) { fileDropId = id; repaint(); } }

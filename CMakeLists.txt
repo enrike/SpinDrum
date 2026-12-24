@@ -62,7 +62,8 @@ set(SPINDRUM_SOURCES
     plugin/Source/ui/TopBar.cpp
     plugin/Source/ui/FieldComponent.cpp
     plugin/Source/ui/InspectorComponent.cpp
-    plugin/Source/ui/HelpOverlay.cpp)
+    plugin/Source/ui/HelpOverlay.cpp
+    plugin/Source/ixi/standalone/LinuxFullScreen.cpp)
 # own Standalone app (Options menu = Audio/MIDI Settings only); compiles to nothing outside the Standalone
 target_sources(SpinDrum PRIVATE ${SPINDRUM_SOURCES} plugin/Source/StandaloneApp.cpp)
 target_include_directories(SpinDrum PRIVATE plugin/Source)

@@ -808,6 +808,48 @@ struct Runner : private Timer
                 ++step; return;
             }
             case 22:
+            {
+                // ---- full screen (guide §3): only the field; Esc leaves it without stopping the sound
+                auto& e = *editor;
+                auto& field = e.getField();
+                auto release = [&e] { e.keyStateChanged (false); };   // the synthetic keys are never really down
+                const auto normal = field.getBounds();
+                check (! e.isFull() && e.getTopBar().isVisible(), "the editor opens with its controls");
+                e.keyPressed (KeyPress ('v', ModifierKeys(), 'v'));
+                check (e.isFull() && field.getBounds() == e.getLocalBounds() && ! e.getTopBar().isVisible() && ! e.getInspector().isVisible(),
+                       "V: only the field");
+                check (e.getToast().text.contains ("Full screen"), "full screen: the toast says how to come back");
+                snapshot ("editor_full.png");
+                e.keyPressed (KeyPress ('v', ModifierKeys(), 'v'));
+                check (e.isFull(), "V held: its auto-repeat does not leave");
+                release();
+                e.keyPressed (KeyPress ('h', ModifierKeys(), 'h'));
+                e.keyPressed (KeyPress (KeyPress::escapeKey));
+                check (e.isFull() && ! e.getHelp().isVisible(), "Esc closes the help first");
+                m.setTurn (0.25f);
+                m.setSelection ({ lapSpin });
+                render (60, *proc);
+                e.keyPressed (KeyPress (KeyPress::escapeKey));
+                e.keyPressed (KeyPress (KeyPress::escapeKey));        // auto-repeat of the same press
+                check (! e.isFull() && field.getBounds() == normal && e.getTopBar().isVisible() && e.getInspector().isVisible(),
+                       "Esc leaves full screen: everything where it was");
+                m.paused = true;                                      // no new hits: only what was sounding
+                const float going = render (8, *proc);
+                check (going > 1.0e-3f, "and the sound goes on (rms " + String (going, 4) + ")");
+                release();
+                e.keyPressed (KeyPress (KeyPress::escapeKey));
+                render (4, *proc);
+                check (render (4, *proc) < 1.0e-6f, "the next Esc stops all");
+                m.paused = false;
+                e.keyPressed (KeyPress (KeyPress::F11Key));
+                check (e.isFull(), "F11 too");
+                release();
+                e.keyPressed (KeyPress (KeyPress::F11Key));
+                check (! e.isFull(), "F11 again leaves");
+                release();
+                ++step; return;
+            }
+            case 23:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();
