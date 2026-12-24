@@ -24,7 +24,7 @@ TIME
 SPINS
 - Click selects a spin (its values show in the SPIN card). Shift / Ctrl / Cmd + click adds or removes spins; drag on empty space to box-select (with those keys it adds).
 - Drag a spin to move it (the selected spins move together). Arrow keys move the selection (Shift: faster). With a pitch Grid, a dragged spin sticks to it.
-- Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they apply to all the spins: the card turns amber and says ALL SPINS. Volume then moves them all and keeps the mix (the slider shows the loudest; double-click: all at -6 dB). A switch with no side lit, or an empty Turn or Sample, means that the spins differ: a choice sets them all. Region needs a selected spin; Delete and Clone never act on all because nothing is selected. A sound loaded or recorded with nothing selected goes only to the next spins.
+- Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they apply to all the spins: the card says ALL SPINS in amber. Volume then moves them all and keeps the mix (the slider shows the loudest; double-click: all at -6 dB). A switch with no side lit, or an empty Turn or Sample, means that the spins differ: a choice sets them all. Region needs a selected spin; Delete and Clone never act on all because nothing is selected. A sound loaded or recorded with nothing selected goes only to the next spins.
 - Shape 1-10 (or the number keys) = squares on the ring. Volume -60 to +6 dB (A / W: +1 / -1 dB); bigger = louder.
 - Mute (Z): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
 - Reverse (SPIN card): the sound plays backwards, from the end of its region to its start.

@@ -99,7 +99,6 @@ public:   // the SPIN card's controls: the tests read them
     };
     VolumeSlider volSlider;
     float shownBeats = 0;   // the card's turn, 0 = its spins differ
-    bool cardAll = false;   // the SPIN card acts on every spin: amber
     ToggleRow muteRow { juce::Colour (0xffbe123c) };
     ToggleRow reverseRow { juce::Colour (0xff7c3aed) };   // violet, as Lauki's REV
     Txt holdLbl { ixi::ui::sans (11.0f), ixi::ui::slate700 };

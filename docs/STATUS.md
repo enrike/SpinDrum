@@ -133,8 +133,8 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   screens, inside a DAW. To offer to the guide once the owner has tried it: `FullScreen.h` + `LinuxFullScreen.cpp` as a
   template. The guide's Mute + Lock line (#34) does not apply (no Lock).
 
-- (2026-12-24) Branch `all-spins` (from `full-screen`), local, not pushed: the SPIN card acts on every spin with none
-  selected (ixi-juce-guide#36; DECISIONS.md "ALL SPINS"). Tests 5/5 (30 new checks); not tried by hand in the app.
+- (2026-12-24) Branch `all-spins` (from `full-screen`), pushed, waiting for the owner's test: the SPIN card acts on every spin with none
+  selected (ixi-juce-guide#36, #37; DECISIONS.md "ALL SPINS"). Tests 5/5 (30 new checks); not tried by hand in the app.
 
 ## Pending
 

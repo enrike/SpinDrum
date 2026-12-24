@@ -352,7 +352,6 @@ void InspectorContent::syncFromModel()
                                          : "Changes here apply to every selected spin (and to the next ones you create)");
     if (const int bw = spinBadge.getIdealWidth(); spinBadge.getWidth() != bw && ! cards.empty())
         spinBadge.setBounds (spinBadge.getRight() - bw, spinBadge.getY(), bw, spinBadge.getHeight());
-    if (all != cardAll) { cardAll = all; repaint(); }
     // the value every spin of the card has; false = they differ. With no spins, the panel's own
     const auto same = [&card] (auto get) { for (auto* s : card) if (get (*s) != get (*card.front())) return false; return true; };
     const Spin& shown = noneSelected ? *card.front() : c;
@@ -514,7 +513,7 @@ void InspectorContent::tick()
 
 void InspectorContent::paint (Graphics& g)
 {
-    for (size_t i = 0; i < cards.size(); ++i) paintCard (g, cards[i], i == 0 && cardAll);   // the first card is SPIN
+    for (auto& c : cards) paintCard (g, c);
     for (auto& [ci, y] : separators) if (ci < (int) cards.size()) paintSeparator (g, cards[(size_t) ci], y);
     g.setColour (muted);
     g.setFont (mono (9.0f));

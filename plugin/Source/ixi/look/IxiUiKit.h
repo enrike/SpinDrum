@@ -292,7 +292,7 @@ public:
     }
 
 private:
-    juce::Font font() const { return useMono ? mono (9.0f) : sans (9.0f); }
+    juce::Font font() const { const float px = currentTone == Tone::all ? 11.0f : 9.0f; return useMono ? mono (px) : sans (px); }
     juce::String text;
     Tone currentTone = Tone::neutral;
     bool useMono = true;
@@ -522,12 +522,12 @@ private:
 
 /** Side-panel cards: white, radius 4, 1 px `line` border; thin `lineSoft` separators inside.
     Lay the panel out top to bottom, collecting each card's rectangle, then paint them first. */
-inline void paintCard (juce::Graphics& g, juce::Rectangle<int> card, bool actsOnAll = false)   // actsOnAll: amber (guide §3)
+inline void paintCard (juce::Graphics& g, juce::Rectangle<int> card)
 {
-    g.setColour (actsOnAll ? juce::Colour (0xfffffbeb) : juce::Colours::white);
+    g.setColour (juce::Colours::white);
     g.fillRoundedRectangle (card.toFloat(), 4.0f);
-    g.setColour (actsOnAll ? juce::Colour (0xffd97706) : line);
-    g.drawRoundedRectangle (card.toFloat().reduced (actsOnAll ? 1.0f : 0.5f), 4.0f, actsOnAll ? 2.0f : 1.0f);
+    g.setColour (line);
+    g.drawRoundedRectangle (card.toFloat().reduced (0.5f), 4.0f, 1.0f);
 }
 inline void paintSeparator (juce::Graphics& g, juce::Rectangle<int> card, int y)
 {
