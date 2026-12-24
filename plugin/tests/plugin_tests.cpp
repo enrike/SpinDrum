@@ -54,6 +54,8 @@ struct Runner : private Timer
     int libraryBefore = 0;
     int dropA = -1, dropB = -1, dropC = -1, panelSample = 0;
     File drop1, drop2;
+    int lap = 0, lapSpin = -1, lapSample = 0;   // sampling the output again and again
+    float lapDb = 0;
     const SampleItem* sampleAt (const File& f) const
     {
         for (auto& it : proc->model.library) if (File (it->path) == f) return it.get();
@@ -101,7 +103,7 @@ struct Runner : private Timer
         proc->recordDir = dir.getChildFile ("rec");
         proc->model.addListener (&toasts);
         editor.reset (static_cast<SpinDrumEditor*> (proc->createEditor()));
-        editor->setSize (1280, 960);
+        editor->setSize (1280, 990);
         proc->model.importAudioFiles ({ tone, rided });
         startTimer (20);
     }
@@ -474,7 +476,7 @@ struct Runner : private Timer
                 check (out.getSize() > 40 * 512 * 6, "Rec WAV wrote " + String (out.getSize()) + " bytes");
                 // ---- layout: the whole panel fits at the default size
                 const int need = editor->getInspector().content.idealHeight();
-                check (need <= 960 - 44, "the panel fits without scrolling at 1280x960 (" + String (need) + " px)");
+                check (need <= 990 - 44, "the panel fits without scrolling at 1280x990 (" + String (need) + " px)");
                 // ---- Region (guide template): a drag sets the selected spin's region, a double-click / Full resets it
                 {
                     auto& content = editor->getInspector().content;
@@ -728,6 +730,84 @@ struct Runner : private Timer
                 ++step; return;
             }
             case 20:
+            {
+                // ---- SAMPLING Gain (guide §6): one per source, before the meter; kept in the plugin state
+                m.setRecSource (RecSource::InputPlusOutput);
+                check (std::abs (m.recGainDb() - 6.0f) < 1e-4f, "sampling gain: +6 dB by default for input + output");
+                m.setRecSource (RecSource::Input1);
+                check (std::abs (m.recGainDb()) < 1e-4f, "sampling gain: 0 dB by default for an input");
+                m.setRecGainDb (-12.0f);
+                m.setRecSource (RecSource::Output);
+                check (std::abs (m.recGainDb() - 6.0f) < 1e-4f, "sampling gain: one per source (the output keeps its +6 dB)");
+                m.setRecGainDb (99.0f);
+                check (std::abs (m.recGainDb() - kRecGainMax) < 1e-4f, "sampling gain: +24 dB at most");
+                m.setRecGainDb (3.5f);
+                proc->getStateInformation (state);
+                proc2 = std::make_unique<SpinDrumProcessor>();
+                proc2->setStateInformation (state.getData(), (int) state.getSize());
+                check (std::abs (proc2->model.recorder.gainDb[(int) RecSource::Output].load() - 3.5f) < 1e-4f
+                           && std::abs (proc2->model.recorder.gainDb[(int) RecSource::Input1].load() + 12.0f) < 1e-4f
+                           && std::abs (proc2->model.recorder.gainDb[(int) RecSource::InputPlusOutput].load() - 6.0f) < 1e-4f,
+                       "sampling gain: every source's comes back with the plugin state");
+                proc2.reset();
+                {
+                    SampleRecorder rec;
+                    rec.prepare (48000, 64);
+                    rec.source = (int) RecSource::Input12;
+                    rec.gainDb[(int) RecSource::Input12] = 12.0f;
+                    AudioBuffer<float> in (2, 64);
+                    for (int i = 0; i < 64; ++i) { in.setSample (0, i, 0.1f); in.setSample (1, i, -0.05f); }
+                    const float quiet[64] {};
+                    float l = 0, r = 0;
+                    rec.captureInput (in, 2, 64);
+                    rec.process (quiet, quiet, 64);
+                    rec.takePeaks (l, r);
+                    check (std::abs (l - 0.398f) < 0.002f && std::abs (r - 0.199f) < 0.002f, "sampling gain: the meter shows the input with it");
+                    rec.gainDb[(int) RecSource::Input12] = 0.0f;   // a change ramps: no jump at the start of the block
+                    rec.captureInput (in, 2, 64);
+                    rec.process (quiet, quiet, 64);
+                    rec.takePeaks (l, r);
+                    check (l > 0.38f && l < 0.398f, "sampling gain: a change ramps over the block");
+                }
+                m.setRecGainDb (kRecGainDefaults[(int) RecSource::Output]);
+
+                // sample the output into the spin that plays it, four times in a row: the level must stay
+                m.setParam ("masterVolume", 0.0f);
+                m.setParam ("sync", 0.0f);
+                m.setGainDb (DEFAULT_SPIN_DB);
+                m.setTurn (32.0f);
+                m.setMute (false);
+                lapSpin = m.createSpin (1, 0.5f, 0.5f);
+                m.setSelection ({ lapSpin });
+                // the whole sample, forwards (the steps before leave another region in the panel)
+                m.getSpin (lapSpin)->regionStart = 0.0f; m.getSpin (lapSpin)->regionEnd = 1.0f; m.getSpin (lapSpin)->reverse = false;
+                m.spinChanged (*m.getSpin (lapSpin));
+                lapSample = m.getSpin (lapSpin)->sampleId;
+                m.importAudioFiles ({ tone });
+                m.setRecThresholdDb (-50.0f);
+                lap = 0;
+                ++step; return;
+            }
+            case 21:
+            {
+                if (! waitFor (! m.isLoading()
+                                   && m.getSample (m.getSpin (lapSpin)->sampleId) != nullptr
+                                   && m.getSpin (lapSpin)->sampleId != lapSample,
+                               "sampling lap " + String (lap))) return;
+                m.stopAll();
+                render (100, *proc);
+                if (lap < 4) { m.startRecorder(); check (m.isRecorderActive(), "lap " + String (lap + 1) + ": sampling the output"); }
+                m.restartSelected();
+                float peak = 0;
+                render (150, *proc, &peak);   // 1.6 s: the wait for the beat (0.5 s at most) and the 0.3 s tone
+                const float db = Decibels::gainToDecibels (peak);
+                if (lap == 0) lapDb = db;
+                else check (std::abs (db - lapDb) < 0.3f, "output sampled " + String (lap) + " time(s): " + String (lapDb, 2) + " -> " + String (db, 2) + " dB");
+                if (lap++ < 4) { lapSample = m.getSpin (lapSpin)->sampleId; m.stopRecorder(); return; }
+                m.setRecThresholdDb (kRecThresholdOff);
+                ++step; return;
+            }
+            case 22:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();

@@ -121,8 +121,10 @@ private:
     ixi::ui::Heading samplingHead { "Sampling" };
     ixi::ui::Badge recBadge;
     RecMeter recMeter;
-    Txt recSourceLbl, recStartLbl, recStartVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
+    Txt recSourceLbl, recGainLbl, recGainVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
+    Txt recStartLbl, recStartVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
     juce::ComboBox recSourceBox;
+    juce::Slider recGain { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     juce::Slider recThreshold { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     Btn recBtn { {}, Btn::danger(), 12.0f };
     double lastRecTick = 0;

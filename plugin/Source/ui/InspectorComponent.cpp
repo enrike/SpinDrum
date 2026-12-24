@@ -285,13 +285,18 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     for (int i = 0; i < kNumRecSources; ++i) recSourceBox.addItem (kRecSourceNames[i], i + 1);
     recSourceBox.setTooltip ("What to record: an input of the sound card (in a plugin, of the host), SpinDrum's output or both");
     recSourceBox.onChange = [this] { if (! updating) model.setRecSource ((RecSource) recSourceBox.getSelectedItemIndex()); };
+    recGainLbl.setText ("Gain");
+    recGain.setRange (kRecGainMin, kRecGainMax, 0.1);
+    recGain.setTooltip ("Gain of the chosen source, before the meter and Start at (-24 to +24 dB, one per source; double-click: "
+                        "its default). With the SpinDrum output, +6 dB makes the recording play as loud as what was sampled");
+    recGain.onValueChange = [this] { if (! updating) model.setRecGainDb ((float) recGain.getValue()); };
     recStartLbl.setText ("Start at");
     recThreshold.setRange (kRecThresholdOff, 0.0, 1.0);
     recThreshold.setTooltip ("Wait until the sound reaches this level (all the way left = start at once)");
     recThreshold.onValueChange = [this] { if (! updating) model.setRecThresholdDb ((float) recThreshold.getValue()); };
     recBtn.setTooltip ("Start / stop sampling (R): saved to Music/SpinDrum/recordings and added to the library");
     recBtn.onClick = [this] { model.toggleRecorder(); };
-    add ({ &recSourceLbl, &recSourceBox, &recStartLbl, &recThreshold, &recStartVal, &recBtn });
+    add ({ &recSourceLbl, &recSourceBox, &recGainLbl, &recGain, &recGainVal, &recStartLbl, &recThreshold, &recStartVal, &recBtn });
 
     // ---------------- SETTINGS & SESSIONS (ixi template)
     add ({ &settingsHead, &sessionRow });
@@ -426,6 +431,9 @@ void InspectorContent::syncRecorder()
     const bool active = model.isRecorderActive();
     recSourceBox.setSelectedItemIndex ((int) model.recSource(), dontSendNotification);
     recSourceBox.setEnabled (! active);
+    recGain.setDoubleClickReturnValue (true, kRecGainDefaults[(int) model.recSource()]);
+    recGain.setValue (model.recGainDb(), dontSendNotification);
+    recGainVal.setText (formatDb (model.recGainDb()));
     const float thr = model.recThresholdDb();
     recThreshold.setValue (thr, dontSendNotification);
     recStartVal.setText (thr <= kRecThresholdOff + 0.5f ? String ("off") : String (roundToInt (thr)) + " dB");
@@ -602,7 +610,9 @@ void InspectorContent::resized()
     }
     labelled (recSourceLbl, recSourceBox, nullptr, 52, 0, 22);
     y += 6;
-    labelled (recStartLbl, recThreshold, &recStartVal, 52, 50, 20);
+    labelled (recGainLbl, recGain, &recGainVal, 52, 56, 20);
+    y += 6;
+    labelled (recStartLbl, recThreshold, &recStartVal, 52, 56, 20);
     y += 6;
     recBtn.setBounds (ix, y, iw, 26);
     y += 26 + cardPad;

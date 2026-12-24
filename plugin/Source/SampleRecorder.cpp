@@ -5,7 +5,11 @@ namespace spindrum
 {
 using namespace juce;
 
-SampleRecorder::SampleRecorder() { writerThread.startThread(); }
+SampleRecorder::SampleRecorder()
+{
+    for (int i = 0; i < kNumRecSources; ++i) gainDb[i] = kRecGainDefaults[i];
+    writerThread.startThread();
+}
 
 SampleRecorder::~SampleRecorder()
 {
@@ -24,6 +28,7 @@ void SampleRecorder::prepare (double sr, int maxBlock)
     preRoll.clear();
     preRollPos = preRollLen = 0;
     inputFrames = 0;
+    lastGain = -1.0f;
 }
 
 bool SampleRecorder::sourceIsStereo (RecSource s) const
@@ -53,6 +58,14 @@ void SampleRecorder::process (const float* outL, const float* outR, int n)
     const float* in0 = inScratch.getReadPointer (0);
     const float* in1 = inScratch.getReadPointer (numIn >= 2 ? 1 : 0);
 
+    // the source's gain; a change ramps over the block (no click in the recording), another source starts at its own
+    const float gain = Decibels::decibelsToGain (gainDb[(int) src].load (std::memory_order_relaxed));
+    if (lastGain < 0.0f || lastGainSource != (int) src) lastGain = gain;
+    lastGainSource = (int) src;
+    const float gainStep = (gain - lastGain) / (float) n;
+    float g = lastGain;
+    lastGain = gain;
+
     for (int off = 0; off < n; off += cap)
     {
         const int m = std::min (cap, n - off);
@@ -74,6 +87,8 @@ void SampleRecorder::process (const float* outL, const float* outR, int n)
                 case RecSource::Output:          l = outL[k]; r = outR[k]; break;
                 case RecSource::InputPlusOutput: l = a + outL[k]; r = b + outR[k]; break;
             }
+            g += gainStep;
+            l *= g; r *= g;
             s0[i] = l; s1[i] = r;
             p0 = std::max (p0, std::abs (l));
             p1 = std::max (p1, std::abs (r));
@@ -147,7 +162,7 @@ bool SampleRecorder::start (const File& file, String& error)
     if (static_cast<FileOutputStream*> (stream.get())->failedToOpen()) { error = "Cannot write " + file.getFullPathName(); return false; }
     const auto src = (RecSource) jlimit (0, kNumRecSources - 1, source.load());
     const int nch = sourceIsStereo (src) ? 2 : 1;
-    // 32-bit float: SpinDrum's output can go above 0 dBFS (master up to +6 dB), nothing is clipped
+    // 32-bit float: SpinDrum's output can go above 0 dBFS (master up to +6 dB, Gain up to +24 dB), nothing is clipped
     WavAudioFormat wav;
     auto w = wav.createWriterFor (stream, AudioFormatWriterOptions{}
                                               .withSampleRate (sampleRate.load())

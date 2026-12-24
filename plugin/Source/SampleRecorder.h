@@ -17,6 +17,11 @@ inline const char* const kRecSourceNames[kNumRecSources] = {
 inline const char* const kRecSourceIds[kNumRecSources] = { "in1", "in2", "in12", "out", "inout" };
 
 constexpr float kRecThresholdOff = -61.0f;   // "Start at" slider minimum = off (record at once)
+// Gain: one per source, -24..+24 dB (guide §6). A spin plays its sample at its own volume (-6 dB by default), so each
+// time the output was sampled and played again it came back 6 dB quieter: the default of the sources with the
+// output makes up for exactly that (the pan law at the centre and the master at 0 dB lose nothing in stereo).
+constexpr float kRecGainMin = -24.0f, kRecGainMax = 24.0f;
+inline constexpr float kRecGainDefaults[kNumRecSources] = { 0.0f, 0.0f, 0.0f, 6.0f, 6.0f };
 constexpr double kRecMaxSeconds = 60.0;       // a recording stops by itself after 1 minute (owner decision)
 
 class SampleRecorder
@@ -46,6 +51,7 @@ public:
 
     std::atomic<int> source { (int) RecSource::Input12 };
     std::atomic<float> thresholdDb { kRecThresholdOff };
+    std::atomic<float> gainDb[kNumRecSources];    // per source, before the meter and Start at
 
 private:
     void write (const float* const* chans, int numSamples);
@@ -55,6 +61,8 @@ private:
     std::atomic<double> sampleRate { 44100.0 };
     std::atomic<int> inputsAvailable { 0 }, state { (int) State::Idle }, recChannels { 2 }, recSource { 0 };
     int inputFrames = 0;
+    float lastGain = -1.0f;   // audio thread; < 0 = take the next one at once
+    int lastGainSource = -1;
     std::atomic<float> peakL { 0 }, peakR { 0 };
     std::atomic<juce::int64> framesWritten { 0 };
     std::atomic<bool> full { false };

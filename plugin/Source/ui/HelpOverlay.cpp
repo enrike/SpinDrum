@@ -48,6 +48,7 @@ PITCH AND PAN
 SAMPLING
 - Records a sound into the library. Source: Input 1, Input 2, Input 1+2 (stereo), SpinDrum output (after the master Vol) or Input + SpinDrum output. Inputs 1 and 2 make mono samples, the rest stereo.
 - The inputs are the ones chosen in Options > Audio/MIDI Settings. In a plugin the host has to give SpinDrum an audio input (not every host does it for an instrument); SpinDrum output can always be recorded. The input is never heard through SpinDrum.
+- Gain (-24 to +24 dB, one per source; double-click: its default) is applied before the meter and Start at, so the meter shows what is recorded. The inputs start at 0 dB; the SpinDrum output at +6 dB, because a spin plays its sound at -6 dB by default: so a recording of the output plays as loud as what was sampled, also when you sample it again and again.
 - Start at (off when all the way left) waits until the sound reaches that level (the amber mark on the meter).
 - Sample (or R) starts, and again stops. Each recording is saved at once as Music/SpinDrum/recordings/rec-001.wav, rec-002.wav... (32-bit float), added to the library and given to the selected spins. Recordings stop by themselves after 1 minute.
 
