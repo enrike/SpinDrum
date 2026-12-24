@@ -614,7 +614,7 @@ void InspectorContent::resized()
     const int W = getWidth();
     cards.clear();
     separators.clear();
-    constexpr int cardGap = 6, cardPad = 8, btnH = 24, btnGap = 5, rowH = 24;
+    constexpr int cardGap = 6, cardPad = 8, btnH = 24, btnGap = 5, rowH = 24, sliderGap = 1;   // guide §3, "Side panel measures"
     int y = cardGap;
     const int x0 = 8, cw = W - 16, ix = x0 + 10, iw = cw - 20;
     auto sep = [&] { y += 6; separators.push_back ({ (int) cards.size(), y }); y += 5; };
@@ -656,10 +656,10 @@ void InspectorContent::resized()
         shapeLbl.setBounds (ix, y, 44, 22);
         const int bx = ix + 48, bw = (iw - 48 - 9 * 3) / 10;
         for (int i = 0; i < MAX_SQUARES; ++i) shapeBtns[(size_t) i]->setBounds (bx + i * (bw + 3), y, bw, 22);
-        y += 22 + 6;
+        y += 22 + btnGap;
     }
     labelled (turnLbl, turnBox, &turnVal, 44, 52, 22);
-    y += 6;
+    y += btnGap;
     labelled (volLbl, volSlider, &volVal, 44, 60, 20);
     sep();
     y -= 2;
@@ -737,11 +737,11 @@ void InspectorContent::resized()
     if (sampling)
     {
         labelled (recSourceLbl, recSourceBox, nullptr, 52, 0, 22);
-        y += 6;
+        y += btnGap;
         labelled (recGainLbl, recGain, &recGainVal, 52, 56, 20);
-        y += 6;
+        y += sliderGap;   // two sliders in a row
         labelled (recStartLbl, recThreshold, &recStartVal, 52, 56, 20);
-        y += 6;
+        y += btnGap;
         recBtn.setBounds (ix, y, iw, 26);
         y += 26 + cardPad;
     }
@@ -810,7 +810,6 @@ void InspectorContent::resized()
         c->setVisible (shownImage && shownOpen[(size_t) Model::FoldSettings]);
     contentHeight = y;
     syncImage();
-    ignoreUnused (btnGap);
     syncFoldBadges();
     repaint();
 }

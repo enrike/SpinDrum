@@ -258,4 +258,13 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   dropped with an image: the session first, then the image.
 - The field's cached layer (colour, image, guides) is now drawn at the screen's real scale, so image and guides are sharp on a
   high-density screen. The ink is white or black by the colour and the image together (`Model::isFieldDark`).
-- Panel at 1280 wide: 862 px as it opens the first time, 912 with an image; it still fits in the 946 of the default window.
+- Panel at 1280 wide: 860 px as it opens the first time, 910 with an image; it still fits in the 946 of the default window.
+
+## In step with the guide (2026-12-24)
+
+- Owner (guide §1 "Stay in sync"): no app goes its own way. What several apps will have is agreed in the guide first, the
+  files of `plugin/Source/ixi` stay identical to its `templates/`, and STATUS says which guide commit the app follows.
+- The panel follows the guide's measures: 5 px between widgets (three rows had 6) and 1 px between two sliders in a row
+  (SAMPLING: Gain and Start at, the only pair).
+- SpinDrum's differences with the guide, all with the owner's yes: "ALL SPINS" (no spins, loading, number keys) and the
+  colour of the SPIN card, above.
