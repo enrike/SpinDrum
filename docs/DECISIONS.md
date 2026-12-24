@@ -176,3 +176,15 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - With Off and Cents each numbered reference has its line; with Scale and Harmonic the full lines stay for the
   grid's own notes and the reference is a short tick at the left. Harmonic also shows the semitones now; its
   h1, h2... labels moved to the right side (guide §3).
+
+## SAMPLING Gain (2026-12-24)
+
+- Owner: as the other apps (guide §6, from Circles). A **Gain** slider under Source: -24 to +24 dB, step 0.1,
+  double-click = the default, one value per source, kept with the card's settings (plugin state, `recGain_<source>`).
+  It is applied before the meter and Start at, so they show what is recorded.
+- Defaults: 0 dB for the inputs, **+6 dB** for the two sources with SpinDrum's output. That is the loss of one lap: a
+  spin plays at -6 dB; a stereo recording at the centre with the master at 0 dB loses nothing else. The plugin tests
+  sample the output into the spin that plays it four times in a row and compare the level.
+- With Input + SpinDrum output the same gain raises the input too.
+- The panel is 26 px taller: the window opens at 1280x990 (was 960), so it still fits without scrolling (guide §4).
+- A change while recording ramps over one block (no click).

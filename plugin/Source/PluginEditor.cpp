@@ -33,7 +33,7 @@ SpinDrumEditor::SpinDrumEditor (SpinDrumProcessor& p)
     setResizable (true, true);
     setResizeLimits (820, 560, 4000, 3000);
     // tall enough for the whole right panel without a scroll bar, never bigger than the screen
-    int w = 1280, h = 960;
+    int w = 1280, h = 990;
     if (auto* d = Desktop::getInstance().getDisplays().getPrimaryDisplay())
     {
         w = jmin (w, (int) d->userBounds.getWidth() - 40);

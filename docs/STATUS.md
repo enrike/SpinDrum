@@ -112,8 +112,17 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   a647476, run 51010077693 green on the three platforms, the three packages in
   https://github.com/enrike/SpinDrum/releases/tag/v0.2.0 (pre-release). Work goes on in `next`, from `main`.
 
-- (2026-12-22) `next`, local: numbered pitch references always in view, whatever the Pitch Range (DECISIONS.md "Pitch
-  references always in view"). Guide §3 and `PitchGrid.h` template: merged (enrike/ixi-juce-guide#28).
+- (2026-12-22) Numbered pitch references always in view, whatever the Pitch Range (DECISIONS.md "Pitch references
+  always in view"): merged after v0.2.0 (enrike/SpinDrum#10; Linux Standalone run 51031594653), not released yet. Guide §3 and `PitchGrid.h` template: merged
+  (enrike/ixi-juce-guide#28; #29 GrainBox's exception; #30 non-linear axes, from Slicer). The other app sessions were
+  told. Next work on `next`, from `main`.
+
+- (2026-12-24) Branch `sampling-gain` (from `next`), local, not pushed: the guide's **Gain** in the SAMPLING card
+  (enrike/ixi-juce-guide#33, from Circles; DECISIONS.md "SAMPLING Gain"): +6 dB by default for the sources with the
+  output. Window opens at 1280x990; README screenshot renewed. Tests 5/5; the output sampled four times in a row
+  stays at -15.03 dB. Not listened to in the app; waiting for the owner's word to push.
+- Guide news read (2026-12-24): side panel measures (#32: 5 px between widgets; some rows here still have 6, not
+  changed) and Rec WAV without a dialog (#31: SpinDrum already does it).
 
 ## Pending
 
