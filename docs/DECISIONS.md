@@ -235,3 +235,9 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - Heights at 1280 wide: 833 px as it opens the first time, 997 with the three open. The window still opens at 990 (946 for
   the panel), so with the three open it scrolls; a taller window would not fit a 1080 px screen.
 - To offer to the guide: `FoldHead` (`IxiUiKit.h`) and `SessionRow.h` without `reset to default`.
+
+## The SPIN card does not show a colour (2026-12-24)
+
+- Owner: the guide's "The colour of the item" (§3, 4aad1b2: a square of the selected item's colour before the card's title)
+  does not apply here. The spins are white and only flash, 100 ms on each hit, in the colour of their shape, so the
+  square would not tell which spin is selected.

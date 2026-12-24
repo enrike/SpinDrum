@@ -136,7 +136,7 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   selected (ixi-juce-guide#36, #37; DECISIONS.md "ALL SPINS"). Tests 5/5 (30 new checks); not tried by hand in the app.
 - (2026-12-24) `delete-all-spins` merged into `main` (enrike/SpinDrum#13, Linux Standalone run 51591538130 green): the Delete button follows the badge (guide
   a80f78d; DECISIONS.md "ALL SPINS"). Tests 5/5; not tried by hand in the app.
-- (2026-12-24) Branch `fold-cards` (from `next`), local, not pushed: SESSIONS and SETTINGS are two cards and, with SAMPLING,
+- (2026-12-24) Branch `fold-cards` (from `next`), pushed, waiting for the owner's test: SESSIONS and SETTINGS are two cards and, with SAMPLING,
   they fold (guide b651433; DECISIONS.md "Cards that fold"). Tests 5/5; clicked in the real Standalone under openbox.
 - Guide: `IxiUiKit.h` pieces of ALL SPINS pushed to ixi-juce-guide `item-card-widgets`, not merged.
 
