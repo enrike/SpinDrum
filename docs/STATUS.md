@@ -139,6 +139,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-24) Branch `fold-cards` (from `next`), pushed, waiting for the owner's test: SESSIONS and SETTINGS are two cards and, with SAMPLING,
   they fold (guide b651433; DECISIONS.md "Cards that fold"). Tests 5/5; clicked in the real Standalone under openbox.
 - Guide: `IxiUiKit.h` pieces of ALL SPINS pushed to ixi-juce-guide `item-card-widgets`, not merged.
+- (2026-12-24) Branch `more-scales` (from `main`, apart from `background-image`), pushed, waiting for the owner to listen: the guide's seven new
+  scales (028d0e3; DECISIONS.md "Seven more scales"). Tests 5/5. The other apps wait for the owner's word on this one.
+  Next release: say in its notes that automation of `Scale` may move.
 
 ## Pending
 

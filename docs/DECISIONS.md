@@ -241,3 +241,15 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - Owner: the guide's "The colour of the item" (§3, 4aad1b2: a square of the selected item's colour before the card's title)
   does not apply here. The spins are white and only flash, 100 ms on each hit, in the colour of their shape, so the
   square would not tell which spin is selected.
+
+## Seven more scales (2026-12-24)
+
+- Owner, SpinDrum first (guide §3, 028d0e3): Phrygian, Spanish, Harmonic minor, Pelog, Iwato, Bhairav and Diminished, after
+  the nine there were. `PitchGrid.h` is now the guide's file, unchanged, in `ixi/snippets/` (SpinDrum had its own copy).
+- Pelog has its real tuning (0, 120, 270, 670, 785 cents), so the field draws the notes with `forEachScaleNote`, not semitone by
+  semitone. The line, the place where a dragged spin lands and the pitch it plays are the same (tested at +6.7 st).
+- Sessions and plugin states keep the scale by its id, so the old ones open as they were. Two things do change:
+  - **Automation of `Scale` recorded in a DAW** may point to another scale: the host keeps it as 0..1 and the list is longer.
+    To say in the Release notes.
+  - A spin exactly halfway between two notes, below 0 st, now takes the upper one, as it always did above 0 st (all the
+    old scales compared at every cent of every range: only these exact ties differ).

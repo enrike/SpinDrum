@@ -448,6 +448,20 @@ void testRegionPitchAndEnd()
     check (near (SpinEngine::pitchFor (0.75f, p.p), 6.0, 1e-9), "pitchFor: 3/4 = +6");
     p.p.pitchGrid = PitchGrid::Scale;      // minor pentatonic: 0 3 5 7 10
     check (near (SpinEngine::pitchFor (0.5f + 1.2f / 24, p.p), 0.0, 1e-9), "pitchFor: Scale grid snaps 1.2 to 0");
+    // a scale's notes may lie between semitones: Pelog, 670 cents
+    for (int i = 0; i < kNumScales; ++i) if (std::string (kScales[i].id) == "pelog") p.p.scale = i;
+    check (near (SpinEngine::pitchFor (0.5f + 6.4f / 24, p.p), 6.7, 1e-9), "pitchFor: Pelog has a note at +6.7");
+    {
+        Rig q;
+        q.p = p.p;
+        q.spin (0, 1, 64.0);
+        q.e->spins.y[0] = 0.5f + 6.4f / 24;
+        q.run (3000);
+        size_t end = 0;
+        for (size_t i = 0; i < q.L.size(); ++i) if (q.L[i] != 0.0f) end = i;
+        check (near ((double) end, 2000.0 / std::exp2 (6.7 / 12.0), 3.0), "Pelog: it sounds at +6.7 st (" + std::to_string (end) + ")");
+    }
+    p.p.scale = kDefaultScale;
     p.p.pitchGrid = PitchGrid::Off;
     p.p.pitchOn = false;
     check (SpinEngine::pitchFor (1.0f, p.p) == 0.0, "pitch off: 0 semitones");
