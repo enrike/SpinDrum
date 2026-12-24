@@ -140,7 +140,12 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   they fold (guide b651433; DECISIONS.md "Cards that fold"). Tests 5/5; clicked in the real Standalone under openbox.
 - **Guide: 13a458d** (ixi-juce-guide `main`, 2026-12-24), but for the four presets (§5), still to do in a branch `session-presets`.
   Every file of `plugin/Source/ixi` is the guide's, two of them (`IxiUiKit.h`, `BackImage.h`) from its branch
-  `item-card-widgets`, pushed and not merged yet.
+  `item-card-widgets` (0e7a62e), pushed and not merged yet. Since 3ed4656 only the guide session edits the guide:
+  that branch is handed over to it. Once it is in the guide's `main`, copy the two files again.
+- **Where this stands** (2026-12-24): everything is on GitHub. Next: the owner tries `background-image` (Linux Standalone run
+  51618063479) and says whether to merge it; then the four presets (guide §5) in a branch `session-presets`, which the owner
+  listens to before the merge. A preset must not touch the user's samples nor the background image: `applySessionJson`
+  now empties both when the session has none.
 - (2026-12-24) Branch `background-image` (from `next`), pushed, waiting for the owner's test: the guide's background image (d110f38; DECISIONS.md
   "Background image"). Tests 5/5; tried with a score in the real Standalone under openbox (button, full screen, reopening).
   Not tried: a real drop from a file manager, macOS, Windows, inside a DAW.
