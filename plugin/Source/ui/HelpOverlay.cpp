@@ -17,20 +17,21 @@ GET STARTED
 TIME
 - Every spin turns at the Tempo (GENERAL card, in BPM). Turn (SPIN card) is the length of one turn in beats: 4 beats = one bar of 4/4. A spin with N squares plays N hits every turn, so its hits fall on an even grid of the beat.
 - In a DAW the host's tempo is used. With Sync to host on, while the host plays every spin is placed by the song position: the hits fall on the beats and the song plays the same every time (also when rendering). When the host stops, the spins go on turning on their own from where they were. The badge of the GENERAL card says which clock the spins follow.
-- Restart (Q) starts the selected spins again from their first square on the next beat: spins restarted together play together.
-- Hold (keep the button or E down) stops the rotation of the selected spins until you let go: they go on a little behind, as a hand on a record; Pause all (Space) holds every spin, Space again resumes them.
+- Restart (Q), Hold (E), Mute (Z), Stop sounds (S) and A / W act on the selected spins, or on all of them with nothing selected.
+- Restart (Q) starts the spins again from their first square on the next beat: spins restarted together play together.
+- Hold (keep the button or E down) stops the rotation of the spins until you let go: they go on a little behind, as a hand on a record; Pause all (Space) holds every spin, Space again resumes them.
 
 SPINS
 - Click selects a spin (its values show in the SPIN card). Shift / Ctrl / Cmd + click adds or removes spins; drag on empty space to box-select (with those keys it adds).
 - Drag a spin to move it (the selected spins move together). Arrow keys move the selection (Shift: faster). With a pitch Grid, a dragged spin sticks to it.
-- Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they only set the values of the next spins.
+- Changes in the SPIN card apply to every selected spin and to the next spins you create. With nothing selected they apply to all the spins: the card says ALL SPINS in amber. Volume then moves them all and keeps the mix (the slider shows the loudest; double-click: all at -6 dB). A switch with no side lit, or an empty Turn or Sample, means that the spins differ: a choice sets them all. Region needs a selected spin; Delete and Clone never act on all because nothing is selected. A sound loaded or recorded with nothing selected goes only to the next spins.
 - Shape 1-10 (or the number keys) = squares on the ring. Volume -60 to +6 dB (A / W: +1 / -1 dB); bigger = louder.
 - Mute (Z): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
 - Reverse (SPIN card): the sound plays backwards, from the end of its region to its start.
 - Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, reverse sound, import sound, sound, copy sound to; restart, stop sounds, squares, turn, full region, clone, delete; then stop all sounds and pause all.
 - Drag a spin with the right button (Ctrl + drag on a Mac) onto another spin: that spin gets its sound (sample, region and reverse). Dropped on a selected spin, the whole selection gets it. Dropped on the field, or Esc: nothing.
 - Clone (in the menu) makes a copy of the selected spins next to them, with the same sound and pitch.
-- Stop sounds (S) fades out the hits of the selected spins that are sounding; Esc fades out everything (the spins go on turning).
+- Stop sounds (S) fades out the hits of the spins that are sounding; Esc fades out everything (the spins go on turning).
 - Delete (Del or Backspace) removes the selected spins. Ctrl / Cmd + A selects all.
 - Hits of the same spin overlap. Up to 32 hits sound at the same time: more stop the oldest (the top bar shows how many are sounding). Each hit flashes its spin's squares in the colour of its shape.
 - Hover over a spin to see its sound, volume, pitch, pan and turn.
@@ -58,6 +59,7 @@ SETTINGS & SESSIONS, TOP BAR
 - new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice): every setting back to default; spins, samples and sessions are kept.
 - The plugin state saved by your DAW includes the spins (with their place in the song) and the sample paths, which are reloaded automatically.
 - Top bar: the ixi logo opens www.ixi-audio.net; voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
+- Full Screen (V or F11): only the field, for playing live or recording video. Mouse, menus and keys go on working. Esc, V or F11 come back (this Esc does not stop the sound; the next one does), and so does the button that shows at the top right when the pointer is near the top. In a plugin the field fills the plugin's window.
 - Standalone app: Options only has the audio settings; use Session to save and load.
 
 SHORTCUTS
@@ -66,18 +68,19 @@ SHORTCUTS
 Arrows (+Shift) ....... Move the selected spins
 A / W ................. Volume +1 / -1 dB
 Q ..................... Restart on the next beat
-E (held) .............. Hold the selected spins
+E (held) .............. Hold the spins
 Z ..................... Mute / unmute
 Right-click a spin .... Its menu
 Right-drag a spin ..... Copy its sound to another
-S ..................... Stop the sounds of the selection
+S ..................... Stop the sounds of the spins
 Space ................. Pause / resume every spin
 Del / Backspace ....... Delete the selected spins
 Ctrl / Cmd + A ........ Select all
 P / X ................. Pan / pitch on or off
 G ..................... Show / hide guides
 R ..................... Sampling on / off
-Esc ................... Close this help / stop all sounds
+V / F11 ............... Full screen: only the field
+Esc ................... Close this help / leave full screen / stop all sounds
 H / ? ................. This help
 
 SpinDrum was first made by ixi software in 2003 (Macromedia Director); this is its JUCE version, by www.ixi-audio.net.

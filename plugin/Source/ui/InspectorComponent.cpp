@@ -136,8 +136,8 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     volLbl.setText ("Volume");
     volLbl.setTooltip ("Volume of the spin (its size on the field). A / W: +1 / -1 dB");
     volSlider.setRange (MIN_DB, MAX_DB, 0.1);
-    volSlider.setDoubleClickReturnValue (true, DEFAULT_SPIN_DB);
-    volSlider.setTooltip ("Volume of the selected spins (-60 to +6 dB; double-click: -6 dB). A / W: +1 / -1 dB");
+    volSlider.onDefault = [this] { model.resetGainDb(); };
+    volSlider.setTooltip ("Volume (-60 to +6 dB; double-click: -6 dB). With several spins it shows the loudest and moves them all, keeping the mix. A / W: +1 / -1 dB");
     volSlider.onValueChange = [this]
     {
         volVal.setText (formatDb ((float) volSlider.getValue()));
@@ -150,29 +150,29 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     initRow (reverseRow, "Reverse", "The sound plays backwards, from the end of its region to its start. Also in the spin's right-click menu");
     reverseRow.seg.onChange = [this] (bool on) { if (! updating) model.setReverse (on); };
     holdLbl.setText ("Hold (E)");
-    holdLbl.setTooltip ("Hold the selected spins while the button (or E) is down");
-    holdBtn.setTooltip ("Press and hold: the selected spins stop turning until you let go, and then go on behind where "
+    holdLbl.setTooltip ("Hold the spins of this card while the button (or E) is down");
+    holdBtn.setTooltip ("Press and hold: the selected spins (all, with none selected) stop turning until you let go, and then go on behind where "
                         "they were (as a hand on a record). E does the same while the key is down");
     holdBtn.onStateChange = [this] { model.setKeyHold (holdBtn.isDown()); };
     add ({ &holdLbl, &holdBtn });
 
-    restartBtn.setTooltip ("Restart the selected spins from their first square on the next beat (Q): spins restarted together play together");
+    restartBtn.setTooltip ("Restart the selected spins (all, with none selected) from their first square on the next beat (Q): spins restarted together play together");
     restartBtn.onClick = [this] { model.restartSelected(); };
-    stopSoundsBtn.setTooltip ("Fade out the hits of the selected spins that are sounding now (S)");
+    stopSoundsBtn.setTooltip ("Fade out the hits of the selected spins (all, with none selected) that are sounding now (S)");
     stopSoundsBtn.onClick = [this] { model.stopSoundsSelected(); };
     add ({ &restartBtn, &stopSoundsBtn });
 
     sampleLbl.setText ("Sample");
     sampleBox.setTextWhenNoChoicesAvailable (u8 ("\xe2\x80\x94 Choose or import audio \xe2\x80\x94"));
     sampleBox.setTextWhenNothingSelected (u8 ("\xe2\x80\x94 Choose or import audio \xe2\x80\x94"));
-    sampleBox.setTooltip ("The sound of the selected spins (and of new spins)");
+    sampleBox.setTooltip ("The sound of the selected spins, or of all of them with none selected (and of new spins)");
     sampleBox.onChange = [this]
     {
         if (updating) return;
         const int i = sampleBox.getSelectedItemIndex();
         if (i >= 0 && i < (int) model.library.size()) model.setSampleForSelection (model.library[(size_t) i]->id);
     };
-    loadBtn.setTooltip ("Load audio files into the library (or drop them on the window): the first goes to the selected spins");
+    loadBtn.setTooltip ("Load audio files into the library (or drop them on the window): the first goes to the selected spins; with none selected, only to the next ones you create");
     loadBtn.onClick = [this] { if (onLoadSamples) onLoadSamples(); };
     deleteSampleBtn.setTooltip ("Remove the sample shown in the menu from the library (the file stays): the spins that play it go silent");
     deleteSampleBtn.onConfirm = [this]
@@ -338,37 +338,62 @@ void InspectorContent::syncFromModel()
     const auto& c = model.current;
     const int nsel = (int) model.selected.size();
     const Spin* p = model.primary();
-    if (nsel == 0) spinBadge.set ("NEW SPINS", Badge::Tone::neutral);
+    // the card acts on the selected spins, or on all of them when none is selected (guide §3); with no spins it
+    // prepares the first one
+    const auto card = model.cardSpins();
+    const bool noneSelected = nsel == 0 && ! card.empty();
+    const bool all = model.cardIsAll();
+    if (card.empty()) spinBadge.set ("NEW SPINS", Badge::Tone::neutral);
+    else if (all) spinBadge.set ("ALL SPINS", Badge::Tone::all);
     else if (nsel == 1 && p != nullptr) spinBadge.set ("SPIN " + String (model.spinNumber (p->id)), Badge::Tone::info);
-    else spinBadge.set (String (nsel) + " SELECTED", Badge::Tone::info);
-    spinBadge.setTooltip (nsel == 0 ? "Nothing selected: these values are for the next spins you create"
-                                    : "Changes here apply to every selected spin (and to the next ones you create)");
-    deleteSpinBtn.setEnabled (nsel > 0);
-    restartBtn.setEnabled (nsel > 0);
-    stopSoundsBtn.setEnabled (nsel > 0);
-    holdBtn.setEnabled (nsel > 0);
+    else spinBadge.set (String (nsel) + " SPINS", Badge::Tone::info);
+    spinBadge.setTooltip (card.empty() ? "No spins yet: these values are for the first ones you create"
+                          : noneSelected ? "Nothing selected: changes here apply to every spin (and to the next ones you create)"
+                                         : "Changes here apply to every selected spin (and to the next ones you create)");
+    if (const int bw = spinBadge.getIdealWidth(); spinBadge.getWidth() != bw && ! cards.empty())
+        spinBadge.setBounds (spinBadge.getRight() - bw, spinBadge.getY(), bw, spinBadge.getHeight());
+    // the value every spin of the card has; false = they differ. With no spins, the panel's own
+    const auto same = [&card] (auto get) { for (auto* s : card) if (get (*s) != get (*card.front())) return false; return true; };
+    const Spin& shown = noneSelected ? *card.front() : c;
+    const bool sameSquares = same ([] (const Spin& s) { return s.squares; });
+    const bool sameTurn = same ([] (const Spin& s) { return roundToInt (s.beats * 10000.0f); });
+    const bool sameMute = same ([] (const Spin& s) { return s.mute; });
+    const bool sameReverse = same ([] (const Spin& s) { return s.reverse; });
+    const bool sameSample = same ([] (const Spin& s) { return s.sampleId; });
+    const bool sameRegion = same ([] (const Spin& s) { return std::make_pair (s.regionStart, s.regionEnd); });
+    deleteSpinBtn.setEnabled (nsel > 0);          // never all of them because nothing is selected
+    restartBtn.setEnabled (! card.empty());
+    stopSoundsBtn.setEnabled (! card.empty());
+    holdBtn.setEnabled (! card.empty());
     createBtn.setEnabled ((int) model.spins.size() < MAX_SPINS);
     createBtn.setButtonText ("Create (" + String (c.squares) + ")");
 
-    for (int i = 0; i < MAX_SQUARES; ++i) shapeBtns[(size_t) i]->setStyle (i + 1 == c.squares ? Btn::dark() : Btn::normal());
+    for (int i = 0; i < MAX_SQUARES; ++i) shapeBtns[(size_t) i]->setStyle (sameSquares && i + 1 == shown.squares ? Btn::dark() : Btn::normal());
     int turnIdx = -1;
-    for (int i = 0; i < (int) std::size (TURN_CHOICES); ++i) if (std::abs (TURN_CHOICES[i] - c.beats) < 1e-4f) turnIdx = i;
+    for (int i = 0; i < (int) std::size (TURN_CHOICES); ++i) if (sameTurn && std::abs (TURN_CHOICES[i] - shown.beats) < 1e-4f) turnIdx = i;
     if (turnIdx >= 0) turnBox.setSelectedItemIndex (turnIdx, dontSendNotification);
-    else turnBox.setText (formatBeats (c.beats), dontSendNotification);
-    turnVal.setText (turnSeconds (c.beats, model.currentBpm()));
-    volSlider.setValue (c.gainDb, dontSendNotification);
-    volVal.setText (formatDb (c.gainDb));
-    muteRow.seg.setState (c.mute);
-    reverseRow.seg.setState (c.reverse);
+    else
+    {
+        turnBox.setSelectedId (0, dontSendNotification);
+        turnBox.setText (sameTurn ? formatBeats (shown.beats) : String(), dontSendNotification);
+    }
+    shownBeats = sameTurn ? shown.beats : 0.0f;
+    turnVal.setText (shownBeats > 0 ? turnSeconds (shownBeats, model.currentBpm()) : String());
+    const float gain = model.cardGainDb();        // several spins: the loudest
+    volSlider.setValue (gain, dontSendNotification);
+    volVal.setText (formatDb (gain));
+    if (sameMute) muteRow.seg.setState (shown.mute); else muteRow.seg.setMixed();
+    if (sameReverse) reverseRow.seg.setState (shown.reverse); else reverseRow.seg.setMixed();
 
     int sampleIdx = -1;
-    for (size_t i = 0; i < model.library.size(); ++i) if (model.library[i]->id == c.sampleId) sampleIdx = (int) i;
+    for (size_t i = 0; i < model.library.size(); ++i) if (sameSample && model.library[i]->id == shown.sampleId) sampleIdx = (int) i;
     if (sampleIdx >= 0) sampleBox.setSelectedItemIndex (sampleIdx, dontSendNotification);
     else sampleBox.setSelectedId (0, dontSendNotification);
-    if (sampleIdx < 0 && c.pending) sampleBox.setText (c.pending->name + " (missing)", dontSendNotification);
+    if (sampleIdx < 0 && sameSample && shown.pending) sampleBox.setText (shown.pending->name + " (missing)", dontSendNotification);
     deleteSampleBtn.setEnabled (sampleIdx >= 0);
     deleteAllBtn.setEnabled (! model.library.empty());
-    const auto* item = model.getSample (c.sampleId);
+    // Region: one spin's own waveform (the last selected); off with none selected
+    const auto* item = noneSelected && ! sameSample ? nullptr : model.getSample (shown.sampleId);
     if (item != shownPeaksItem)   // copy the peaks only on a change (a reloaded file is a new item with the same id)
     {
         shownPeaksItem = item;
@@ -376,7 +401,10 @@ void InspectorContent::syncFromModel()
         if (item != nullptr) peaksScratch.assign (item->peaks.begin(), item->peaks.end());
         region.editor.setPeaks (++peaksKey, peaksScratch);
     }
-    region.setValues (c.regionStart, c.regionEnd, item != nullptr ? item->duration : 0.0);
+    region.setInterceptsMouseClicks (! noneSelected, ! noneSelected);
+    region.setAlpha (noneSelected ? 0.4f : 1.0f);
+    const bool whole = noneSelected && ! sameRegion;
+    region.setValues (whole ? 0.0f : shown.regionStart, whole ? 1.0f : shown.regionEnd, item != nullptr ? item->duration : 0.0);
 
     bgBtn.setStyle ({ model.background, model.background.brighter (0.1f), line, slate700 });
     bgBtn.setTooltip ("Field colour #" + model.background.toDisplayString (false).toLowerCase() + ". Click to change it");
@@ -412,7 +440,7 @@ void InspectorContent::syncParams()
     scaleBox.setEnabled (g == (int) PitchGrid::Scale);
     pitchRow.seg.setState (model.param ("pitchOn") >= 0.5f);
     panRow.seg.setState (model.param ("panOn") >= 0.5f);
-    turnVal.setText (turnSeconds (model.current.beats, bpm));
+    turnVal.setText (shownBeats > 0 ? turnSeconds (shownBeats, bpm) : String());
 }
 
 void InspectorContent::mouseDoubleClick (const MouseEvent& e)

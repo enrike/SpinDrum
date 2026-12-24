@@ -188,3 +188,35 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - With Input + SpinDrum output the same gain raises the input too.
 - The panel is 26 px taller: the window opens at 1280x990 (was 960), so it still fits without scrolling (guide §4).
 - A change while recording ramps over one block (no click).
+
+## Full screen (2026-12-24)
+
+- Owner: as the guide (§3 "Full screen", from Circles). Only the field, with the **Full Screen** button (after Hide
+  Panel), **V** or **F11**; Esc, the same keys or "Exit Full Screen" (shown while the pointer is within 60 px of the top)
+  come back. Not saved. In a plugin the field fills the plugin's window.
+- **The Esc that leaves does not stop the sound**, not even held down: that key is ignored until it is released
+  (`fullKey`, asked to the X server as the other held keys). The same for V and F11, so auto-repeat does not flicker.
+- **JUCE**: the guide's `FullScreen.h` / `.cpp` and `MaximiseButton.h` (from Slicer, ixi-juce-guide#38; SpinDrum's own first
+  version did the same and was replaced, so every app has one code). SpinDrum's own, in `setFull`: the title bar's Options
+  button is hidden too.
+- **Maximise button**: its click left the keyboard focus on the title bar, so no shortcut worked until a click on the field;
+  now it gives it back (guide). Found with the guide's `scripts/full-screen-check.sh`.
+- The Full Screen button hides when the top bar is too narrow for it; the keys always work.
+
+## ALL SPINS: the SPIN card with nothing selected (2026-12-24)
+
+- Owner (guide §3 "What the item cards act on", from Circles; proposal approved): with none selected the SPIN card acts on
+  **every spin**, with the badge ALL SPINS in solid amber, 11 px; the card stays white (it only set the next spins before). Badges: NEW SPINS (no spins), SPIN n, "3 SPINS",
+  ALL SPINS (none selected, or all of them when there are two or more: a lone selected spin stays "SPIN 1").
+- **Volume** of several spins is relative: the slider shows the loudest and moves them all; `GainMix` remembers the
+  distances until something else changes one of them, so the ones that reached -60 dB come back. Double-click: all at
+  -6 dB. A / W go the same way. The other controls give the same value to all; mixed values light nothing.
+- Restart, Stop sounds, Hold and the keys Q, S, E, Z, A / W act on all too. Region needs a selected spin. **Delete and
+  clone never act on all** because nothing is selected.
+- Where SpinDrum differs from the guide or the guide says nothing (owner's OK):
+  - With **no spins** the card is not disabled: it prepares the first one, as before (NEW SPINS).
+  - A sound **loaded or recorded** with none selected goes to the library and the next spins, never to all.
+  - The **number keys**, arrows and Del with none selected do as before: a number sets only the next spins' shape.
+- The next spins take the values given to all. What is lost: preparing the next spin with other values while there are
+  spins; create it (it gets selected) and change it.
+- `IxiUiKit.h` got two additions, to offer to the guide: `Badge::Tone::all` and `SegmentedToggle::setMixed()`.

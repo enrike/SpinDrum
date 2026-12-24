@@ -19,6 +19,10 @@ SpinDrumEditor::SpinDrumEditor (SpinDrumProcessor& p)
 
     topBar.onHelp = [this] { help.setVisible (! help.isVisible()); if (help.isVisible()) help.toFront (false); };
     topBar.onToggleInspector = [this] { toggleInspector(); };
+    topBar.onFullScreen = [this] { setFull (true); };
+    exitFullBtn.setTooltip ("Back to the top bar and the panel (Esc, V or F11)");
+    exitFullBtn.onClick = [this] { setFull (false); };
+    addChildComponent (exitFullBtn);
     field.heldNumber = [this] { return heldDigit(); };
     field.onCreatedWithKey = [this] { digitCreated = true; };
     field.onImportSound = [this] { chooseSamples(); };
@@ -82,8 +86,8 @@ void SpinDrumEditor::paintOverChildren (Graphics& g)
 void SpinDrumEditor::resized()
 {
     auto r = getLocalBounds();
-    topBar.setBounds (r.removeFromTop (44));
-    if (inspectorVisible)
+    if (! full) topBar.setBounds (r.removeFromTop (44));
+    if (inspectorVisible && ! full)
     {
         const int w = jlimit (300, 350, (int) (getWidth() * 0.25));
         inspector.setBounds (r.removeFromRight (w));
@@ -91,6 +95,7 @@ void SpinDrumEditor::resized()
     }
     field.setBounds (r);
     help.setBounds (getLocalBounds());
+    exitFullBtn.setBounds (getWidth() - 132 - 12, 12, 132, 26);
     if (toastView.isVisible()) toastView.placeIn (field.getBounds());
 }
 
@@ -100,6 +105,26 @@ void SpinDrumEditor::toggleInspector()
     inspector.setVisible (inspectorVisible);
     topBar.setInspectorVisible (inspectorVisible);
     resized();
+}
+
+void SpinDrumEditor::setFull (bool on)
+{
+    if (full == on) return;
+    full = on;
+    topBar.setVisible (! full);
+    inspector.setVisible (inspectorVisible && ! full);
+    exitFullBtn.setVisible (false);
+    ixi::setWindowFullScreen (*this, proc.wrapperType, full);   // the real one; in a plugin the window is the host's
+    if (proc.wrapperType == AudioProcessor::wrapperType_Standalone)
+        if (auto* window = findParentComponentOfClass<DocumentWindow>())
+        {
+            for (auto* c : window->getChildren())   // the title bar's Options button
+                if (auto* options = dynamic_cast<TextButton*> (c)) options->setVisible (! full);
+            window->resized();                      // with / without the title bar, also when the size is the same
+        }
+    resized();
+    grabKeyboardFocus();
+    if (full) toast (String::fromUTF8 ("Full screen \xc2\xb7 Esc or V: back"));
 }
 
 void SpinDrumEditor::toggleGuides()
@@ -113,6 +138,10 @@ void SpinDrumEditor::timerCallback()
     topBar.tick();
     inspector.content.tick();
     maximise.remember (*this);
+    // full screen: the way out shows while the pointer is near the top and nothing is being dragged
+    const auto mouse = getMouseXYRelative();
+    const bool nearTop = full && ! help.isVisible() && ! field.isDragging() && getLocalBounds().contains (mouse) && mouse.y < 60;
+    if (exitFullBtn.isVisible() != nearTop) { exitFullBtn.setVisible (nearTop); if (nearTop) exitFullBtn.toFront (false); }
     checkHeldKeys();
     if (! focusedOnce && isShowing())   // once: the keys work without clicking first
     {
@@ -131,15 +160,23 @@ int SpinDrumEditor::heldDigit() const
     return 0;
 }
 
+// for isKeyReallyDown: X keysyms on Linux (JUCE's codes for these keys are its own there)
+#if JUCE_LINUX || JUCE_BSD
+static constexpr int escapeSym = 0xff1b, f11Sym = 0xffc8;
+#else
+static const int escapeSym = KeyPress::escapeKey, f11Sym = KeyPress::F11Key;
+#endif
+
 void SpinDrumEditor::checkHeldKeys()
 {
+    if (fullKey != 0 && ! isKeyReallyDown (fullKey)) fullKey = 0;
     auto& model = proc.model;
     if (digitDown > 0 && ! isKeyReallyDown (digitDown == 10 ? '0' : '0' + digitDown))
     {
         // a number pressed and released without creating a spin: the shape of the selection (and of new spins)
         const int n = digitDown;
         digitDown = 0;
-        if (! digitCreated) model.setSquares (n);
+        if (! digitCreated) model.setSquares (n, false);
         digitCreated = false;
     }
     if (eDown && ! isKeyReallyDown ('e')) { eDown = false; model.setKeyHold (false); }
@@ -158,8 +195,10 @@ bool SpinDrumEditor::keyPressed (const KeyPress& k)
     const auto mods = k.getModifiers();
     if (k == KeyPress::escapeKey)
     {
+        if (fullKey == escapeSym) return true;   // still the Esc that left full screen: it must not stop the sound
         if (field.cancelSoundDrag()) return true;
         if (help.isVisible()) { help.setVisible (false); return true; }
+        if (full) { fullKey = escapeSym; setFull (false); return true; }
         unfocusAllComponents();
         model.stopAll();
         return true;
@@ -174,6 +213,12 @@ bool SpinDrumEditor::keyPressed (const KeyPress& k)
     if ((mods.isCommandDown() || mods.isCtrlDown()) && CharacterFunctions::toUpperCase ((juce_wchar) k.getKeyCode()) == 'A') { model.selectAll(); return true; }
     if (mods.isCommandDown() || mods.isCtrlDown() || mods.isAltDown()) return false;
 
+    if (ch == 'v' || k.isKeyCode (KeyPress::F11Key))
+    {
+        const int sym = ch == 'v' ? 'v' : f11Sym;
+        if (fullKey != sym) { fullKey = sym; setFull (! full); }   // auto-repeat does not toggle again
+        return true;
+    }
     if (const int d = digitOf (k.getTextCharacter()); d > 0)
     {
         if (digitDown != d) { digitDown = d; digitCreated = false; }   // auto-repeat keeps the same press

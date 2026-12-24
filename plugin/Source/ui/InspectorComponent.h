@@ -82,6 +82,7 @@ private:
         explicit ToggleRow (juce::Colour c) : seg ("OFF", "ON", c) {}
     };
 
+public:   // the SPIN card's controls: the tests read them
     // SPIN
     ixi::ui::Heading spinHead { "Spin" };
     ixi::ui::Badge spinBadge;
@@ -90,7 +91,14 @@ private:
         volLbl, volVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
     std::array<std::unique_ptr<Btn>, MAX_SQUARES> shapeBtns;
     juce::ComboBox turnBox;
-    juce::Slider volSlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
+    struct VolumeSlider : juce::Slider   // double-click: every spin of the card to the default, not a move of the mix
+    {
+        VolumeSlider() : Slider (LinearHorizontal, NoTextBox) {}
+        std::function<void()> onDefault;
+        void mouseDoubleClick (const juce::MouseEvent&) override { if (isEnabled() && onDefault) onDefault(); }
+    };
+    VolumeSlider volSlider;
+    float shownBeats = 0;   // the card's turn, 0 = its spins differ
     ToggleRow muteRow { juce::Colour (0xffbe123c) };
     ToggleRow reverseRow { juce::Colour (0xff7c3aed) };   // violet, as Lauki's REV
     Txt holdLbl { ixi::ui::sans (11.0f), ixi::ui::slate700 };
@@ -102,6 +110,7 @@ private:
     Btn loadBtn { "Load Sample(s)", Btn::dark(), 11.0f };
     ixi::ui::ConfirmButton deleteSampleBtn { "delete", Btn::danger(), 10.0f }, deleteAllBtn { "delete all", Btn::danger(), 10.0f };
 
+private:
     // GENERAL
     ixi::ui::Heading generalHead { "General" };
     ixi::ui::Badge clockBadge;

@@ -34,6 +34,9 @@ DAW, on Windows, macOS and Linux.
   with Scale or Harmonic every spin plays on it wherever it is.
 - **Sessions** store every spin with its phase (the rhythm comes back in time), the settings and the list of
   samples; you can switch between them while playing.
+- **All spins at once.** With nothing selected the SPIN card says ALL SPINS and acts on every spin; its volume moves
+  them all and keeps the mix.
+- **Full Screen** (V or F11) leaves only the field, for playing live or recording video; Esc comes back.
 - **Sampling** records an audio input, SpinDrum's own output or both into a new sample (up to 1 minute), which is
   added to the library and given to the selected spins. **Start at** waits for the sound before recording.
 - **Rec WAV** records what you hear to a WAV file. In a DAW, the main settings are automatable parameters.

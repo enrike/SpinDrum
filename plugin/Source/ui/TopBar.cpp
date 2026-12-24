@@ -115,7 +115,9 @@ TopBar::TopBar (SpinDrumProcessor& p)
     panelBtn.setIcon (ixi::ui::panelIcon);
     panelBtn.setTooltip ("Show or hide the right panel");
     panelBtn.onClick = [this] { if (onToggleInspector) onToggleInspector(); };
-    for (auto* b : { &recBtn, &helpBtn, &panelBtn }) addAndMakeVisible (*b);
+    fullBtn.setTooltip ("Only the field, without the top bar and the panel (V or F11). Esc comes back");
+    fullBtn.onClick = [this] { if (onFullScreen) onFullScreen(); };
+    for (auto* b : { &recBtn, &helpBtn, &panelBtn, &fullBtn }) addAndMakeVisible (*b);
     updatePeakButtons();
 }
 
@@ -208,10 +210,15 @@ void TopBar::resized()
 {
     auto r = getLocalBounds().reduced (14, 0).withTrimmedBottom (1);
     auto place = [&] (Component& c, int w, int ch = 26) { c.setBounds (r.removeFromRight (w).withSizeKeepingCentre (w, ch)); r.removeFromRight (8); };
+    const int mw = 66 + 124 + 2 * 66 + 22 + 76 + 54 + 7 * 6;
+    // Full Screen only where it does not push the rest over the title and the logo (V and F11 always work)
+    const int rest = 134 + logo.idealWidth() + 8 + mw + 128 + 52 + 104 + 4 * 8 + 14
+                   + (pausedBadge.isVisible() ? pausedBadge.getIdealWidth() + 12 : 0);
+    fullBtn.setVisible (getWidth() >= rest + 92 + 8);
+    if (fullBtn.isVisible()) place (fullBtn, 92);
     place (panelBtn, 104);
     place (helpBtn, 52);
     place (recBtn, 128);
-    const int mw = 66 + 124 + 2 * 66 + 22 + 76 + 54 + 7 * 6;
     masterBox = r.removeFromRight (mw).withSizeKeepingCentre (mw, 32);
     r.removeFromRight (8);
     auto m = masterBox.reduced (6, 0);

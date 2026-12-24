@@ -9,6 +9,7 @@
 #include "ui/HelpOverlay.h"
 #include "ixi/ui/Toast.h"
 #include "ixi/standalone/MaximiseButton.h"
+#include "ixi/standalone/FullScreen.h"
 
 class SpinDrumEditor : public juce::AudioProcessorEditor,
                        public juce::FileDragAndDropTarget,
@@ -38,6 +39,8 @@ public:
     spindrum::InspectorComponent& getInspector() { return inspector; }
     spindrum::HelpOverlay& getHelp() { return help; }
     ixi::Toast& getToast() { return toastView; }
+    bool isFull() const { return full; }
+    spindrum::TopBar& getTopBar() { return topBar; }
     /** Sessions and audio; `onSpin` >= 0: the audio was dropped on that spin (it, or its selection, gets the first). */
     void openFiles (const juce::Array<juce::File>& files, int onSpin = -1);
 
@@ -45,6 +48,7 @@ private:
     void timerCallback() override;
     void toast (const juce::String& s) override { toastView.show (s); toastView.toFront (false); }
     void toggleInspector();
+    void setFull (bool on);            // only the field (guide §3 "Full screen"); not saved anywhere
     void toggleGuides();
     void chooseSamples();
     void saveSession();
@@ -63,6 +67,10 @@ private:
     juce::TooltipWindow tooltips { this, 600 };
     std::unique_ptr<juce::FileChooser> chooser;
     juce::File lastSessionDir = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
+
+    ixi::ui::StyledButton exitFullBtn { "Exit Full Screen", ixi::ui::StyledButton::dark(), 12.0f };
+    bool full = false;
+    int fullKey = 0;                   // the key that entered or left full screen, until it is released (auto-repeat)
 
     bool inspectorVisible = true, dragging = false, focusedOnce = false;
     int digitDown = 0;                 // number key held (1..10), 0 = none
