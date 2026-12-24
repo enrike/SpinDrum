@@ -300,14 +300,22 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     recBtn.onClick = [this] { model.toggleRecorder(); };
     add ({ &recSourceLbl, &recSourceBox, &recGainLbl, &recGain, &recGainVal, &recStartLbl, &recThreshold, &recStartVal, &recBtn });
 
-    // ---------------- SETTINGS & SESSIONS (ixi template)
-    add ({ &settingsHead, &sessionRow });
+    // ---------------- SESSIONS (ixi template) and SETTINGS
+    add ({ &sessionsHead, &sessionsBadge, &sessionRow, &settingsHead, &settingsBadge, &resetBtn });
+    samplingHead.onToggle = [this] { model.toggleCard (Model::FoldSampling); };
+    sessionsHead.onToggle = [this] { model.toggleCard (Model::FoldSessions); };
+    settingsHead.onToggle = [this] { model.toggleCard (Model::FoldSettings); };
+    samplingHead.alsoOn (recMeter);
+    samplingHead.alsoOn (recBadge);
+    sessionsHead.alsoOn (sessionsBadge);
+    settingsHead.alsoOn (settingsBadge);
+    resetBtn.setTooltip ("Back to the default settings (keeps the spins, the samples and the session list)");
+    resetBtn.onConfirm = [this] { model.resetToDefault(); };
     sessionRow.onSelect = [this] (int i) { model.notifyToast (model.selectSession (i)); };
     sessionRow.onRemove = [this] (int i) { model.notifyToast (model.store.remove (i)); rebuildSessions(); };
     sessionRow.onSave = [this] { if (onSaveSession) onSaveSession(); };
     sessionRow.onImport = [this] { if (onImportSession) onImportSession(); };
     sessionRow.onNew = [this] { model.newSession(); };
-    sessionRow.onReset = [this] { model.resetToDefault(); };
 
     model.addListener (this);
     rebuildSampleList();
@@ -316,6 +324,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     setSize (300, 900);
     syncFromModel();
     syncParams();
+    syncFolds();
 }
 
 InspectorContent::~InspectorContent() { model.removeListener (this); }
@@ -332,6 +341,44 @@ void InspectorContent::rebuildSessions()
 {
     const ScopedLock sl (model.store.lock);
     sessionRow.setSessions (model.store.displayNames(), model.store.selectedIndex());
+    syncFoldBadges();
+}
+
+void InspectorContent::syncFolds()
+{
+    if (shownOpen == model.cardOpen) return;
+    shownOpen = model.cardOpen;
+    resized();
+    if (onHeightChanged) onHeightChanged();
+}
+
+/** What SESSIONS and SETTINGS tell with their card closed. */
+void InspectorContent::syncFoldBadges()
+{
+    auto show = [this] (Badge& b, const ixi::ui::FoldHead& head, bool closed, const String& full, const String& tip)
+    {
+        b.setVisible (closed && full.isNotEmpty());
+        if (! b.isVisible()) return;
+        const int right = head.getRight() - 10, room = right - (head.getX() + head.getTextEnd()) - 8;
+        String t = full;
+        for (int n = full.length() - 1; n > 0 && textWidth (mono (9.0f), t) + 15 > (float) room; --n)
+            t = full.substring (0, n).trimEnd() + u8 (IXI_ELLIPSIS);
+        b.set (t, Badge::Tone::neutral);
+        b.setTooltip (tip);
+        b.setBounds (right - b.getIdealWidth(), head.getY() + ixi::ui::FoldHead::kPad - 1, b.getIdealWidth(), 16);
+    };
+    {
+        const ScopedLock sl (model.store.lock);
+        const auto names = model.store.displayNames();
+        const int i = model.store.selectedIndex();
+        const String name = names.isEmpty() ? String ("No sessions") : i < 0 ? String ("None selected") : names[i];
+        show (sessionsBadge, sessionsHead, ! shownOpen[Model::FoldSessions], name, "The selected session: " + name);
+    }
+    const auto grid = pitchGridFromIndex ((int) std::lround (model.param ("pitchGrid")));
+    show (settingsBadge, settingsHead, ! shownOpen[Model::FoldSettings],
+          grid == PitchGrid::Off ? String() : grid == PitchGrid::Scale ? String (kScales[clampScale ((int) std::lround (model.param ("scale")))].name)
+                                                                       : String (kPitchGridNames[(int) grid]),
+          "The pitch grid");
 }
 
 void InspectorContent::syncFromModel()
@@ -446,6 +493,7 @@ void InspectorContent::syncParams()
     pitchRow.seg.setState (model.param ("pitchOn") >= 0.5f);
     panRow.seg.setState (model.param ("panOn") >= 0.5f);
     turnVal.setText (shownBeats > 0 ? turnSeconds (shownBeats, bpm) : String());
+    syncFoldBadges();
 }
 
 void InspectorContent::mouseDoubleClick (const MouseEvent& e)
@@ -629,65 +677,88 @@ void InspectorContent::resized()
     cards.push_back ({ x0, top, cw, y - top });
     y += cardGap;
 
-    // ---- SAMPLING
-    top = y;
-    y += cardPad;
+    // the title line of a card that folds; false = closed, only the line is left
+    auto fold = [&] (ixi::ui::FoldHead& h, Model::FoldCard c, std::initializer_list<Component*> body)
     {
-        const int bw = recBadge.getIdealWidth();
-        recBadge.setBounds (ix + iw - bw, y - 1, bw, 16);
-        const int titleW = samplingHead.getIdealWidth() + 8;
-        samplingHead.setBounds (ix, y, titleW, 14);
-        const int slotW = (int) std::ceil (textWidth (mono (9.0f), u8 ("\xe2\x97\x8f REC 0:00.0"))) + 14;
-        recMeter.setBounds (ix + titleW, y + 2, iw - titleW - slotW - 8, 10);
-        y += 14 + 6;
-    }
-    labelled (recSourceLbl, recSourceBox, nullptr, 52, 0, 22);
-    y += 6;
-    labelled (recGainLbl, recGain, &recGainVal, 52, 56, 20);
-    y += 6;
-    labelled (recStartLbl, recThreshold, &recStartVal, 52, 56, 20);
-    y += 6;
-    recBtn.setBounds (ix, y, iw, 26);
-    y += 26 + cardPad;
-    cards.push_back ({ x0, top, cw, y - top });
-    y += cardGap;
+        const bool open = shownOpen[(size_t) c];
+        top = y;
+        h.setOpen (open);
+        h.setBounds (x0, y, cw, open ? ixi::ui::FoldHead::kHeight : ixi::ui::FoldHead::kClosed);
+        for (auto* b : body) b->setVisible (open);
+        y += h.getHeight();
+        return open;
+    };
+    auto endCard = [&] { cards.push_back ({ x0, top, cw, y - top }); y += cardGap; };
 
-    // ---- SETTINGS & SESSIONS
-    top = y;
-    y += cardPad;
-    head (settingsHead, nullptr);
-    sessionRow.setBounds (ix, y, iw, ixi::SessionRow::idealHeight);
-    y += ixi::SessionRow::idealHeight;
-    sep();
-    pitchLbl.setBounds (ix, y, iw - 100, 16);
-    pitchVal.setBounds (ix + iw - 100, y, 100, 16);
-    y += 16;
-    pitchRange.setBounds (ix - 5, y, iw + 10, 22);
-    y += 21;
-    pitchScale.setBounds (ix, y, iw, 12);
-    y += 12 + 4;
+    // ---- SAMPLING
+    const bool sampling = fold (samplingHead, Model::FoldSampling, { &recSourceLbl, &recSourceBox, &recGainLbl, &recGain, &recGainVal,
+                                                                     &recStartLbl, &recThreshold, &recStartVal, &recBtn });
     {
-        auto r = Rectangle<int> (ix, y, iw, 22);
-        gridLbl.setBounds (r.removeFromLeft (38));
-        r.removeFromLeft (6);
-        gridBox.setBounds (r.removeFromLeft (92));
-        r.removeFromLeft (6);
-        scaleBox.setBounds (r);
-        y += 22 + 2;
+        const int ty = top + cardPad;   // the meter and the state stay with the card closed
+        const int bw = recBadge.getIdealWidth();
+        recBadge.setBounds (ix + iw - bw, ty - 1, bw, 16);
+        const int slotW = (int) std::ceil (textWidth (mono (9.0f), u8 ("\xe2\x97\x8f REC 0:00.0"))) + 14;
+        const int mx = x0 + samplingHead.getTextEnd() + 8;
+        recMeter.setBounds (mx, ty + 2, ix + iw - slotW - 8 - mx, 10);
     }
-    y -= 2;
-    sep();
+    if (sampling)
     {
-        const int half = (iw - 6) / 2;
-        bgLbl.setBounds (ix, y, 66, btnH);
-        bgBtn.setBounds (ix + 68, y + 2, 26, btnH - 4);
-        guidesBtn.setBounds (ix + iw - half, y, half, btnH);
-        y += btnH + cardPad;
+        labelled (recSourceLbl, recSourceBox, nullptr, 52, 0, 22);
+        y += 6;
+        labelled (recGainLbl, recGain, &recGainVal, 52, 56, 20);
+        y += 6;
+        labelled (recStartLbl, recThreshold, &recStartVal, 52, 56, 20);
+        y += 6;
+        recBtn.setBounds (ix, y, iw, 26);
+        y += 26 + cardPad;
     }
-    cards.push_back ({ x0, top, cw, y - top });
-    y += cardGap;
+    endCard();
+
+    // ---- SESSIONS
+    if (fold (sessionsHead, Model::FoldSessions, { &sessionRow }))
+    {
+        sessionRow.setBounds (ix, y, iw, ixi::SessionRow::idealHeight);
+        y += ixi::SessionRow::idealHeight + cardPad;
+    }
+    endCard();
+
+    // ---- SETTINGS
+    if (fold (settingsHead, Model::FoldSettings, { &pitchLbl, &pitchVal, &pitchRange, &pitchScale, &gridLbl, &gridBox, &scaleBox,
+                                                   &bgLbl, &bgBtn, &guidesBtn, &resetBtn }))
+    {
+        pitchLbl.setBounds (ix, y, iw - 100, 16);
+        pitchVal.setBounds (ix + iw - 100, y, 100, 16);
+        y += 16;
+        pitchRange.setBounds (ix - 5, y, iw + 10, 22);
+        y += 21;
+        pitchScale.setBounds (ix, y, iw, 12);
+        y += 12 + 4;
+        {
+            auto r = Rectangle<int> (ix, y, iw, 22);
+            gridLbl.setBounds (r.removeFromLeft (38));
+            r.removeFromLeft (6);
+            gridBox.setBounds (r.removeFromLeft (92));
+            r.removeFromLeft (6);
+            scaleBox.setBounds (r);
+            y += 22 + 2;
+        }
+        y -= 2;
+        sep();
+        {
+            const int half = (iw - 6) / 2;
+            bgLbl.setBounds (ix, y, 66, btnH);
+            bgBtn.setBounds (ix + 68, y + 2, 26, btnH - 4);
+            guidesBtn.setBounds (ix + iw - half, y, half, btnH);
+            y += btnH;
+        }
+        sep();
+        resetBtn.setBounds (ix + iw - 104, y, 104, 20);
+        y += 20 + cardPad;
+    }
+    endCard();
     contentHeight = y;
     ignoreUnused (btnGap);
+    syncFoldBadges();
     repaint();
 }
 

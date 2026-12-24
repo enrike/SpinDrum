@@ -532,6 +532,54 @@ private:
     juce::String text;
 };
 
+/** The title line of a card that folds (guide §3): a triangle (closed / open) and the title. A click anywhere on it, or on
+    what is put over it (`alsoOn`: a meter, a badge), runs onToggle. Add it before those, over the whole line:
+    from the top of the card, `kHeight` high. A closed card is `kClosed` high. */
+class FoldHead : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    static constexpr int kPad = 8, kLine = 14, kHeight = kPad + kLine + 6, kClosed = kPad + kLine + kPad, kText = 10 + 8 + 5;
+
+    explicit FoldHead (juce::String t) : text (t.toUpperCase())
+    {
+        setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        setTooltip ("Click to open or close this card");
+        setMouseClickGrabsKeyboardFocus (false);   // or JUCE gives the focus to the panel's first menu, and it takes the arrows
+    }
+    std::function<void()> onToggle;
+    void setOpen (bool o)                 { if (o != open) { open = o; repaint(); } }
+    bool isOpen() const                   { return open; }
+    void alsoOn (juce::Component& c)
+    {
+        c.addMouseListener (this, false);
+        c.setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        c.setMouseClickGrabsKeyboardFocus (false);
+    }
+    /** From the card's left edge to the end of the title. */
+    int getTextEnd() const                { return kText + (int) textWidth (font(), text) + 4; }
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto t = juce::Rectangle<float> (10.0f, (float) kPad + ((float) kLine - 8.0f) * 0.5f, 8.0f, 8.0f);
+        juce::Path p;
+        if (open) p.addTriangle (t.getX(), t.getY() + 1.5f, t.getRight(), t.getY() + 1.5f, t.getCentreX(), t.getBottom() - 1.0f);
+        else      p.addTriangle (t.getX() + 1.5f, t.getY(), t.getRight() - 1.0f, t.getCentreY(), t.getX() + 1.5f, t.getBottom());
+        g.setColour (muted);
+        g.fillPath (p);
+        g.setFont (font());
+        g.drawText (text, getLocalBounds().withTrimmedLeft (kText).withY (kPad).withHeight (kLine), juce::Justification::centredLeft, false);
+    }
+    void mouseUp (const juce::MouseEvent& e) override
+    {
+        if (e.mouseWasClicked() && e.mods.isLeftButtonDown() && onToggle) onToggle();
+    }
+
+private:
+    static juce::Font font() { return sans (10.0f).withExtraKerningFactor (0.06f); }
+    juce::String text;
+    bool open = true;
+};
+
 /** Side-panel cards: white, radius 4, 1 px `line` border; thin `lineSoft` separators inside.
     Lay the panel out top to bottom, collecting each card's rectangle, then paint them first. */
 inline void paintCard (juce::Graphics& g, juce::Rectangle<int> card)

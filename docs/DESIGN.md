@@ -84,8 +84,10 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
   - **SPIN** (the selected spins, or all of them with none selected: DECISIONS.md "ALL SPINS"): Create (N) · Delete · shape 1–10 · Turn · Volume dB · Mute · Hold · Reverse (under the sample) ·
     Restart · Stop sounds; Sample menu + `Load Sample(s) | delete | delete all`; Region (Start / End, the guide's `RegionEditor.h`).
   - **GENERAL**: Tempo + Sync; Pause all / Stop all sounds; Pitch on/off; Pan on/off.
+  - The last three fold (guide §3 "Cards that fold").
   - **SAMPLING** (guide, R).
-  - **SETTINGS & SESSIONS** (guide §3 order): the Session rows; Pitch Range (min/max, default ±12) + Grid / Scale;
+  - **SESSIONS**: the Session rows.
+  - **SETTINGS** (guide §3 order; `reset to default` at the end): Pitch Range (min/max, default ±12) + Grid / Scale;
     Background | Hide Guides (G). (Pitch Range, Grid and Background were in GENERAL until 2026-12-17.)
 - **Mouse** (original): number key held + click on empty space = new spin; click = select (Shift adds);
   drag = move (the group if several are selected); drag on empty space = box selection.

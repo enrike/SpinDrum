@@ -223,3 +223,15 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   spins; create it (it gets selected) and change it.
 - `IxiUiKit.h` got three additions, to offer to the guide: `Badge::Tone::all`, `SegmentedToggle::setMixed()` and
   `ConfirmButton::asks` / `minGapMs`.
+
+## Cards that fold (2026-12-24)
+
+- Owner (guide §3 "Cards that fold", b651433, from Circles): SETTINGS & SESSIONS is two cards; SAMPLING, SESSIONS and
+  SETTINGS open and close with a click on their title line, the meter and the badges included. First time: SETTINGS open,
+  the other two closed. Kept in the plugin state (`openSampling`, `openSessions`, `openSettings`), not in the session
+  files; `reset to default` and `new session` do not touch them.
+- `reset to default` moved from `SessionRow` to the last row of SETTINGS. SESSIONS closed shows the session's name, cut with
+  an ellipsis; SETTINGS the scale or the grid, nothing when it is Off.
+- Heights at 1280 wide: 833 px as it opens the first time, 997 with the three open. The window still opens at 990 (946 for
+  the panel), so with the three open it scrolls; a taller window would not fit a 1080 px screen.
+- To offer to the guide: `FoldHead` (`IxiUiKit.h`) and `SessionRow.h` without `reset to default`.

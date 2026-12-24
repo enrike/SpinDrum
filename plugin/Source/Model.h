@@ -203,6 +203,13 @@ public:
     SampleRecorder recorder;
     RecSource recSource() const { return (RecSource) recorder.source.load(); }
     void setRecSource (RecSource s);
+    // the panel's cards that fold (guide §3): in the plugin state, not in the session files
+    enum FoldCard { FoldSampling, FoldSessions, FoldSettings, kNumFoldCards };
+    static constexpr const char* kFoldIds[kNumFoldCards] = { "openSampling", "openSessions", "openSettings" };
+    static constexpr bool kFoldDefaults[kNumFoldCards] = { false, false, true };
+    std::array<bool, kNumFoldCards> cardOpen { false, false, true };
+    void toggleCard (FoldCard c)             { cardOpen[(size_t) c] = ! cardOpen[(size_t) c]; notifySettings(); }
+
     float recThresholdDb() const { return recorder.thresholdDb.load(); }
     void setRecThresholdDb (float db);
     float recGainDb() const { return recorder.gainDb[(int) recSource()].load(); }   // of the chosen source

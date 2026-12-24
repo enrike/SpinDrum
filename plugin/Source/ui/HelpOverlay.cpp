@@ -41,10 +41,10 @@ SAMPLE AND REGION
 - Region: the part of the sample each hit plays. Drag the dark handles for Start and End (a click outside the band moves the nearest edge there), drag the band to move it; Full or a double-click = the whole sample. Under it: In, Dur and Out in seconds.
 
 PITCH AND PAN
-- Pitch Range (SETTINGS & SESSIONS card) sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-12); the numbers on the left of the field are semitones, closer together when the range is narrow, so some are always in view. Pitch (X, GENERAL card) off: every sample plays as it is.
+- Pitch Range (SETTINGS card) sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-12); the numbers on the left of the field are semitones, closer together when the range is narrow, so some are always in view. Pitch (X, GENERAL card) off: every sample plays as it is.
 - Grid (under Pitch Range) sets what a dragged spin sticks to (pitch only): Off = free, Cents = the cent marks on the left (10 or 50 cents, by the size of the window), Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch).
 - Pan (P, GENERAL card) off: every spin in the centre.
-- Background (SETTINGS & SESSIONS card) changes the field colour; Guides (G) shows or hides the pitch lines and the pan centre.
+- Background (SETTINGS card) changes the field colour; Guides (G) shows or hides the pitch lines and the pan centre.
 
 SAMPLING
 - Records a sound into the library. Source: Input 1, Input 2, Input 1+2 (stereo), SpinDrum output (after the master Vol) or Input + SpinDrum output. Inputs 1 and 2 make mono samples, the rest stereo.
@@ -53,10 +53,11 @@ SAMPLING
 - Start at (off when all the way left) waits until the sound reaches that level (the amber mark on the meter).
 - Sample (or R) starts, and again stops. Each recording is saved at once as Music/SpinDrum/recordings/rec-001.wav, rec-002.wav... (32-bit float), added to the library and given to the selected spins. Recordings stop by themselves after 1 minute.
 
-SETTINGS & SESSIONS, TOP BAR
+SESSIONS, SETTINGS, TOP BAR
+- SAMPLING, SESSIONS and SETTINGS open and close with a click on their title line, and stay as you leave them. Closed, SAMPLING still shows its meter and state (R samples anyway), SESSIONS the name of the session and SETTINGS the grid.
 - Session: Save writes everything to a .json file (spindrum-<sample>-<date>.json): the settings, every spin with its phase (so the rhythm comes back in time) and the list of samples. The audio itself is not copied: samples are found by their path or, if they moved, next to the .json file; missing ones are listed and link automatically once you load them.
 - Saved and imported sessions go to the menu (kept when you close SpinDrum). Pick one to load it; pick the current one again to go back to how it was saved. Import accepts several files (also dropped .json files): the first one is loaded. Sessions of other apps are refused. The x removes the selected session from the menu (the file stays).
-- new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice): every setting back to default; spins, samples and sessions are kept.
+- new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice; at the end of SETTINGS): every setting back to default; spins, samples and sessions are kept.
 - The plugin state saved by your DAW includes the spins (with their place in the song) and the sample paths, which are reloaded automatically.
 - Top bar: the ixi logo opens www.ixi-audio.net; voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
 - Full Screen (V or F11): only the field, for playing live or recording video. Mouse, menus and keys go on working. Esc, V or F11 come back (this Esc does not stop the sound; the next one does), and so does the button that shows at the top right when the pointer is near the top. In a plugin the field fills the plugin's window.

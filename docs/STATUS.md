@@ -136,6 +136,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   selected (ixi-juce-guide#36, #37; DECISIONS.md "ALL SPINS"). Tests 5/5 (30 new checks); not tried by hand in the app.
 - (2026-12-24) `delete-all-spins` merged into `main` (enrike/SpinDrum#13, Linux Standalone run 51591538130 green): the Delete button follows the badge (guide
   a80f78d; DECISIONS.md "ALL SPINS"). Tests 5/5; not tried by hand in the app.
+- (2026-12-24) Branch `fold-cards` (from `next`), local, not pushed: SESSIONS and SETTINGS are two cards and, with SAMPLING,
+  they fold (guide b651433; DECISIONS.md "Cards that fold"). Tests 5/5; clicked in the real Standalone under openbox.
+- Guide: `IxiUiKit.h` pieces of ALL SPINS pushed to ixi-juce-guide `item-card-widgets`, not merged.
 
 ## Pending
 
@@ -144,5 +147,7 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   Shell is implementing the three rules; Lauki has not answered yet.
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
+- Found, not fixed (older than the folding cards): a click on an empty part of the panel gives the keyboard focus to the
+  Turn menu, which then takes the arrow keys. The title lines of the cards that fold do not do it.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.
