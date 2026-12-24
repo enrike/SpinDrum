@@ -134,7 +134,7 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   working after it). `scripts/full-screen-check.sh` passes under KWin and openbox.
 - (2026-12-24) `all-spins` merged into `main` (enrike/SpinDrum#12, Linux Standalone run 51589128661 green): the SPIN card acts on every spin with none
   selected (ixi-juce-guide#36, #37; DECISIONS.md "ALL SPINS"). Tests 5/5 (30 new checks); not tried by hand in the app.
-- (2026-12-24) Branch `delete-all-spins` (from `next`), local, not pushed: the Delete button follows the badge (guide
+- (2026-12-24) Branch `delete-all-spins` (from `next`), pushed, waiting for the owner's test: the Delete button follows the badge (guide
   a80f78d; DECISIONS.md "ALL SPINS"). Tests 5/5; not tried by hand in the app.
 
 ## Pending
