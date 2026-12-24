@@ -164,13 +164,12 @@ void FieldComponent::paintGuides (Graphics& g)
         }
         else
         {
-            for (int st = (int) std::ceil (lo); st <= (int) std::floor (hi); ++st)
+            auto note = [&] (double st, bool octave)
             {
-                const bool octave = st % 12 == 0;
-                if (p.pitchGrid == PitchGrid::Scale && ! inScale (st, p.scale)) continue;
-                if (! octave && semitonePx < 4.0f) continue;
-                line ((double) st, octave ? (st == 0 ? 0.22f : 0.15f) : 0.06f);
-            }
+                if (octave || semitonePx >= 4.0f) line (st, octave ? (std::abs (st) < 0.5 ? 0.22f : 0.15f) : 0.06f);
+            };
+            if (p.pitchGrid == PitchGrid::Scale) forEachScaleNote (p.scale, lo, hi, note);   // may lie between semitones (Pelog)
+            else for (int st = (int) std::ceil (lo); st <= (int) std::floor (hi); ++st) note (st, st % 12 == 0);
         }
         const bool freeLines = p.pitchGrid == PitchGrid::Off || p.pitchGrid == PitchGrid::Cents;
         for (int k = (int) std::ceil ((lo + labelMargin) * 100.0 / labelStep - 1e-6) * labelStep;

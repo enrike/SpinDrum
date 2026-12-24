@@ -42,7 +42,7 @@ SAMPLE AND REGION
 
 PITCH AND PAN
 - Pitch Range (SETTINGS card) sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-12); the numbers on the left of the field are semitones, closer together when the range is narrow, so some are always in view. Pitch (X, GENERAL card) off: every sample plays as it is.
-- Grid (under Pitch Range) sets what a dragged spin sticks to (pitch only): Off = free, Cents = the cent marks on the left (10 or 50 cents, by the size of the window), Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch).
+- Grid (under Pitch Range) sets what a dragged spin sticks to (pitch only): Off = free, Cents = the cent marks on the left (10 or 50 cents, by the size of the window), Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch). Pelog has the tuning of a Javanese gamelan, so its notes fall between the semitones.
 - Pan (P, GENERAL card) off: every spin in the centre.
 - Background (SETTINGS card) changes the field colour; Guides (G) shows or hides the pitch lines and the pan centre.
 

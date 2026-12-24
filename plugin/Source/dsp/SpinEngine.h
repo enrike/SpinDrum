@@ -26,10 +26,26 @@
 #include <cstdint>
 #include <vector>
 
-#include "PitchGrid.h"
+#include "../ixi/snippets/PitchGrid.h"
 
 namespace spindrum
 {
+// the pitch grid and its scales are the guide's (the same file in every ixi app)
+using ixi::PitchGrid;
+using ixi::kNumPitchGrids;
+using ixi::kPitchGridIds;
+using ixi::kPitchGridNames;
+using ixi::kScales;
+using ixi::kNumScales;
+using ixi::kDefaultScale;
+using ixi::pitchGridFromIndex;
+using ixi::clampScale;
+using ixi::forEachScaleNote;
+using ixi::harmonicSemitones;
+using ixi::harmonicCount;
+using ixi::pitchLabelStepCents;
+using ixi::quantisePitch;
+
 
 constexpr int MAX_SPINS = 10;        // as the original (decision 2)
 constexpr int MAX_SQUARES = 10;      // shapes 1..10
