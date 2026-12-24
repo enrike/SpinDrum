@@ -43,6 +43,7 @@ public:
     void syncFromModel();
     void syncParams();
     int idealHeight() const { return contentHeight; }
+    std::function<void()> onHeightChanged;   // a card was opened or closed
     std::function<void()> onToggleGuides, onLoadSamples, onSaveSession, onImportSession;
     void setGuidesText (bool visible) { guidesBtn.setButtonText (visible ? "Hide Guides (G)" : "Show Guides (G)"); }
 
@@ -54,18 +55,23 @@ public:
     ixi::SessionRow sessionRow { "SpinDrum" };
     ixi::ui::StyledButton createBtn { "Create", ixi::ui::StyledButton::dark(), 11.0f };
     ixi::ui::RegionSection region;   // guide template (Lauki's Region)
+    ixi::ui::FoldHead samplingHead { "Sampling" }, sessionsHead { "Sessions" }, settingsHead { "Settings" };
+    ixi::ui::Badge recBadge, sessionsBadge, settingsBadge;   // the last two only show with their card closed
+    ixi::ui::ConfirmButton resetBtn { "reset to default", ixi::ui::StyledButton::danger(), 10.0f };
 
 private:
     void spinsChanged() override { syncFromModel(); }
     void selectionChanged() override { syncFromModel(); }
     void libraryChanged() override { rebuildSampleList(); syncFromModel(); }
-    void settingsChanged() override { syncFromModel(); syncParams(); }
+    void settingsChanged() override { syncFromModel(); syncParams(); syncFolds(); }
     void sessionsChanged() override { rebuildSessions(); }
     void recorderChanged() override { syncRecorder(); }
 
     void rebuildSampleList();
     void rebuildSessions();
     void syncRecorder();
+    void syncFolds();
+    void syncFoldBadges();
     void setParam (const char* id, float v) { model.setParam (id, v); }
 
     Model& model;
@@ -127,8 +133,6 @@ private:
     Btn bgBtn { {}, Btn::normal(), 10.0f }, guidesBtn { "Hide Guides (G)", Btn::normal(), 11.0f };
 
     // SAMPLING
-    ixi::ui::Heading samplingHead { "Sampling" };
-    ixi::ui::Badge recBadge;
     RecMeter recMeter;
     Txt recSourceLbl, recGainLbl, recGainVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
     Txt recStartLbl, recStartVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
@@ -139,8 +143,7 @@ private:
     double lastRecTick = 0;
     bool recBlink = false;
 
-    // SETTINGS & SESSIONS
-    ixi::ui::Heading settingsHead { "Settings & Sessions" };
+    std::array<bool, Model::kNumFoldCards> shownOpen { true, true, true };
 
     std::vector<juce::Rectangle<int>> cards;
     std::vector<std::pair<int, int>> separators;   // card index, y
@@ -160,6 +163,7 @@ public:
         viewport.setScrollBarsShown (true, false);
         viewport.setScrollBarThickness (8);
         addAndMakeVisible (viewport);
+        content.onHeightChanged = [this] { resized(); };
     }
     void paint (juce::Graphics& g) override { g.fillAll (ixi::ui::panel); }
     void resized() override

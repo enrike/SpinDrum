@@ -1295,6 +1295,7 @@ ValueTree Model::toValueTree() const
     for (int i = 0; i < kNumRecSources; ++i)
         v.setProperty (String ("recGain_") + kRecSourceIds[i], recorder.gainDb[i].load(), nullptr);
     v.setProperty ("session", JSON::toString (toSessionJson(), true), nullptr);
+    for (int i = 0; i < kNumFoldCards; ++i) v.setProperty (kFoldIds[i], cardOpen[(size_t) i], nullptr);
     store.toState (v);
     return v;
 }
@@ -1311,6 +1312,8 @@ void Model::fromValueTree (const ValueTree& v)
     for (int i = 0; i < kNumRecSources; ++i)
         recorder.gainDb[i] = jlimit (kRecGainMin, kRecGainMax,
                                      (float) (double) v.getProperty (String ("recGain_") + kRecSourceIds[i], kRecGainDefaults[i]));
+    for (int i = 0; i < kNumFoldCards; ++i) cardOpen[(size_t) i] = (bool) v.getProperty (kFoldIds[i], kFoldDefaults[i]);
+    notifySettings();
     notifyRecorder();
     store.fromState (v);
     notifySessions();

@@ -133,7 +133,7 @@ app, right-click > Open; on macOS 15 and later *Privacy & Security → Open Anyw
 | `plugin/Source/SampleRecorder.*` | SAMPLING recorder (into `Music/SpinDrum/recordings/rec-NNN.wav`), same as Lauki's and Slicer's |
 | `plugin/Source/PluginEditor.*` | Layout, keyboard, file dialogs, drag and drop |
 | `plugin/Source/ui/FieldComponent.*` | The 2D field: spins, hits, pitch guides, selection, tooltips |
-| `plugin/Source/ui/InspectorComponent.*` | Right panel: SPIN / GENERAL / SAMPLING / SETTINGS & SESSIONS |
+| `plugin/Source/ui/InspectorComponent.*` | Right panel: SPIN / GENERAL / SAMPLING / SESSIONS / SETTINGS (the last three fold) |
 | `plugin/Source/ui/TopBar.*`, `ui/HelpOverlay.*` | Top bar (voices, meters, Vol, Rec WAV) and the help |
 | `plugin/Source/StandaloneApp.cpp` | Custom standalone app: Options only has the audio settings; JACK on Linux when a server runs |
 | `plugin/Source/ixi/` | Shared parts from [ixi-juce-guide](https://github.com/enrike/ixi-juce-guide) (look, sessions, toasts, standalone window) |

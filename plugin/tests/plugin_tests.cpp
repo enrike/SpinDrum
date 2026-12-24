@@ -115,6 +115,25 @@ struct Runner : private Timer
         return false;
     }
 
+    /** Real clicks: on the title line, on the meter over it, and a drag (which does not count). */
+    void e2eFold (InspectorContent& ct)
+    {
+        auto& m = proc->model;
+        auto up = [] (Component& c, bool dragged)
+        {
+            const auto src = Desktop::getInstance().getMainMouseSource();
+            const Point<float> at (4.0f, 4.0f), from = dragged ? at.translated (60.0f, 0.0f) : at;
+            const auto now = Time::getCurrentTime();
+            return MouseEvent (src, at, ModifierKeys::leftButtonModifier, MouseInputSource::defaultPressure, 0, 0, 0, 0, &c, &c, now, from, now, 1, dragged);
+        };
+        ct.samplingHead.mouseUp (up (ct.samplingHead, false));
+        check (m.cardOpen[0], "a click on the title line opens the card");
+        ct.samplingHead.mouseUp (up (ct.samplingHead, true));
+        check (m.cardOpen[0], "a drag on it does nothing");
+        ct.samplingHead.mouseUp (up (ct.samplingHead, false));
+        check (! m.cardOpen[0], "another click closes it");
+    }
+
     void snapshot (const String& name, float scale = 1.0f)
     {
         if (shots == File()) return;
@@ -476,6 +495,7 @@ struct Runner : private Timer
                 check (out.getSize() > 40 * 512 * 6, "Rec WAV wrote " + String (out.getSize()) + " bytes");
                 // ---- layout: the whole panel fits at the default size
                 const int need = editor->getInspector().content.idealHeight();
+                check (m.cardOpen == std::array<bool, 3> { false, false, true }, "first time: SAMPLING and SESSIONS closed, SETTINGS open");
                 check (need <= 990 - 44, "the panel fits without scrolling at 1280x990 (" + String (need) + " px)");
                 // ---- Region (guide template): a drag sets the selected spin's region, a double-click / Full resets it
                 {
@@ -964,6 +984,55 @@ struct Runner : private Timer
                 Thread::sleep (650);
                 del.onClick();
                 check (m.spins.empty() && ! del.isArmed() && ! del.isEnabled(), "Delete, confirmed: all of them: " + toasts.last);
+                // ---- cards that fold (guide §3)
+                {
+                    auto& panel = editor->getInspector();
+                    auto& ct = panel.content;
+                    const int before = ct.getHeight();
+                    check (! ct.sessionRow.isVisible() && ct.resetBtn.isVisible() && ct.sessionsBadge.isVisible() && ! ct.settingsBadge.isVisible(),
+                           "closed SESSIONS: only its line, with a badge: " + ct.sessionsBadge.getText());
+                    check (ct.recBadge.isVisible() && ct.samplingHead.getBounds().contains (ct.recBadge.getBounds()), "closed SAMPLING keeps its badge");
+                    ct.samplingHead.onToggle(); ct.sessionsHead.onToggle();
+                    check (ct.sessionRow.isVisible() && ! ct.sessionsBadge.isVisible() && ct.getHeight() > before && ct.getHeight() == ct.idealHeight(),
+                           "opened: the panel grows (" + String (before) + " -> " + String (ct.getHeight()) + " px)");
+                    check (ct.resetBtn.getBottom() < ct.getHeight() && ct.resetBtn.getY() > ct.sessionRow.getBottom(), "reset to default: the last row of SETTINGS");
+                    snapshot ("editor_open@2x.png", 2.0f);
+                    m.setParam ("pitchGrid", (float) (int) PitchGrid::Scale);
+                    ct.settingsHead.onToggle();
+                    check (! ct.resetBtn.isVisible() && ct.settingsBadge.isVisible() && ct.settingsBadge.getText().isNotEmpty(), "closed SETTINGS: the scale: " + ct.settingsBadge.getText());
+                    m.setParam ("pitchGrid", 0.0f);
+                    ct.syncParams();
+                    check (! ct.settingsBadge.isVisible(), "no badge with the grid Off");
+                    // a long session name is cut and stays inside its line, clear of the title
+                    {
+                        const ScopedLock sl (m.store.lock);
+                        m.store.sessions["spindrum-a-very-long-session-name-that-does-not-fit-2026-12-24.json"] = {};
+                        m.store.selected = "spindrum-a-very-long-session-name-that-does-not-fit-2026-12-24.json";
+                    }
+                    m.notifySessions();
+                    ct.sessionsHead.onToggle();
+                    check (ct.sessionsBadge.isVisible() && ct.sessionsBadge.getText().endsWith (String::fromUTF8 ("\xe2\x80\xa6"))
+                               && ct.sessionsBadge.getX() > ct.sessionsHead.getX() + ct.sessionsHead.getTextEnd(), "a long session name is cut: " + ct.sessionsBadge.getText());
+                    snapshot ("editor_folded@2x.png", 2.0f);
+                    { const ScopedLock sl (m.store.lock); m.store.sessions.erase (m.store.selected); m.store.selected.clear(); }
+                    m.notifySessions();
+                    // kept in the plugin state, not in the session files; older states open as the first time
+                    m.cardOpen = { true, false, false };
+                    check (! JSON::toString (m.toSessionJson()).contains ("openS"), "the session files do not say which cards are open");
+                    MemoryBlock mb;
+                    proc->getStateInformation (mb);
+                    SpinDrumProcessor other;
+                    other.setStateInformation (mb.getData(), (int) mb.getSize());
+                    check (other.model.cardOpen == m.cardOpen, "the open cards come back with the plugin state");
+                    auto old = m.toValueTree();
+                    for (auto* id : Model::kFoldIds) old.removeProperty (id, nullptr);
+                    other.model.fromValueTree (old);
+                    check (other.model.cardOpen == std::array<bool, 3> { false, false, true }, "an older state: as the first time");
+                    m.cardOpen = { false, false, true };
+                    m.notifySettings();
+                    check (ct.getHeight() == before, "closed again: the panel is as before");
+                    e2eFold (ct);
+                }
                 ++step; return;
             }
             case 25:
