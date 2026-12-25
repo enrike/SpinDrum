@@ -1168,7 +1168,7 @@ struct Runner : private Timer
                     return f;
                 };
                 Random rnd (7);
-                Image noise (Image::RGB, 2600, 1900, false, SoftwareImageType());
+                Image noise (Image::RGB, 4200, 3000, false, SoftwareImageType());
                 {
                     Image::BitmapData px (noise, Image::BitmapData::writeOnly);
                     for (int y = 0; y < px.height; ++y) for (int x = 0; x < px.width; ++x) px.setPixelColour (x, y, Colour ((uint32) rnd.nextInt() | 0xff000000u));
@@ -1281,6 +1281,33 @@ struct Runner : private Timer
                     const auto t1 = Time::getMillisecondCounterHiRes();
                     editor->getField().createComponentSnapshot (editor->getField().getLocalBounds(), true, 1.0f);
                     std::cout << "  drawing the layer: " << Time::getMillisecondCounterHiRes() - t1 << " ms" << std::endl;
+                }
+                {
+                    // the lines of a score weigh the same wherever they fall (the guide's BackImage)
+                    Image score (Image::RGB, 3300, 2550, false, SoftwareImageType());
+                    { Graphics g (score); g.fillAll (Colours::white); g.setColour (Colours::black); for (int y = 20; y + 25 < 2550; y += 25) g.fillRect (0, y, 3300, 2); }
+                    const bool guidesWere = m.guidesVisible;
+                    m.guidesVisible = false;
+                    m.fieldImage.image = score;
+                    m.fieldImage.id = "score";
+                    m.setImageCrop (false);
+                    m.setImageAmount (1.0f);
+                    auto& f = editor->getField();
+                    const auto shot = f.createComponentSnapshot (f.getLocalBounds(), true, 1.0f);
+                    double lo = 1.0e9, hi = 0;
+                    const double k = shot.getHeight() / 2550.0;
+                    for (int y = 20; y + 25 < 2550; y += 25)
+                    {
+                        double sum = 0;
+                        for (int r = roundToInt ((y - 11.5) * k); r < roundToInt ((y + 13.5) * k); ++r) sum += 1.0 - shot.getPixelAt (3, r).getBrightness();
+                        lo = std::min (lo, sum); hi = std::max (hi, sum);
+                    }
+                    check (lo > 0 && hi / lo < 1.15, "the lines of a score weigh the same: " + String (lo, 2) + " to " + String (hi, 2));
+                    m.setImageAmount (0.5f);
+                    const auto t1 = Time::getMillisecondCounterHiRes();
+                    f.createComponentSnapshot (f.getLocalBounds(), true, 1.0f);
+                    std::cout << "  drawing the layer, only Amount changed: " << Time::getMillisecondCounterHiRes() - t1 << " ms" << std::endl;
+                    m.guidesVisible = guidesWere;
                 }
                 // a session without an image takes it away
                 savedSession["settings"].getDynamicObject()->removeProperty ("image");

@@ -5,17 +5,19 @@
     Sessions link the picture (path and name; SessionStore::resolveFile finds it). load() reads a PNG or JPG file, turns it the
     way its camera says (EXIF) and makes it no larger than a screen needs. unpack() reads the copy that sessions saved before
     25 Dec 2026 carry (a data URL). Both take a while: run them off the message and audio threads. draw() paints it over
-    the background colour; do it once, into a cached layer.
+    the background colour; it scales the picture itself (some 20 to 80 ms), but only when the picture, the size
+    or the fit change: `Scaled` keeps the result, so that Amount and the guides move smoothly. Paint into a cached layer all the same.
 */
 #pragma once
 
 #include <JuceHeader.h>
+#include <vector>
 
 namespace ixi
 {
 struct BackImage
 {
-    static constexpr int kMaxSide = 2560;   // px in memory, the longest side: about 26 MB at most
+    static constexpr int kMaxSide = 3840;   // px in memory, the longest side: a 4K screen, and an A4 score at 300 dpi whole (59 MB at most)
     static constexpr float kDefaultAmount = 0.35f;
     static constexpr const char* kExtensions = "png;jpg;jpeg";
     static constexpr const char* kPatterns = "*.png;*.jpg;*.jpeg;*.PNG;*.JPG;*.JPEG";   // upper case too: README §10
@@ -44,18 +46,108 @@ struct BackImage
         return measure (decode (bytes.getMemoryBlock()));
     }
 
+    /** The picture already scaled, kept between calls of draw(). One per field, in the component that paints it. */
+    struct Scaled { juce::Image from, fitted; juce::Rectangle<float> area; int w = 0, h = 0; bool crop = false; };
+
     /** Stretch: each item stays on the same point of the image at any window size. Crop: fills it, keeping the proportions. */
-    static void draw (juce::Graphics& g, juce::Rectangle<float> area, const juce::Image& image, float amount, bool crop)
+    static void draw (juce::Graphics& g, juce::Rectangle<float> area, const juce::Image& image, float amount, bool crop, Scaled& kept)
     {
-        if (! image.isValid() || amount <= 0) return;
+        if (! image.isValid() || amount <= 0 || area.isEmpty()) return;
+        const auto scale = (double) g.getInternalContext().getPhysicalPixelScaleFactor();
+        const int w = juce::jmax (1, juce::roundToInt (area.getWidth() * scale)), h = juce::jmax (1, juce::roundToInt (area.getHeight() * scale));
+        if (kept.from != image || kept.area != area || kept.w != w || kept.h != h || kept.crop != crop)
+        {
+            auto part = image.getBounds().toDouble();   // what is seen of the image, in its own pixels
+            if (crop)
+            {
+                const double k = juce::jmin (part.getWidth() / area.getWidth(), part.getHeight() / area.getHeight());
+                part = part.withSizeKeepingCentre (area.getWidth() * k, area.getHeight() * k);
+            }
+            kept = { image, resample (image, part, w, h), area, w, h, crop };
+        }
         const juce::Graphics::ScopedSaveState state (g);
         g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
         g.setOpacity (juce::jmin (1.0f, amount));
-        g.drawImage (image, area, crop ? juce::RectanglePlacement (juce::RectanglePlacement::centred | juce::RectanglePlacement::fillDestination)
-                                       : juce::RectanglePlacement (juce::RectanglePlacement::stretchToFit));
+        g.drawImage (kept.fitted, area, juce::RectanglePlacement (juce::RectanglePlacement::stretchToFit));
+    }
+
+    /** An area of an image scaled to w x h (from Slicer). Each pixel is the average of all that it covers: JUCE's own filter looks
+        only at the nearest pixels, and when reducing, some lines of a score nearly disappear and others come out black. */
+    static juce::Image resample (const juce::Image& source, juce::Rectangle<double> area, int w, int h)
+    {
+        if (! source.isValid() || w < 1 || h < 1) return {};
+        if (area == source.getBounds().toDouble() && w == source.getWidth() && h == source.getHeight()) return source;
+        const auto across = makeTaps (area.getX(), area.getWidth(), source.getWidth(), w), down = makeTaps (area.getY(), area.getHeight(), source.getHeight(), h);
+        juce::Image out (source.getFormat(), w, h, false, juce::SoftwareImageType());
+        const juce::Image::BitmapData s (source, juce::Image::BitmapData::readOnly);
+        juce::Image::BitmapData d (out, juce::Image::BitmapData::writeOnly);
+        const int ch = source.isARGB() ? 4 : source.isRGB() ? 3 : 1;
+
+        // one output row at a time; the source rows already scaled across are kept while they are needed
+        const size_t rowSize = (size_t) (w * ch);
+        size_t most = 1;
+        for (auto& t : down) most = juce::jmax (most, t.weights.size());
+        std::vector<std::vector<float>> rows (most + 1, std::vector<float> (rowSize));
+        std::vector<int> rowOf (most + 1, -1);
+        std::vector<float> acc (rowSize);
+        for (int y = 0; y < h; ++y)
+        {
+            const auto& t = down[(size_t) y];
+            std::fill (acc.begin(), acc.end(), 0.0f);
+            for (size_t k = 0; k < t.weights.size(); ++k)
+            {
+                const int sy = t.first + (int) k;
+                const size_t slot = (size_t) sy % rows.size();
+                auto& row = rows[slot];
+                if (rowOf[slot] != sy)
+                {
+                    rowOf[slot] = sy;
+                    const auto* line = s.getLinePointer (sy);
+                    for (int x = 0; x < w; ++x)
+                    {
+                        const auto& u = across[(size_t) x];
+                        const auto* px = line + u.first * s.pixelStride;
+                        float c[4] {};
+                        for (const float v : u.weights) { for (int q = 0; q < ch; ++q) c[q] += v * (float) px[q]; px += s.pixelStride; }
+                        for (int q = 0; q < ch; ++q) row[(size_t) (x * ch + q)] = c[q];
+                    }
+                }
+                const float v = t.weights[k];
+                for (size_t q = 0; q < rowSize; ++q) acc[q] += v * row[q];
+            }
+            auto* o = d.getLinePointer (y);
+            for (int x = 0; x < w; ++x, o += d.pixelStride)
+                for (int q = 0; q < ch; ++q) o[q] = (juce::uint8) juce::jlimit (0, 255, (int) (acc[(size_t) (x * ch + q)] + 0.5f));
+        }
+        return out;
     }
 
 private:
+    /** Weights of the source pixels that make each output pixel (triangle filter, wider when reducing). */
+    struct Taps { int first = 0; std::vector<float> weights; };
+    static std::vector<Taps> makeTaps (double start, double length, int limit, int n)
+    {
+        std::vector<Taps> all ((size_t) n);
+        const double step = length / n, support = juce::jmax (1.0, step);
+        for (int i = 0; i < n; ++i)
+        {
+            const double centre = start + (i + 0.5) * step - 0.5;
+            const int a = juce::jlimit (0, limit - 1, (int) std::ceil (centre - support)), b = juce::jlimit (a, limit - 1, (int) std::floor (centre + support));
+            auto& t = all[(size_t) i];
+            t.first = a;
+            double sum = 0;
+            for (int k = a; k <= b; ++k)
+            {
+                const double v = juce::jmax (0.0, 1.0 - std::abs (k - centre) / support);
+                t.weights.push_back ((float) v);
+                sum += v;
+            }
+            if (sum <= 0) { t.weights.assign (1, 1.0f); sum = 1; }
+            for (auto& v : t.weights) v = (float) (v / sum);
+        }
+        return all;
+    }
+
     struct Header { int w = 0, h = 0, orientation = 1; };
 
     /** Size and orientation, before decoding: a small damaged file can claim a picture that does not fit in memory. */
@@ -120,15 +212,11 @@ private:
         catch (const std::bad_alloc&) { return {}; }
     }
 
-    static juce::Image shrink (juce::Image image, int side)
+    static juce::Image shrink (const juce::Image& image, int side)
     {
-        auto longest = [&image] { return juce::jmax (image.getWidth(), image.getHeight()); };
-        while (longest() > side * 2)   // by halves first, or thin lines (a score's) get lost
-            image = image.rescaled (juce::jmax (1, image.getWidth() / 2), juce::jmax (1, image.getHeight() / 2), juce::Graphics::highResamplingQuality);
-        if (longest() <= side) return image;
-        const double k = side / (double) longest();
-        return image.rescaled (juce::jmax (1, juce::roundToInt (image.getWidth() * k)), juce::jmax (1, juce::roundToInt (image.getHeight() * k)),
-                               juce::Graphics::highResamplingQuality);
+        const double k = side / (double) juce::jmax (image.getWidth(), image.getHeight());
+        if (k >= 1) return image;
+        return resample (image, image.getBounds().toDouble(), juce::jmax (1, juce::roundToInt (image.getWidth() * k)), juce::jmax (1, juce::roundToInt (image.getHeight() * k)));
     }
 
     /** JUCE ignores the EXIF orientation: without this the photos of a phone would lie on their side. */

@@ -70,6 +70,7 @@ private:
 
     Model& model;
     juce::Image guides;
+    ixi::BackImage::Scaled scaledImage;   // the user's image at the field's size
     juce::String guidesKey;
 
     // Sound: the right button pressed on a spin; a click opens its menu, a drag copies its sound (guide §3)

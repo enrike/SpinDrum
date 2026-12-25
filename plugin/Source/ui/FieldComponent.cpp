@@ -120,7 +120,8 @@ void FieldComponent::paintGuides (Graphics& g)
     Graphics gg (guides);
     gg.fillAll (model.background);
     gg.addTransform (AffineTransform::scale (scale));
-    ixi::BackImage::draw (gg, getLocalBounds().toFloat(), im.image, im.amount, im.crop);
+    ixi::BackImage::draw (gg, getLocalBounds().toFloat(), im.image, im.amount, im.crop, scaledImage);
+    if (! im.image.isValid()) scaledImage = {};   // removed: do not keep its memory
     if (! model.guidesVisible) { show(); return; }
 
     const float W = (float) getWidth(), H = (float) getHeight();

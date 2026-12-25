@@ -256,7 +256,8 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   saving again does not lose it. A file changed since then is read again.
   - Sessions with the copy inside (`data`, no `path`) still open and keep it. The first trial build (ad6253c, never released) kept the
     copies apart in its plugin state (`IMAGE` children): they are given back to their sessions.
-  - The guide's `BackImage.h` (e16c8fc) only reads (`load`, `unpack`), up to 2560 px on the longest side instead of 1600: sharper scores.
+  - The guide's `BackImage.h` (e16c8fc) only reads (`load`, `unpack`), up to 3840 px on the longest side instead of 1600 (153b2d7), and scales it so that the
+    thin lines of a score weigh the same all over; before, some came out with a third of the ink of others.
 - **Dropping**: a folder's pictures are ignored (sample folders often bring a cover). With several images, the first. A session
   dropped with an image: the session first, then the image.
 - The field's cached layer (colour, image, guides) is now drawn at the screen's real scale, so image and guides are sharp on a
