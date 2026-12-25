@@ -462,8 +462,7 @@ void InspectorContent::syncFromModel()
         if (item != nullptr) peaksScratch.assign (item->peaks.begin(), item->peaks.end());
         region.editor.setPeaks (++peaksKey, peaksScratch);
     }
-    region.setInterceptsMouseClicks (! noneSelected, ! noneSelected);
-    region.setAlpha (noneSelected ? 0.4f : 1.0f);
+    region.setHint (noneSelected ? "Select a spin" : "");   // with no spins it stays on: it prepares the first one
     const bool whole = noneSelected && ! sameRegion;
     region.setValues (whole ? 0.0f : shown.regionStart, whole ? 1.0f : shown.regionEnd, item != nullptr ? item->duration : 0.0);
 

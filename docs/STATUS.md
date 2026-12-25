@@ -159,7 +159,11 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   SpinDrum's; its own drawing of Pitch Range is gone (same look), and the background image keeps up to 2560 px. Tests 5/5 on Linux.
 - (2026-12-25) `image-lines` merged into `main` (enrike/SpinDrum#20, Linux Standalone run 51814976164, tried by the owner: OK): the guide's new `BackImage.h` (64c6a94, from Slicer): even thin lines in
   a score, up to 3840 px. Tests 5/5 on Linux, with a new check that failed with the old file.
-- **Guide: dca044f** (ixi-juce-guide `main`, 2026-12-25), all of it in `main`. Every file copied from `templates/` is identical.
+- (2026-12-25) Branch `esc-region-hint` (from `next`), pushed for the owner to try: after Esc the shortcuts go on working (they did nothing until the next
+  click; guide §10, SYNC row 19), and Region says "Select a spin" when none is selected (guide §3, row 20). Tests 5/5 on Linux; Esc tried with real
+  keys in the Standalone, before and after.
+- **Guide: f60a586** (ixi-juce-guide `main`, 2026-12-25); up to dca044f it is in `main`, the rest in `esc-region-hint`. Every file copied from
+  `templates/` is identical.
 - Next work on `next`, from `main`.
 
 ## Pending

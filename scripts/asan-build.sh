@@ -10,9 +10,11 @@
 set -e
 SRC=$(cd "$(dirname "$0")/.." && pwd)
 BUILD=${1:-build-asan}
+# The only C files are JUCE's bundled third-party libraries: libjpeg shifts negative values left (harmless), reached when a test
+# reads or writes a JPG. They are built without UBSan's shift check; every C++ file keeps it.
 F="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
 cmake -S "$SRC" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
-      -DCMAKE_CXX_FLAGS="$F -O1" -DCMAKE_C_FLAGS="$F" -DCMAKE_EXE_LINKER_FLAGS="$F" -DCMAKE_SHARED_LINKER_FLAGS="$F" \
+      -DCMAKE_CXX_FLAGS="$F -O1" -DCMAKE_C_FLAGS="$F -fno-sanitize=shift" -DCMAKE_EXE_LINKER_FLAGS="$F" -DCMAKE_SHARED_LINKER_FLAGS="$F" \
       -DCMAKE_MODULE_LINKER_FLAGS="$F" $CMAKE_ARGS
 cmake --build "$BUILD" --target spindrum_engine_tests spindrum_plugin_tests spindrum_host_tests
 cd "$BUILD"
