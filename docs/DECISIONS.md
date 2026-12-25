@@ -304,5 +304,6 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   and 5, with an off-beat. 3, one note per spin in the minor pentatonic, with turns of 4, 5, 6 and 8 beats, so the melody changes. 4,
   ten spins over the whole range on the harmonic series, up to 40 hits per beat at 180 BPM.
 - They start a tenth of a beat before the first hits, so that something sounds as soon as they load.
+- The owner listened to the four with Rided0 (25 Dec 2026): all OK, only a little loud; every spin is 3 dB lower since.
 - Levels: with one second of sine at full scale, all under 0 dBFS (tested, 20 s each). A long and loud sample overlaps with itself
   more and can go over: there is no limiter, as with any session.
