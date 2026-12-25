@@ -140,19 +140,20 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   they fold (guide b651433; DECISIONS.md "Cards that fold"). Tests 5/5; clicked in the real Standalone under openbox.
 - (2026-12-24) `more-scales` merged into `main` (enrike/SpinDrum#15, Linux Standalone run 51657451983 green): the guide's seven new scales (028d0e3;
   DECISIONS.md "Seven more scales"). Next release: say in its notes that automation of `Scale` may move.
-- (2026-12-24) Branch `background-image`: the guide's background image (DECISIONS.md "Background image"), **linked** since the guide's 83406f6. The
+- (2026-12-25) `background-image` merged into `main` (enrike/SpinDrum#16): the guide's background image (DECISIONS.md "Background image"), **linked** since the guide's 83406f6. The
   first trial build (run 51618063479) still copied it into the sessions. Tried with a score in the real Standalone under openbox (button, full
   screen, reopening). Not tried: a real drop from a file manager, macOS, Windows, inside a DAW.
-- (2026-12-24) Branch `slider-pixels` (from `background-image`): Amount and Start at move pixel by pixel. ThreadSanitizer with the guide's new
+- (2026-12-25) `slider-pixels` merged into `main` (enrike/SpinDrum#17): Amount and Start at move pixel by pixel. ThreadSanitizer with the guide's new
   script, on `background-image` (4f8e294): the plugin tests ran whole, 0 reports, exit 0.
-- (2026-12-24) Branch `session-presets` (from `slider-pixels`): the four presets (DECISIONS.md "Presets"). The owner heard them as audio files: OK, 3 dB lower
-  since. This branch, `slider-pixels` and `background-image` are pushed, waiting for the owner to try the app.
-- **Guide: 83406f6** (ixi-juce-guide `main`, 2026-12-24); the last of it is in the branches
-  `background-image`, `slider-pixels` and `session-presets`, each one on top of the one before. `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
+- (2026-12-25) `session-presets` merged into `main` (enrike/SpinDrum#18, Linux Standalone run 51749955474): the four presets (DECISIONS.md "Presets"). The owner heard them as audio files: OK, 3 dB lower
+  since. Engine and plugin tests pass on
+  Linux; the last run of the host tests was just before the 3 dB. Not built nor tested yet on macOS and Windows: CI by hand on `main`.
+- **Guide: 83406f6** (ixi-juce-guide `main`, 2026-12-24), all of it in `main`. `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
   guide session is reviewing: copy them again when they are in its `main`.
 
 ## Pending
 
+- In a DAW the badge of GENERAL can be cut ("FREE (" for "FREE (HOST STOPPED)"): its width is only set when the panel is laid out.
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply
   to Slicer (its layers share one sample). Merged: enrike/ixi-juce-guide#27.
   Shell is implementing the three rules; Lauki has not answered yet.
