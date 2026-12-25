@@ -167,4 +167,11 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
+- To think about (owner, 2026-12-25), not decided: the **sound sources** of the Circles prototype here too, and in which other apps they make sense.
+  Circles (`web/index.html`) has six per pad: Sample, Lines, Spectral, Breath, Pluck and Klang, with Detune in all of them. First thoughts, to discuss:
+  - SpinDrum: Pluck and Klang fit as they are, struck once per hit and then ringing by themselves; the spin's height already gives the pitch.
+    Lines, Spectral and Breath are continuous in Circles: here they would need an envelope and a length per hit. Region and Reverse only mean
+    something with a Sample.
+  - Other apps: Lauki (pads with pitch and pan) and StockSynth (boxes that play a sample) look like the best candidates; Slicer, Shell and GrainBox
+    work on a recorded sound, so less so. If more than one gets them: one DSP file in the guide's `templates/`, agreed there first.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.
