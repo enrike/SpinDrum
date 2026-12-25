@@ -2,10 +2,10 @@
     ixi audio — a picture of the user's behind the field (guide §3, SETTINGS, "Background image"; from SpinDrum).
     SPDX-License-Identifier: GPL-3.0-or-later
 
-    pack() reads a PNG or JPG file, turns it the way its camera says (EXIF), makes it smaller and gives the copy that
-    sessions carry: a data URL of up to 1600 px and about 600 000 characters. unpack() reads one back. Both take a while:
-    run them off the message and audio threads. draw() paints it over the background colour; do it once, into a cached
-    layer. Images are kept by `id`, a hash of the data, so that the state holds each one once.
+    Sessions link the picture (path and name; SessionStore::resolveFile finds it). load() reads a PNG or JPG file, turns it the
+    way its camera says (EXIF) and makes it no larger than a screen needs. unpack() reads the copy that sessions saved before
+    25 Dec 2026 carry (a data URL). Both take a while: run them off the message and audio threads. draw() paints it over
+    the background colour; do it once, into a cached layer.
 */
 #pragma once
 
@@ -15,35 +15,33 @@ namespace ixi
 {
 struct BackImage
 {
-    static constexpr int kMaxSide = 1600, kMaxChars = 600000;
+    static constexpr int kMaxSide = 2560;   // px in memory, the longest side: about 26 MB at most
     static constexpr float kDefaultAmount = 0.35f;
     static constexpr const char* kExtensions = "png;jpg;jpeg";
     static constexpr const char* kPatterns = "*.png;*.jpg;*.jpeg;*.PNG;*.JPG;*.JPEG";   // upper case too: README §10
 
-    struct Packed
+    struct Picture
     {
-        juce::String id, data;
         juce::Image image;
         float brightness = 1.0f, cover = 1.0f;   // average brightness and opacity: for the ink of what goes on top
         bool ok() const { return image.isValid(); }
     };
 
-    static juce::String idOf (const juce::String& data) { return "i" + juce::String::toHexString (data.hashCode64()); }
-
-    static Packed pack (const juce::File& file)
+    static Picture load (const juce::File& file)
     {
         juce::MemoryBlock bytes;
         if (file.getSize() > 100 * 1024 * 1024 || ! file.loadFileAsData (bytes)) return {};
-        return finish (decode (bytes), {});
+        return measure (decode (bytes));
     }
 
-    static Packed unpack (const juce::String& data)
+    /** `data`: "data:image/...;base64,...", from a session with the copy inside. Keep the text: saving again writes it as it was. */
+    static Picture unpack (const juce::String& data)
     {
         const int comma = data.indexOfChar (',');
-        if (data.length() > 8 * kMaxChars || ! data.startsWith ("data:image/") || comma < 0) return {};
+        if (data.length() > 5000000 || ! data.startsWith ("data:image/") || comma < 0) return {};
         juce::MemoryOutputStream bytes;
         if (! juce::Base64::convertFromBase64 (bytes, data.substring (comma + 1))) return {};
-        return finish (decode (bytes.getMemoryBlock()), data);
+        return measure (decode (bytes.getMemoryBlock()));
     }
 
     /** Stretch: each item stays on the same point of the image at any window size. Crop: fills it, keeping the proportions. */
@@ -152,56 +150,24 @@ private:
         return out;
     }
 
-    static juce::String encode (const juce::Image& image, bool transparent)
-    {
-        juce::MemoryOutputStream bytes;
-        if (transparent) juce::PNGImageFormat().writeImageToStream (image, bytes);
-        else
-        {
-            juce::JPEGImageFormat jpeg;
-            jpeg.setQuality (0.82f);
-            jpeg.writeImageToStream (image, bytes);
-        }
-        return (transparent ? "data:image/png;base64," : "data:image/jpeg;base64,") + juce::Base64::toBase64 (bytes.getData(), bytes.getDataSize());
-    }
-
-    /** `data` empty: makes the copy for the sessions. */
-    static Packed finish (juce::Image image, juce::String data)
+    static Picture measure (const juce::Image& image)
     {
         if (! image.isValid()) return {};
-        Packed p;
+        Picture p;
+        p.image = image;
         double light = 0, alpha = 0;
-        int count = 0, minAlpha = 255;
-        {
-            const juce::Image::BitmapData px (image, juce::Image::BitmapData::readOnly);
-            for (int y = 0; y < px.height; ++y)
-                for (int x = 0; x < px.width; ++x)
-                {
-                    const auto c = px.getPixelColour (x, y);
-                    minAlpha = juce::jmin (minAlpha, (int) c.getAlpha());
-                    if ((x | y) % 8 != 0) continue;
-                    light += c.getPerceivedBrightness() * c.getFloatAlpha();
-                    alpha += c.getFloatAlpha();
-                    ++count;
-                }
-        }
-        const bool transparent = minAlpha < 255;
+        int count = 0;
+        const juce::Image::BitmapData px (image, juce::Image::BitmapData::readOnly);
+        for (int y = 0; y < px.height; y += 8)
+            for (int x = 0; x < px.width; x += 8)
+            {
+                const auto c = px.getPixelColour (x, y);
+                light += c.getPerceivedBrightness() * c.getFloatAlpha();
+                alpha += c.getFloatAlpha();
+                ++count;
+            }
         if (alpha > 0) p.brightness = (float) (light / alpha);
         p.cover = (float) (alpha / juce::jmax (1, count));
-        if (data.isEmpty())
-        {
-            if (! transparent) image = image.convertedToFormat (juce::Image::RGB);
-            data = encode (image, transparent);
-            for (int side = juce::jmax (image.getWidth(), image.getHeight()); data.length() > kMaxChars && side > 200;)
-            {
-                side = juce::roundToInt (side * 0.85);
-                image = shrink (image, side);
-                data = encode (image, transparent);
-            }
-        }
-        p.id = idOf (data);
-        p.data = std::move (data);
-        p.image = image;
         return p;
     }
 };

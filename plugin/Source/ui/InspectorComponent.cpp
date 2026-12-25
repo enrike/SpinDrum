@@ -6,31 +6,6 @@ namespace spindrum
 using namespace juce;
 using namespace ixi::ui;
 
-// ---------------------------------------------------------------- look: two-value slider
-void SpinDrumLookAndFeel::drawLinearSlider (Graphics& g, int x, int y, int w, int h, float pos, float minPos, float maxPos,
-                                            Slider::SliderStyle style, Slider& s)
-{
-    if (style != Slider::TwoValueHorizontal)
-    {
-        IxiLookAndFeel::drawLinearSlider (g, x, y, w, h, pos, minPos, maxPos, style, s);
-        return;
-    }
-    const float cy = (float) y + (float) h * 0.5f;
-    auto track = Rectangle<float> ((float) x, cy - 2.0f, (float) w, 4.0f);
-    g.setColour (slate200);
-    g.fillRoundedRectangle (track, 2.0f);
-    g.setColour (fg);
-    g.fillRect (Rectangle<float> (minPos, cy - 2.0f, maxPos - minPos, 4.0f));
-    const float r = 6.5f;
-    for (float p : { minPos, maxPos })
-    {
-        g.setColour (s.isMouseOverOrDragging() ? slate700 : fg);
-        g.fillEllipse (p - r, cy - r, r * 2, r * 2);
-        g.setColour (Colours::white);
-        g.drawEllipse (p - r + 0.5f, cy - r + 0.5f, r * 2 - 1, r * 2 - 1, 1.0f);
-    }
-}
-
 // ---------------------------------------------------------------- RecMeter (from Lauki)
 static constexpr float RM_MIN = -60, RM_MAX = 6, RM_FLOOR = -90, RM_FALL = 22;
 
@@ -96,6 +71,8 @@ static String turnSeconds (float beats, double bpm)
 
 InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, bool isPlugin) : model (m), apvts (a), plugin (isPlugin)
 {
+    // a click on the background, a label or a button: or JUCE gives the focus to the first menu (Turn), and it takes the arrows
+    setMouseClickGrabsKeyboardFocus (false);
     auto add = [this] (std::initializer_list<Component*> cs) { for (auto* c : cs) addAndMakeVisible (c); };
     auto initRow = [&] (ToggleRow& r, const String& name, const String& tip)
     {
@@ -326,7 +303,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     settingsHead.alsoOn (settingsBadge);
     resetBtn.setTooltip ("Back to the default settings (keeps the spins, the samples and the session list)");
     resetBtn.onConfirm = [this] { model.resetToDefault(); };
-    sessionRow.onSelect = [this] (int i) { model.notifyToast (model.selectSession (i)); };
+    sessionRow.onSelect = [this] (int i) { const auto msg = model.selectSession (i); model.notifyToast (msg, model.store.messageIsError); };
     sessionRow.onRemove = [this] (int i) { model.notifyToast (model.store.remove (i)); rebuildSessions(); };
     sessionRow.onSave = [this] { if (onSaveSession) onSaveSession(); };
     sessionRow.onImport = [this] { if (onImportSession) onImportSession(); };
@@ -515,6 +492,8 @@ void InspectorContent::syncParams()
     else if (model.isSynced()) clockBadge.set ("FOLLOWING HOST", Badge::Tone::ok);
     else clockBadge.set (sync ? "FREE (HOST STOPPED)" : "FREE", Badge::Tone::neutral);
     clockBadge.setTooltip (plugin ? "Where the spins take their time from now" : "The standalone always runs on its own tempo");
+    if (const int bw = clockBadge.getIdealWidth(); clockBadge.getWidth() != bw && ! cards.empty())
+        clockBadge.setBounds (clockBadge.getRight() - bw, clockBadge.getY(), bw, clockBadge.getHeight());
 
     const int lo = (int) std::lround (model.param ("pitchMin")), hi = (int) std::lround (model.param ("pitchMax"));
     pitchRange.setMinAndMaxValues (lo, std::max (hi, lo + 1), dontSendNotification);

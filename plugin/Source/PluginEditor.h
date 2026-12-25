@@ -44,10 +44,11 @@ public:
     spindrum::TopBar& getTopBar() { return topBar; }
     /** Sessions and audio; `onSpin` >= 0: the audio was dropped on that spin (it, or its selection, gets the first). */
     void openFiles (const juce::Array<juce::File>& files, int onSpin = -1);
+    void sessionsImported (int index, const juce::String& msg);
 
 private:
     void timerCallback() override;
-    void toast (const juce::String& s) override { toastView.show (s); toastView.toFront (false); }
+    void toast (const juce::String& s, bool isError = false) override { toastView.show (s, isError); toastView.toFront (false); }
     void toggleInspector();
     void setFull (bool on);            // only the field (guide §3 "Full screen"); not saved anywhere
     void toggleGuides();
@@ -59,7 +60,7 @@ private:
     int heldDigit() const;
 
     SpinDrumProcessor& proc;
-    spindrum::SpinDrumLookAndFeel lnf;
+    ixi::ui::IxiLookAndFeel lnf;
     spindrum::TopBar topBar;
     spindrum::FieldComponent field;
     spindrum::InspectorComponent inspector;

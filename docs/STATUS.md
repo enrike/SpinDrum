@@ -140,16 +140,24 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   they fold (guide b651433; DECISIONS.md "Cards that fold"). Tests 5/5; clicked in the real Standalone under openbox.
 - (2026-12-24) `more-scales` merged into `main` (enrike/SpinDrum#15, Linux Standalone run 51657451983 green): the guide's seven new scales (028d0e3;
   DECISIONS.md "Seven more scales"). Next release: say in its notes that automation of `Scale` may move.
-- (2026-12-24) Branch `background-image`: the guide's background image (DECISIONS.md "Background image"), **linked** since the guide's 83406f6. The
+- (2026-12-25) `background-image` merged into `main` (enrike/SpinDrum#16): the guide's background image (DECISIONS.md "Background image"), **linked** since the guide's 83406f6. The
   first trial build (run 51618063479) still copied it into the sessions. Tried with a score in the real Standalone under openbox (button, full
   screen, reopening). Not tried: a real drop from a file manager, macOS, Windows, inside a DAW.
-- (2026-12-24) Branch `slider-pixels` (from `background-image`): Amount and Start at move pixel by pixel. ThreadSanitizer with the guide's new
+- (2026-12-25) `slider-pixels` merged into `main` (enrike/SpinDrum#17): Amount and Start at move pixel by pixel. ThreadSanitizer with the guide's new
   script, on `background-image` (4f8e294): the plugin tests ran whole, 0 reports, exit 0.
-- (2026-12-24) Branch `session-presets` (from `slider-pixels`): the four presets (DECISIONS.md "Presets"). The owner heard them as audio files: OK, 3 dB lower
-  since. This branch, `slider-pixels` and `background-image` are pushed, waiting for the owner to try the app.
-- **Guide: 83406f6** (ixi-juce-guide `main`, 2026-12-24); the last of it is in the branches
-  `background-image`, `slider-pixels` and `session-presets`, each one on top of the one before. `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
-  guide session is reviewing: copy them again when they are in its `main`.
+- (2026-12-25) `session-presets` merged into `main` (enrike/SpinDrum#18, Linux Standalone run 51749955474): the four presets (DECISIONS.md "Presets"). The owner heard them as audio files: OK, 3 dB lower
+  since. Engine and plugin tests pass on
+  Linux; the last run of the host tests was just before the 3 dB. Full CI on `main`: see below.
+- (2026-12-25) Branch `error-messages` (from `next`), local, not pushed: the guide's red error messages (bc6fc97, 4575aa5; DECISIONS.md "Errors in red"). Tests 5/5 on Linux.
+- (2026-12-25) Full CI of `main` (8af9fbf, manual run 51784704430): all green, Linux, macOS and Windows (every format, tests, pluginval).
+  macOS on the second try: the first time no hosted arm64 runner was free. Its package is not notarized.
+- (2026-12-25) Branch `panel-fixes` (on top of `error-messages`), local, not pushed: the badge of GENERAL is as wide as its text ("FREE (" in a
+  DAW), and a click on the panel (background, labels, buttons) no longer gives the keyboard focus to the Turn menu. Tests 5/5 on Linux; the focus
+  tried with real clicks and arrow keys in the Standalone, before and after; the badge not seen in a real DAW.
+- (2026-12-25) Branch `shared-widgets` (on top of `panel-fixes`), local, not pushed: the guide's `IxiUiKit.h` and `BackImage.h` (e16c8fc) replace
+  SpinDrum's; its own drawing of Pitch Range is gone (same look), and the background image keeps up to 2560 px. Tests 5/5 on Linux.
+- **Guide: e16c8fc** (ixi-juce-guide `main`, 2026-12-25); up to 83406f6 it is in `main`, the rest in `error-messages`, `panel-fixes` and
+  `shared-widgets`. Every file copied from `templates/` is identical.
 
 ## Pending
 
@@ -158,7 +166,12 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   Shell is implementing the three rules; Lauki has not answered yet.
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
-- Found, not fixed (older than the folding cards): a click on an empty part of the panel gives the keyboard focus to the
-  Turn menu, which then takes the arrow keys. The title lines of the cards that fold do not do it.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
+- To think about (owner, 2026-12-25), not decided: the **sound sources** of the Circles prototype here too, and in which other apps they make sense.
+  Circles (`web/index.html`) has six per pad: Sample, Lines, Spectral, Breath, Pluck and Klang, with Detune in all of them. First thoughts, to discuss:
+  - SpinDrum: Pluck and Klang fit as they are, struck once per hit and then ringing by themselves; the spin's height already gives the pitch.
+    Lines, Spectral and Breath are continuous in Circles: here they would need an envelope and a length per hit. Region and Reverse only mean
+    something with a Sample.
+  - Other apps: Lauki (pads with pitch and pan) and StockSynth (boxes that play a sample) look like the best candidates; Slicer, Shell and GrainBox
+    work on a recorded sound, so less so. If more than one gets them: one DSP file in the guide's `templates/`, agreed there first.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.

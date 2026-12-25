@@ -11,14 +11,6 @@
 namespace spindrum
 {
 
-/** The shared look + a two-value slider (pitch range). */
-class SpinDrumLookAndFeel : public ixi::ui::IxiLookAndFeel
-{
-public:
-    void drawLinearSlider (juce::Graphics&, int x, int y, int w, int h, float pos, float minPos, float maxPos,
-                           juce::Slider::SliderStyle, juce::Slider&) override;
-};
-
 /** SAMPLING card meter: the chosen source (one bar if mono) with the Start at level (from Lauki). */
 class RecMeter : public juce::Component, public juce::SettableTooltipClient
 {
@@ -167,6 +159,8 @@ class InspectorComponent : public juce::Component
 public:
     InspectorComponent (Model& m, juce::AudioProcessorValueTreeState& a, bool isPlugin) : content (m, a, isPlugin)
     {
+        setMouseClickGrabsKeyboardFocus (false);   // as the content: also under it
+        viewport.setMouseClickGrabsKeyboardFocus (false);
         viewport.setViewedComponent (&content, false);
         viewport.setScrollBarsShown (true, false);
         viewport.setScrollBarThickness (8);

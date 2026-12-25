@@ -467,20 +467,28 @@ public:
         label.setFont (getComboBoxFont (box));
     }
 
-    void drawLinearSlider (juce::Graphics& g, int x, int y, int w, int h, float sliderPos, float, float,
-                           const juce::Slider::SliderStyle, juce::Slider& s) override
+    /** One thumb, or two (TwoValueHorizontal: Pitch Range): the same round one. */
+    void drawLinearSlider (juce::Graphics& g, int x, int y, int w, int h, float sliderPos, float minPos, float maxPos,
+                           const juce::Slider::SliderStyle style, juce::Slider& s) override
     {
+        const bool two = style == juce::Slider::TwoValueHorizontal;
         const float cy = (float) y + (float) h * 0.5f;
         auto track = juce::Rectangle<float> ((float) x, cy - 2.0f, (float) w, 4.0f);
         g.setColour (slate200);
         g.fillRoundedRectangle (track, 2.0f);
         g.setColour (fg);
-        g.fillRoundedRectangle (track.withRight (sliderPos), 2.0f);
+        if (two) g.fillRect (juce::Rectangle<float> (minPos, cy - 2.0f, maxPos - minPos, 4.0f));
+        else     g.fillRoundedRectangle (track.withRight (sliderPos), 2.0f);
         const float r = 6.5f;
-        g.setColour (s.isMouseOverOrDragging() ? slate700 : fg);
-        g.fillEllipse (sliderPos - r, cy - r, r * 2, r * 2);
-        g.setColour (juce::Colours::white);
-        g.drawEllipse (sliderPos - r + 0.5f, cy - r + 0.5f, r * 2 - 1, r * 2 - 1, 1.0f);
+        auto thumb = [&] (float p)
+        {
+            g.setColour (s.isMouseOverOrDragging() ? slate700 : fg);
+            g.fillEllipse (p - r, cy - r, r * 2, r * 2);
+            g.setColour (juce::Colours::white);
+            g.drawEllipse (p - r + 0.5f, cy - r + 0.5f, r * 2 - 1, r * 2 - 1, 1.0f);
+        };
+        if (two) { thumb (minPos); thumb (maxPos); }
+        else     thumb (sliderPos);
     }
 
     int getSliderThumbRadius (juce::Slider&) override { return 7; }

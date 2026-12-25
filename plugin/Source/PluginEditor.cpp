@@ -319,33 +319,31 @@ void SpinDrumEditor::filesDropped (const StringArray& paths, int x, int y)
     if (const auto images = imagesIn (paths); ! images.isEmpty()) proc.model.loadFieldImage (images.getFirst());
 }
 
+/** After the dialog or a drop: opens the first session added and says both things. */
+void SpinDrumEditor::sessionsImported (int index, const String& msg)
+{
+    auto& m = proc.model;
+    String text = msg;
+    bool isError = m.store.messageIsError;   // of the import; selecting sets it again
+    if (index >= 0)
+    {
+        text = m.selectSession (index) + " " + msg;
+        isError = isError || m.store.messageIsError;
+    }
+    m.notifySessions();
+    m.notifyToast (text, isError);
+}
+
 void SpinDrumEditor::openFiles (const Array<File>& files, int onSpin)
 {
     auto& model = proc.model;
-    Array<File> audio;
-    String firstKey;
-    StringArray skipped;
-    int count = 0;
-    for (auto& f : files)
+    Array<File> audio, sessions;
+    for (auto& f : files) (f.hasFileExtension ("json") ? sessions : audio).add (f);
+    if (! sessions.isEmpty())
     {
-        if (! f.hasFileExtension ("json")) { audio.add (f); continue; }
-        const auto parsed = JSON::parse (f.loadFileAsString());
-        if (! model.store.isSessionObject (parsed)) { skipped.add (f.getFileName()); continue; }
-        {
-            const ScopedLock sl (model.store.lock);
-            model.store.sessions[f.getFileName()] = { f, parsed };
-        }
-        if (firstKey.isEmpty()) firstKey = f.getFileName();
-        ++count;
-    }
-    if (count > 0 || ! skipped.isEmpty())
-    {
-        int index = -1, i = 0;
-        for (auto& [key, e] : model.store.sessions) { if (key == firstKey) index = i; ++i; }
-        String msg = index >= 0 ? model.selectSession (index) : String ("Nothing imported.");
-        if (! skipped.isEmpty()) msg << " Not SpinDrum sessions: " << skipped.joinIntoString (", ") << ".";
-        model.notifySessions();
-        model.notifyToast (msg);
+        int index = -1;
+        const auto msg = model.store.importFiles (sessions, index);
+        sessionsImported (index, msg);
     }
     if (! audio.isEmpty()) model.importAudioFiles (audio, onSpin >= 0 ? model.dropTargets (onSpin) : std::vector<int> {});
 }
@@ -381,7 +379,7 @@ void SpinDrumEditor::saveSession()
     {
         if (safe == nullptr) return;
         safe->proc.model.notifySessions();
-        safe->proc.model.notifyToast (msg);
+        safe->proc.model.notifyToast (msg, safe->proc.model.store.messageIsError);
     });
 }
 
@@ -391,10 +389,6 @@ void SpinDrumEditor::importSession()
     proc.model.store.importWithDialog (chooser, lastSessionDir, [safe] (int index, const String& msg)
     {
         if (safe == nullptr) return;
-        auto& m = safe->proc.model;
-        String text = msg;
-        if (index >= 0) text = m.selectSession (index) + " " + msg;
-        m.notifySessions();
-        m.notifyToast (text);
+        safe->sessionsImported (index, msg);
     });
 }

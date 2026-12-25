@@ -71,7 +71,7 @@ struct Runner : private Timer
     File imageFile, loud;
     MemoryBlock stateBlock;
     std::function<void()> onDone;
-    struct ToastCatcher : Model::Listener { String last; void toast (const String& t) override { last = t; } } toasts;
+    struct ToastCatcher : Model::Listener { String last; bool error = false; void toast (const String& t, bool e) override { last = t; error = e; } } toasts;
 
     float render (int blocks, SpinDrumProcessor& p, float* peakR = nullptr)
     {
@@ -648,6 +648,7 @@ struct Runner : private Timer
                 if (! waitFor (toasts.last.contains ("longer than"), "long file refused")) return;
                 check (toasts.last.contains ("long.wav is longer than " + String (MAX_SAMPLE_MINUTES) + " minutes"),
                        "long file refused: " + toasts.last);
+                check (toasts.error && editor->getToast().isError(), "long file refused: an error message (red)");
                 check ((int) proc->model.library.size() == libraryBefore, "long file: not in the library");
                 ++step; return;
             }
@@ -853,12 +854,28 @@ struct Runner : private Timer
             }
             case 22:
             {
+                {
+                    // the panel as in a DAW: the badge of GENERAL is as wide as its text, also when it changes
+                    InspectorContent daw (m, proc->apvts, true);
+                    const bool before = m.param ("sync") >= 0.5f;
+                    m.setParam ("sync", 0.0f); daw.syncParams(); daw.resized();
+                    const int right = daw.clockBadge.getRight();
+                    m.setParam ("sync", 1.0f); daw.syncParams();
+                    check (daw.clockBadge.getText() == "FREE (HOST STOPPED)" && daw.clockBadge.getWidth() == daw.clockBadge.getIdealWidth()
+                               && daw.clockBadge.getRight() == right, "GENERAL's badge is never cut");
+                    m.setParam ("sync", before ? 1.0f : 0.0f);
+                    // JUCE asks each parent in turn: here it stops, instead of giving the focus to the first menu (Turn)
+                    check (! daw.getMouseClickGrabsKeyboardFocus() && ! editor->getInspector().getMouseClickGrabsKeyboardFocus(), "a click on the panel does not move the keyboard focus");
+                }
                 // ---- full screen (guide §3): only the field; Esc leaves it without stopping the sound
                 auto& e = *editor;
                 auto& field = e.getField();
                 auto release = [&e] { e.keyStateChanged (false); };   // the synthetic keys are never really down
                 const auto normal = field.getBounds();
                 check (! e.isFull() && e.getTopBar().isVisible(), "the editor opens with its controls");
+                // an error of the steps before would keep this message waiting: let it go
+                e.getToast().clock = [] { return Time::getMillisecondCounterHiRes() + 10000.0; };
+                e.getToast().update();
                 e.keyPressed (KeyPress ('v', ModifierKeys(), 'v'));
                 check (e.isFull() && field.getBounds() == e.getLocalBounds() && ! e.getTopBar().isVisible() && ! e.getInspector().isVisible(),
                        "V: only the field");
@@ -1125,6 +1142,7 @@ struct Runner : private Timer
             {
                 if (! waitFor (! m.isLoadingImage() && proc2->model.fieldImage.image.isValid(), "image back from the plugin state")) return;
                 check (toasts.last.contains ("Could not read \"bad.jpg\"") && m.hasFieldImage() && m.fieldImage.name == "Score.PNG", "a bad file: a toast, and the image stays");
+                check (toasts.error, "a bad file: an error message (red)");
                 auto& m2 = proc2->model;
                 check (m2.fieldImage.name == "Score.PNG" && m2.fieldImage.crop && std::abs (m2.fieldImage.amount - 0.5f) < 0.001f
                            && m2.fieldImage.image.getWidth() == 400, "state: the image, Amount and Fit");
@@ -1155,13 +1173,23 @@ struct Runner : private Timer
                     Image::BitmapData px (noise, Image::BitmapData::writeOnly);
                     for (int y = 0; y < px.height; ++y) for (int x = 0; x < px.width; ++x) px.setPixelColour (x, y, Colour ((uint32) rnd.nextInt() | 0xff000000u));
                 }
-                const auto big = ixi::BackImage::pack (write (noise, "noise.jpg", true));
-                check (big.ok() && big.data.length() <= ixi::BackImage::kMaxChars && big.image.getWidth() <= 1600,
-                       "a big photo: " + String (big.image.getWidth()) + "x" + String (big.image.getHeight()) + ", " + String (big.data.length()) + " characters");
+                const auto big = ixi::BackImage::load (write (noise, "noise.jpg", true));
+                check (big.ok() && big.image.getWidth() == ixi::BackImage::kMaxSide,
+                       "a big photo: " + String (big.image.getWidth()) + "x" + String (big.image.getHeight()));
+                // the copy that older sessions carry: up to about 600 000 characters
+                auto copyOf = [] (const File& f, const String& type)
+                {
+                    MemoryBlock bytes;
+                    f.loadFileAsData (bytes);
+                    return "data:image/" + type + ";base64," + Base64::toBase64 (bytes.getData(), bytes.getSize());
+                };
+                const String copy = copyOf (write (noise.getClippedImage ({ 0, 0, 800, 600 }).createCopy(), "copy.jpg", true), "jpeg"), copyKey ("i1234");
+                check (copy.length() > 300000 && ixi::BackImage::unpack (copy).image.getWidth() == 800, "a large copy is read: " + String (copy.length()) + " characters");
                 Image clear (Image::ARGB, 60, 40, true, SoftwareImageType());
                 { Graphics g (clear); g.setColour (Colours::black); g.fillRect (0, 0, 30, 40); }
-                const auto png = ixi::BackImage::pack (write (clear, "clear.png", false));
-                check (png.data.startsWith ("data:image/png") && ixi::BackImage::unpack (png.data).image.getPixelAt (50, 20).getAlpha() == 0
+                const auto clearFile = write (clear, "clear.png", false);
+                const auto png = ixi::BackImage::load (clearFile);
+                check (png.image.getPixelAt (50, 20).getAlpha() == 0 && ixi::BackImage::unpack (copyOf (clearFile, "png")).image.getPixelAt (50, 20).getAlpha() == 0
                            && std::abs (png.cover - 0.5f) < 0.1f && png.brightness < 0.1f, "a transparent PNG stays transparent");
                 // EXIF 6: the left edge of the stored picture is the top of the real one
                 Image half (Image::RGB, 160, 80, true, SoftwareImageType());
@@ -1174,7 +1202,7 @@ struct Runner : private Timer
                 exif.append (addBytesToPointer (plain.getData(), 2), plain.getSize() - 2);
                 auto turned = dir.getChildFile ("phone.jpg");
                 turned.replaceWithData (exif.getData(), exif.getSize());
-                const auto up = ixi::BackImage::pack (turned).image;
+                const auto up = ixi::BackImage::load (turned).image;
                 check (up.getWidth() == 80 && up.getHeight() == 160 && isColour (up.getPixelAt (40, 20), true) && isColour (up.getPixelAt (40, 140), false),
                        "a phone's photo stands upright (" + String (up.getWidth()) + "x" + String (up.getHeight()) + ")");
                 MemoryBlock huge;
@@ -1182,7 +1210,7 @@ struct Runner : private Timer
                 huge[17] = 1;   // 65 000 px wide and more
                 auto liar = dir.getChildFile ("liar.png");
                 liar.replaceWithData (huge.getData(), huge.getSize());
-                check (! ixi::BackImage::pack (liar).ok() && ! ixi::BackImage::unpack ("data:image/png;base64,AAAA").ok() && ! ixi::BackImage::unpack ("x").ok(), "damaged images are refused");
+                check (! ixi::BackImage::load (liar).ok() && ! ixi::BackImage::unpack ("data:image/png;base64,AAAA").ok() && ! ixi::BackImage::unpack ("x").ok(), "damaged images are refused");
                 // not found: the plain colour, its name in the toast, and the link stays
                 auto& ct = editor->getInspector().content;
                 auto* link = savedSession["settings"]["image"].getDynamicObject();
@@ -1194,6 +1222,33 @@ struct Runner : private Timer
                 }
                 const auto lost = m.selectSession ((int) std::distance (m.store.sessions.begin(), m.store.sessions.find ("img-lost.json")));
                 check (lost.contains ("background image not found: Lost score.png"), "an image not found is told: " + lost);
+                {
+                    // the same from the SESSIONS card: red; a session with nothing missing: not
+                    auto indexOf = [&m] (const char* key) { return (int) std::distance (m.store.sessions.begin(), m.store.sessions.find (key)); };
+                    ct.sessionRow.onSelect (indexOf ("img-lost.json"));
+                    check (toasts.error && toasts.last.contains ("Lost score.png") && editor->getToast().isError(), "something missing in a session: an error message (red)");
+                    snapshot ("editor_error@2x.png", 2.0f);
+                    m.store.sessions["img-refused.json"] = { File(), JSON::parse ("{\"app\":\"SpinDrum\"}") };
+                    ct.sessionRow.onSelect (indexOf ("img-refused.json"));
+                    check (toasts.error && toasts.last.startsWith ("Could not apply"), "a session that cannot be applied: an error message (red): " + toasts.last);
+                    m.store.sessions.erase ("img-refused.json");
+                    // dropped on the window: a file that is not a session of the app, alone and next to a good one
+                    auto other = dir.getChildFile ("other.json"), good = dir.getChildFile ("img-good.json");
+                    other.replaceWithText ("{\"app\":\"Slicer\"}");
+                    editor->openFiles ({ other }, -1);
+                    check (toasts.error && toasts.last == "Nothing imported. Not SpinDrum sessions: other.json.", "another app's session dropped: an error message (red): " + toasts.last);
+                    auto noImage = JSON::parse (JSON::toString (savedSession));
+                    noImage["settings"].getDynamicObject()->removeProperty ("image");
+                    good.replaceWithText (JSON::toString (noImage));
+                    editor->openFiles ({ good }, -1);
+                    check (! toasts.error && toasts.last.contains ("Imported 1 session.") && m.store.selected == "img-good.json", "a session dropped: opened, not an error: " + toasts.last);
+                    editor->openFiles ({ good, other }, -1);
+                    check (toasts.error && m.store.selected == "img-good.json", "with another app's: opened, and the message is red: " + toasts.last);
+                    m.store.sessions.erase ("img-good.json");
+                    m.notifyToast ("Loaded.");
+                    check (! toasts.error && editor->getToast().isError(), "a normal message waits for the error");
+                    ct.sessionRow.onSelect (indexOf ("img-lost.json"));
+                }
                 check (m.hasFieldImage() && ! m.fieldImage.image.isValid() && ct.imageBtn.getButtonText().startsWith ("Lost") && ct.imageXBtn.isVisible()
                            && m.toSessionJson()["settings"]["image"]["path"].toString() == "/nowhere/Lost score.png", "its link stays: the name, the x, and saving again keeps it");
                 imageFile.copyFileTo (dir.getChildFile ("Lost score.png"));
@@ -1201,20 +1256,20 @@ struct Runner : private Timer
                 check (m.fieldImage.path == dir.getChildFile ("Lost score.png").getFullPathName(), "found by its name next to the session file");
                 // sessions saved with the copy inside, before the link; the state is written every second: quick also with the largest one
                 link->removeProperty ("path");
-                link->setProperty ("data", big.data);
+                link->setProperty ("data", copy);
                 m.applySessionJson (savedSession, {});
-                check (m.hasFieldImage() && m.toSessionJson()["settings"]["image"]["data"].toString() == big.data
+                check (m.hasFieldImage() && m.toSessionJson()["settings"]["image"]["data"].toString() == copy
                            && ! m.toSessionJson()["settings"]["image"].hasProperty ("path"), "a session with the copy inside keeps it");
                 {
                     // the trial build of 24 Dec 2026: the copies apart in the state
                     auto apart = JSON::parse (JSON::toString (savedSession));
                     apart["settings"]["image"].getDynamicObject()->removeProperty ("data");
-                    apart["settings"]["image"].getDynamicObject()->setProperty ("id", big.id);
+                    apart["settings"]["image"].getDynamicObject()->setProperty ("id", copyKey);
                     auto tree = m.toValueTree();
                     tree.setProperty ("session", JSON::toString (apart, true), nullptr);
-                    tree.appendChild (ValueTree ("IMAGE", { { "id", big.id }, { "data", big.data } }), nullptr);
+                    tree.appendChild (ValueTree ("IMAGE", { { "id", copyKey }, { "data", copy } }), nullptr);
                     m2.fromValueTree (tree);
-                    check (m2.fieldImage.data == big.data, "a state of the trial build gives the copy back");
+                    check (m2.fieldImage.data == copy, "a state of the trial build gives the copy back");
                 }
                 const auto t0 = Time::getMillisecondCounterHiRes();
                 for (int i = 0; i < 5; ++i) { MemoryBlock mb; proc->getStateInformation (mb); }
@@ -1344,6 +1399,7 @@ struct Runner : private Timer
                 bool silent = ! m2.spins.empty();
                 for (auto& s : m2.spins) silent = silent && s.sampleId == 0;
                 check (silent && msg == "Preset \"1 Calm\" loaded. Load a sample to hear it.", "nothing loaded: silent, and it says so: " + msg);
+                check (! m2.store.messageIsError, "nothing loaded: not an error");
                 m2.importAudioFiles ({ rided });
                 ++step; return;
             }
@@ -1354,6 +1410,7 @@ struct Runner : private Timer
                 bool all = true;
                 for (auto& s : m2.spins) all = all && s.sampleId == m2.library[0]->id;
                 check (all && toasts.last.contains ("the 4 spins play it"), "the first sample loaded goes to the preset's spins: " + toasts.last);
+                check (! toasts.error, "a sample loaded: not an error message");
                 loud = writeSine (dir, "loud.wav", 48000, 1.0, 440, 1, 1.0f);
                 m2.importAudioFiles ({ loud });
                 ++step; return;
