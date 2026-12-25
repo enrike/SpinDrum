@@ -1040,7 +1040,7 @@ bool Model::isFieldDark() const
 }
 
 /** Decoding and scaling are slow: on the loader's thread. Only the last request counts. */
-void Model::readImage (std::function<ixi::BackImage::Packed()> read, std::function<void (ixi::BackImage::Packed)> done)
+void Model::readImage (std::function<ixi::BackImage::Picture()> read, std::function<void (ixi::BackImage::Picture)> done)
 {
     WeakReference<Model> weak (this);
     const int request = ++imageRequest;
@@ -1061,7 +1061,10 @@ void Model::readImage (std::function<ixi::BackImage::Packed()> read, std::functi
 /** Changes when the file does, so that a corrected score is read again. */
 static String linkId (const File& f) { return f.getFullPathName() + "|" + String (f.getLastModificationTime().toMilliseconds()); }
 
-void Model::setImage (const ixi::BackImage::Packed& p)
+/** The same for the copy inside an older session. */
+static String copyId (const String& data) { return "i" + String::toHexString (data.hashCode64()); }
+
+void Model::setImage (const ixi::BackImage::Picture& p)
 {
     fieldImage.image = p.image;
     fieldImage.brightness = p.brightness;
@@ -1071,8 +1074,8 @@ void Model::setImage (const ixi::BackImage::Packed& p)
 
 void Model::loadFieldImage (const File& file)
 {
-    readImage ([file] { return ixi::BackImage::pack (file); },
-               [this, file] (ixi::BackImage::Packed p)
+    readImage ([file] { return ixi::BackImage::load (file); },
+               [this, file] (ixi::BackImage::Picture p)
                {
                    if (! p.ok()) { notifyToast ("Could not read \"" + file.getFileName() + "\" as an image (PNG or JPG).", true); return; }
                    fieldImage.name = file.getFileName();
@@ -1113,7 +1116,7 @@ void Model::imageFromJson (const var& v, const File& sessionFile)
     if (! v.isObject() || (name.isEmpty() && data.isEmpty())) { fieldImage = {}; return; }
 
     const bool found = data.isNotEmpty() || file != File();
-    const String id = data.isNotEmpty() ? ixi::BackImage::idOf (data) : found ? linkId (file) : "missing|" + path + "|" + name;
+    const String id = data.isNotEmpty() ? copyId (data) : found ? linkId (file) : "missing|" + path + "|" + name;
     if (fieldImage.id != id) fieldImage.image = {};
     fieldImage.id = id;
     fieldImage.name = name;
@@ -1123,8 +1126,8 @@ void Model::imageFromJson (const var& v, const File& sessionFile)
     fieldImage.crop = v["fit"].toString() == "crop";
     if (! found) { missingImage = name; return; }        // the plain colour; the link stays
     if (fieldImage.image.isValid()) return;
-    readImage ([data, file] { return data.isNotEmpty() ? ixi::BackImage::unpack (data) : ixi::BackImage::pack (file); },
-               [this, name] (ixi::BackImage::Packed p)
+    readImage ([data, file] { return data.isNotEmpty() ? ixi::BackImage::unpack (data) : ixi::BackImage::load (file); },
+               [this, name] (ixi::BackImage::Picture p)
                {
                    if (p.ok()) setImage (p);
                    else notifyToast ("Could not read the background image \"" + name + "\".", true);

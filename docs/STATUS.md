@@ -154,8 +154,10 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-25) Branch `panel-fixes` (on top of `error-messages`), local, not pushed: the badge of GENERAL is as wide as its text ("FREE (" in a
   DAW), and a click on the panel (background, labels, buttons) no longer gives the keyboard focus to the Turn menu. Tests 5/5 on Linux; the focus
   tried with real clicks and arrow keys in the Standalone, before and after; the badge not seen in a real DAW.
-- **Guide: ecf5a07** (ixi-juce-guide `main`, 2026-12-25); up to 83406f6 it is in `main`, the rest in `error-messages` and `panel-fixes`. `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
-  guide session is reviewing: copy them again when they are in its `main`.
+- (2026-12-25) Branch `shared-widgets` (on top of `panel-fixes`), local, not pushed: the guide's `IxiUiKit.h` and `BackImage.h` (e16c8fc) replace
+  SpinDrum's; its own drawing of Pitch Range is gone (same look), and the background image keeps up to 2560 px. Tests 5/5 on Linux.
+- **Guide: e16c8fc** (ixi-juce-guide `main`, 2026-12-25); up to 83406f6 it is in `main`, the rest in `error-messages`, `panel-fixes` and
+  `shared-widgets`. Every file copied from `templates/` is identical.
 
 ## Pending
 

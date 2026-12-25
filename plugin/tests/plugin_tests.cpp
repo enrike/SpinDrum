@@ -1173,13 +1173,23 @@ struct Runner : private Timer
                     Image::BitmapData px (noise, Image::BitmapData::writeOnly);
                     for (int y = 0; y < px.height; ++y) for (int x = 0; x < px.width; ++x) px.setPixelColour (x, y, Colour ((uint32) rnd.nextInt() | 0xff000000u));
                 }
-                const auto big = ixi::BackImage::pack (write (noise, "noise.jpg", true));
-                check (big.ok() && big.data.length() <= ixi::BackImage::kMaxChars && big.image.getWidth() <= 1600,
-                       "a big photo: " + String (big.image.getWidth()) + "x" + String (big.image.getHeight()) + ", " + String (big.data.length()) + " characters");
+                const auto big = ixi::BackImage::load (write (noise, "noise.jpg", true));
+                check (big.ok() && big.image.getWidth() == ixi::BackImage::kMaxSide,
+                       "a big photo: " + String (big.image.getWidth()) + "x" + String (big.image.getHeight()));
+                // the copy that older sessions carry: up to about 600 000 characters
+                auto copyOf = [] (const File& f, const String& type)
+                {
+                    MemoryBlock bytes;
+                    f.loadFileAsData (bytes);
+                    return "data:image/" + type + ";base64," + Base64::toBase64 (bytes.getData(), bytes.getSize());
+                };
+                const String copy = copyOf (write (noise.getClippedImage ({ 0, 0, 800, 600 }).createCopy(), "copy.jpg", true), "jpeg"), copyKey ("i1234");
+                check (copy.length() > 300000 && ixi::BackImage::unpack (copy).image.getWidth() == 800, "a large copy is read: " + String (copy.length()) + " characters");
                 Image clear (Image::ARGB, 60, 40, true, SoftwareImageType());
                 { Graphics g (clear); g.setColour (Colours::black); g.fillRect (0, 0, 30, 40); }
-                const auto png = ixi::BackImage::pack (write (clear, "clear.png", false));
-                check (png.data.startsWith ("data:image/png") && ixi::BackImage::unpack (png.data).image.getPixelAt (50, 20).getAlpha() == 0
+                const auto clearFile = write (clear, "clear.png", false);
+                const auto png = ixi::BackImage::load (clearFile);
+                check (png.image.getPixelAt (50, 20).getAlpha() == 0 && ixi::BackImage::unpack (copyOf (clearFile, "png")).image.getPixelAt (50, 20).getAlpha() == 0
                            && std::abs (png.cover - 0.5f) < 0.1f && png.brightness < 0.1f, "a transparent PNG stays transparent");
                 // EXIF 6: the left edge of the stored picture is the top of the real one
                 Image half (Image::RGB, 160, 80, true, SoftwareImageType());
@@ -1192,7 +1202,7 @@ struct Runner : private Timer
                 exif.append (addBytesToPointer (plain.getData(), 2), plain.getSize() - 2);
                 auto turned = dir.getChildFile ("phone.jpg");
                 turned.replaceWithData (exif.getData(), exif.getSize());
-                const auto up = ixi::BackImage::pack (turned).image;
+                const auto up = ixi::BackImage::load (turned).image;
                 check (up.getWidth() == 80 && up.getHeight() == 160 && isColour (up.getPixelAt (40, 20), true) && isColour (up.getPixelAt (40, 140), false),
                        "a phone's photo stands upright (" + String (up.getWidth()) + "x" + String (up.getHeight()) + ")");
                 MemoryBlock huge;
@@ -1200,7 +1210,7 @@ struct Runner : private Timer
                 huge[17] = 1;   // 65 000 px wide and more
                 auto liar = dir.getChildFile ("liar.png");
                 liar.replaceWithData (huge.getData(), huge.getSize());
-                check (! ixi::BackImage::pack (liar).ok() && ! ixi::BackImage::unpack ("data:image/png;base64,AAAA").ok() && ! ixi::BackImage::unpack ("x").ok(), "damaged images are refused");
+                check (! ixi::BackImage::load (liar).ok() && ! ixi::BackImage::unpack ("data:image/png;base64,AAAA").ok() && ! ixi::BackImage::unpack ("x").ok(), "damaged images are refused");
                 // not found: the plain colour, its name in the toast, and the link stays
                 auto& ct = editor->getInspector().content;
                 auto* link = savedSession["settings"]["image"].getDynamicObject();
@@ -1246,20 +1256,20 @@ struct Runner : private Timer
                 check (m.fieldImage.path == dir.getChildFile ("Lost score.png").getFullPathName(), "found by its name next to the session file");
                 // sessions saved with the copy inside, before the link; the state is written every second: quick also with the largest one
                 link->removeProperty ("path");
-                link->setProperty ("data", big.data);
+                link->setProperty ("data", copy);
                 m.applySessionJson (savedSession, {});
-                check (m.hasFieldImage() && m.toSessionJson()["settings"]["image"]["data"].toString() == big.data
+                check (m.hasFieldImage() && m.toSessionJson()["settings"]["image"]["data"].toString() == copy
                            && ! m.toSessionJson()["settings"]["image"].hasProperty ("path"), "a session with the copy inside keeps it");
                 {
                     // the trial build of 24 Dec 2026: the copies apart in the state
                     auto apart = JSON::parse (JSON::toString (savedSession));
                     apart["settings"]["image"].getDynamicObject()->removeProperty ("data");
-                    apart["settings"]["image"].getDynamicObject()->setProperty ("id", big.id);
+                    apart["settings"]["image"].getDynamicObject()->setProperty ("id", copyKey);
                     auto tree = m.toValueTree();
                     tree.setProperty ("session", JSON::toString (apart, true), nullptr);
-                    tree.appendChild (ValueTree ("IMAGE", { { "id", big.id }, { "data", big.data } }), nullptr);
+                    tree.appendChild (ValueTree ("IMAGE", { { "id", copyKey }, { "data", copy } }), nullptr);
                     m2.fromValueTree (tree);
-                    check (m2.fieldImage.data == big.data, "a state of the trial build gives the copy back");
+                    check (m2.fieldImage.data == copy, "a state of the trial build gives the copy back");
                 }
                 const auto t0 = Time::getMillisecondCounterHiRes();
                 for (int i = 0; i < 5; ++i) { MemoryBlock mb; proc->getStateInformation (mb); }

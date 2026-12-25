@@ -60,7 +60,7 @@ private:
     int heldDigit() const;
 
     SpinDrumProcessor& proc;
-    spindrum::SpinDrumLookAndFeel lnf;
+    ixi::ui::IxiLookAndFeel lnf;
     spindrum::TopBar topBar;
     spindrum::FieldComponent field;
     spindrum::InspectorComponent inspector;

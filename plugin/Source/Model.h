@@ -302,11 +302,11 @@ private:
     int loadingJobs = 0;
 
     int imageJobs = 0, imageRequest = 0;
-    void setImage (const ixi::BackImage::Packed&);
+    void setImage (const ixi::BackImage::Picture&);
     juce::var imageToJson() const;
     void imageFromJson (const juce::var&, const juce::File& sessionFile);
     juce::String missingImage;                    // the last session's image was not found: its name
-    void readImage (std::function<ixi::BackImage::Packed()> read, std::function<void (ixi::BackImage::Packed)> done);
+    void readImage (std::function<ixi::BackImage::Picture()> read, std::function<void (ixi::BackImage::Picture)> done);
 
     // retired samples: freed once no voice uses them (status.retiredRefs == 0 after a few blocks)
     std::vector<std::unique_ptr<SampleItem>> graveyard;
