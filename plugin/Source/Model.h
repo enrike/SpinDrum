@@ -104,7 +104,7 @@ public:
         virtual void settingsChanged() {}
         virtual void sessionsChanged() {}
         virtual void recorderChanged() {}
-        virtual void toast (const juce::String&) {}
+        virtual void toast (const juce::String&, bool /*isError*/) {}
     };
     void addListener (Listener* l) { listeners.add (l); }
     void removeListener (Listener* l) { listeners.remove (l); }
@@ -249,6 +249,7 @@ public:
     juce::var toSessionJson() const;
     bool applySessionJson (const juce::var& data, const juce::File& sessionFile);
     juce::String selectSession (int index);        // applies a stored session; returns the toast message
+    bool lastSessionError = false;                // that message says that something is missing or failed: an error toast
     bool lastSessionSilent = false;                // it came without samples (a preset) and there is none loaded yet
     juce::String lastSessionNote;                  // "loading 2 samples · missing: a" of the last session applied
     juce::String currentSampleName() const;
@@ -262,7 +263,8 @@ public:
     void notifySettings()  { listeners.call ([] (Listener& l) { l.settingsChanged(); }); }
     void notifySessions()  { listeners.call ([] (Listener& l) { l.sessionsChanged(); }); }
     void notifyRecorder()  { listeners.call ([] (Listener& l) { l.recorderChanged(); }); }
-    void notifyToast (const juce::String& s) { listeners.call ([&s] (Listener& l) { l.toast (s); }); }
+    /** isError: something could not be done or found (red and longer, guide §3); warnings are not. */
+    void notifyToast (const juce::String& s, bool isError = false) { listeners.call ([&s, isError] (Listener& l) { l.toast (s, isError); }); }
 
     juce::AudioFormatManager formats;
 

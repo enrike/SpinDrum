@@ -326,7 +326,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     settingsHead.alsoOn (settingsBadge);
     resetBtn.setTooltip ("Back to the default settings (keeps the spins, the samples and the session list)");
     resetBtn.onConfirm = [this] { model.resetToDefault(); };
-    sessionRow.onSelect = [this] (int i) { model.notifyToast (model.selectSession (i)); };
+    sessionRow.onSelect = [this] (int i) { const auto msg = model.selectSession (i); model.notifyToast (msg, model.lastSessionError); };
     sessionRow.onRemove = [this] (int i) { model.notifyToast (model.store.remove (i)); rebuildSessions(); };
     sessionRow.onSave = [this] { if (onSaveSession) onSaveSession(); };
     sessionRow.onImport = [this] { if (onImportSession) onImportSession(); };

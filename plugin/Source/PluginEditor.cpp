@@ -345,7 +345,7 @@ void SpinDrumEditor::openFiles (const Array<File>& files, int onSpin)
         String msg = index >= 0 ? model.selectSession (index) : String ("Nothing imported.");
         if (! skipped.isEmpty()) msg << " Not SpinDrum sessions: " << skipped.joinIntoString (", ") << ".";
         model.notifySessions();
-        model.notifyToast (msg);
+        model.notifyToast (msg, ! skipped.isEmpty() || (index >= 0 && model.lastSessionError));
     }
     if (! audio.isEmpty()) model.importAudioFiles (audio, onSpin >= 0 ? model.dropTargets (onSpin) : std::vector<int> {});
 }
@@ -381,7 +381,7 @@ void SpinDrumEditor::saveSession()
     {
         if (safe == nullptr) return;
         safe->proc.model.notifySessions();
-        safe->proc.model.notifyToast (msg);
+        safe->proc.model.notifyToast (msg, msg.startsWith ("Could not "));   // SessionStore only gives the text
     });
 }
 
@@ -393,8 +393,13 @@ void SpinDrumEditor::importSession()
         if (safe == nullptr) return;
         auto& m = safe->proc.model;
         String text = msg;
-        if (index >= 0) text = m.selectSession (index) + " " + msg;
+        bool isError = msg.contains (" Not SpinDrum sessions: ");
+        if (index >= 0)
+        {
+            text = m.selectSession (index) + " " + msg;
+            isError = isError || m.lastSessionError;
+        }
         m.notifySessions();
-        m.notifyToast (text);
+        m.notifyToast (text, isError);
     });
 }

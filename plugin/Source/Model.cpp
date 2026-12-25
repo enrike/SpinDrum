@@ -712,7 +712,7 @@ void Model::importAudioFiles (const Array<File>& in, std::vector<int> toSpins)
 {
     Array<File> files;
     for (auto& f : in) if (f.existsAsFile() && isAudioFile (f)) files.add (f);
-    if (files.isEmpty()) { notifyToast ("No valid audio files found."); return; }
+    if (files.isEmpty()) { notifyToast ("No valid audio files found.", true); return; }
     struct NaturalSort { static int compareElements (const File& a, const File& b) { return a.getFileName().compareNatural (b.getFileName()); } };
     NaturalSort sorter;
     files.sort (sorter);
@@ -796,8 +796,8 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
     const String notLoaded = problems.isEmpty() ? String() : String::fromUTF8 (" \xc2\xb7 not loaded: ") + problems.joinIntoString (", ");
     if (items.empty())
     {
-        if (! problems.isEmpty()) notifyToast ("Not loaded: " + problems.joinIntoString (", ") + ".");
-        else if (kind != LoadKind::Restore) notifyToast ("Could not decode any audio file.");
+        if (! problems.isEmpty()) notifyToast ("Not loaded: " + problems.joinIntoString (", ") + ".", true);
+        else if (kind != LoadKind::Restore) notifyToast ("Could not decode any audio file.", true);
         listeners.call ([] (Listener& l) { l.libraryChanged(); });
         return;
     }
@@ -829,7 +829,7 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
     const int relinked = relinkPending();
     if (kind == LoadKind::Restore)
     {
-        if (! problems.isEmpty()) notifyToast ("Not loaded: " + problems.joinIntoString (", ") + ".");
+        if (! problems.isEmpty()) notifyToast ("Not loaded: " + problems.joinIntoString (", ") + ".", true);
         if (current.sampleId == 0 || getSample (current.sampleId) == nullptr)
         {
             for (auto& s : library) if (s->path == activePath) current.sampleId = s->id;
@@ -842,7 +842,7 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
         notifySelection();
         return;
     }
-    if (added.empty()) { notifyToast ("The library is full (" + String (MAX_SAMPLES) + " samples)."); return; }
+    if (added.empty()) { notifyToast ("The library is full (" + String (MAX_SAMPLES) + " samples).", true); return; }
 
     auto* first = added.front();
     const int n = (int) added.size();
@@ -881,7 +881,7 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
     }
     if (relinked > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << relinked << " spin" << (relinked == 1 ? "" : "s") << " linked";
     if (full > 0) msg << String::fromUTF8 (" \xc2\xb7 library full, ") << full << " not loaded";
-    notifyToast (msg + notLoaded + ".");
+    notifyToast (msg + notLoaded + ".", full > 0 || notLoaded.isNotEmpty());
 }
 
 SampleItem* Model::findSample (const SampleRef& ref)
@@ -1008,11 +1008,11 @@ void Model::startRecorder()
     if (src != RecSource::Output && recorder.numInputs() == 0)
     {
         const String msg ("No audio input: enable one in Options > Audio/MIDI Settings (in a plugin, give SpinDrum an input in the host)");
-        if (src != RecSource::InputPlusOutput) { notifyToast (msg + ", or record the SpinDrum output."); return; }
+        if (src != RecSource::InputPlusOutput) { notifyToast (msg + ", or record the SpinDrum output.", true); return; }
         notifyToast (msg + ": recording the SpinDrum output only.");
     }
     String error;
-    if (! recorder.start (nextRecordingFile(), error)) { notifyToast ("Cannot record: " + error); return; }
+    if (! recorder.start (nextRecordingFile(), error)) { notifyToast ("Cannot record: " + error, true); return; }
     notifyRecorder();
 }
 
@@ -1074,7 +1074,7 @@ void Model::loadFieldImage (const File& file)
     readImage ([file] { return ixi::BackImage::pack (file); },
                [this, file] (ixi::BackImage::Packed p)
                {
-                   if (! p.ok()) { notifyToast ("Could not read \"" + file.getFileName() + "\" as an image (PNG or JPG)."); return; }
+                   if (! p.ok()) { notifyToast ("Could not read \"" + file.getFileName() + "\" as an image (PNG or JPG).", true); return; }
                    fieldImage.name = file.getFileName();
                    fieldImage.path = file.getFullPathName();
                    fieldImage.data = {};
@@ -1127,7 +1127,7 @@ void Model::imageFromJson (const var& v, const File& sessionFile)
                [this, name] (ixi::BackImage::Packed p)
                {
                    if (p.ok()) setImage (p);
-                   else notifyToast ("Could not read the background image \"" + name + "\".");
+                   else notifyToast ("Could not read the background image \"" + name + "\".", true);
                });
 }
 
@@ -1383,22 +1383,24 @@ bool Model::applySessionJson (const var& data, const File& sessionFile)
     if (missingImage.isNotEmpty())
     {
         note << (note.isEmpty() ? "" : String::fromUTF8 (" \xc2\xb7 ")) << "background image not found: " << missingImage;
-        if (restoringState) notifyToast ("Background image not found: \"" + missingImage + "\".");
+        if (restoringState) notifyToast ("Background image not found: \"" + missingImage + "\".", true);
     }
     lastSessionNote = note;
+    lastSessionError = ! missing.isEmpty() || missingImage.isNotEmpty();
     return true;
 }
 
 String Model::selectSession (int index)
 {
     lastSessionNote = {};
-    lastSessionSilent = false;
+    lastSessionSilent = lastSessionError = false;
     bool preset = false;
     {
         const ScopedLock sl (store.lock);
         if (index >= 0 && index < (int) store.sessions.size()) preset = std::next (store.sessions.begin(), index)->second.preset;
     }
     String msg = store.select (index);
+    if (msg.startsWith ("Could not ")) lastSessionError = true;   // SessionStore only gives the text
     if (preset && msg.startsWith ("Session ")) msg = "Preset " + msg.fromFirstOccurrenceOf (" ", false, false);
     if (lastSessionSilent) msg << (loadingJobs > 0 ? "" : " Load a sample to hear it.");
     if (lastSessionNote.isNotEmpty()) msg = msg.upToLastOccurrenceOf (".", false, false) + String::fromUTF8 (" \xc2\xb7 ") + lastSessionNote + ".";

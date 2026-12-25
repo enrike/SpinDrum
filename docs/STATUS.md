@@ -148,7 +148,10 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-25) `session-presets` merged into `main` (enrike/SpinDrum#18, Linux Standalone run 51749955474): the four presets (DECISIONS.md "Presets"). The owner heard them as audio files: OK, 3 dB lower
   since. Engine and plugin tests pass on
   Linux; the last run of the host tests was just before the 3 dB. Not built nor tested yet on macOS and Windows: CI by hand on `main`.
-- **Guide: 83406f6** (ixi-juce-guide `main`, 2026-12-24), all of it in `main`. `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
+- (2026-12-25) Branch `error-messages` (from `next`), local, not pushed: the guide's red error messages (bc6fc97; DECISIONS.md "Errors in red"). Tests 5/5 on Linux.
+- (2026-12-25) Full CI of `main` (8af9fbf, manual run 51784704430): Linux and Windows green (every format, tests, pluginval); macOS did not start (no
+  hosted macOS arm64 runner), so the presets, the linked image and the new scales are still not built there. To run again when the owner says so.
+- **Guide: 1f85c9d** (ixi-juce-guide `main`, 2026-12-25); up to 83406f6 it is in `main`, the rest in `error-messages`. `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
   guide session is reviewing: copy them again when they are in its `main`.
 
 ## Pending

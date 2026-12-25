@@ -71,7 +71,7 @@ struct Runner : private Timer
     File imageFile, loud;
     MemoryBlock stateBlock;
     std::function<void()> onDone;
-    struct ToastCatcher : Model::Listener { String last; void toast (const String& t) override { last = t; } } toasts;
+    struct ToastCatcher : Model::Listener { String last; bool error = false; void toast (const String& t, bool e) override { last = t; error = e; } } toasts;
 
     float render (int blocks, SpinDrumProcessor& p, float* peakR = nullptr)
     {
@@ -648,6 +648,7 @@ struct Runner : private Timer
                 if (! waitFor (toasts.last.contains ("longer than"), "long file refused")) return;
                 check (toasts.last.contains ("long.wav is longer than " + String (MAX_SAMPLE_MINUTES) + " minutes"),
                        "long file refused: " + toasts.last);
+                check (toasts.error && editor->getToast().isError(), "long file refused: an error message (red)");
                 check ((int) proc->model.library.size() == libraryBefore, "long file: not in the library");
                 ++step; return;
             }
@@ -859,6 +860,9 @@ struct Runner : private Timer
                 auto release = [&e] { e.keyStateChanged (false); };   // the synthetic keys are never really down
                 const auto normal = field.getBounds();
                 check (! e.isFull() && e.getTopBar().isVisible(), "the editor opens with its controls");
+                // an error of the steps before would keep this message waiting: let it go
+                e.getToast().clock = [] { return Time::getMillisecondCounterHiRes() + 10000.0; };
+                e.getToast().update();
                 e.keyPressed (KeyPress ('v', ModifierKeys(), 'v'));
                 check (e.isFull() && field.getBounds() == e.getLocalBounds() && ! e.getTopBar().isVisible() && ! e.getInspector().isVisible(),
                        "V: only the field");
@@ -1125,6 +1129,7 @@ struct Runner : private Timer
             {
                 if (! waitFor (! m.isLoadingImage() && proc2->model.fieldImage.image.isValid(), "image back from the plugin state")) return;
                 check (toasts.last.contains ("Could not read \"bad.jpg\"") && m.hasFieldImage() && m.fieldImage.name == "Score.PNG", "a bad file: a toast, and the image stays");
+                check (toasts.error, "a bad file: an error message (red)");
                 auto& m2 = proc2->model;
                 check (m2.fieldImage.name == "Score.PNG" && m2.fieldImage.crop && std::abs (m2.fieldImage.amount - 0.5f) < 0.001f
                            && m2.fieldImage.image.getWidth() == 400, "state: the image, Amount and Fit");
@@ -1194,6 +1199,20 @@ struct Runner : private Timer
                 }
                 const auto lost = m.selectSession ((int) std::distance (m.store.sessions.begin(), m.store.sessions.find ("img-lost.json")));
                 check (lost.contains ("background image not found: Lost score.png"), "an image not found is told: " + lost);
+                {
+                    // the same from the SESSIONS card: red; a session with nothing missing: not
+                    auto indexOf = [&m] (const char* key) { return (int) std::distance (m.store.sessions.begin(), m.store.sessions.find (key)); };
+                    ct.sessionRow.onSelect (indexOf ("img-lost.json"));
+                    check (toasts.error && toasts.last.contains ("Lost score.png") && editor->getToast().isError(), "something missing in a session: an error message (red)");
+                    snapshot ("editor_error@2x.png", 2.0f);
+                    m.store.sessions["img-refused.json"] = { File(), JSON::parse ("{\"app\":\"SpinDrum\"}") };
+                    ct.sessionRow.onSelect (indexOf ("img-refused.json"));
+                    check (toasts.error && toasts.last.startsWith ("Could not apply"), "a session that cannot be applied: an error message (red): " + toasts.last);
+                    m.store.sessions.erase ("img-refused.json");
+                    m.notifyToast ("Loaded.");
+                    check (! toasts.error && editor->getToast().isError(), "a normal message waits for the error");
+                    ct.sessionRow.onSelect (indexOf ("img-lost.json"));
+                }
                 check (m.hasFieldImage() && ! m.fieldImage.image.isValid() && ct.imageBtn.getButtonText().startsWith ("Lost") && ct.imageXBtn.isVisible()
                            && m.toSessionJson()["settings"]["image"]["path"].toString() == "/nowhere/Lost score.png", "its link stays: the name, the x, and saving again keeps it");
                 imageFile.copyFileTo (dir.getChildFile ("Lost score.png"));
@@ -1344,6 +1363,7 @@ struct Runner : private Timer
                 bool silent = ! m2.spins.empty();
                 for (auto& s : m2.spins) silent = silent && s.sampleId == 0;
                 check (silent && msg == "Preset \"1 Calm\" loaded. Load a sample to hear it.", "nothing loaded: silent, and it says so: " + msg);
+                check (! m2.lastSessionError, "nothing loaded: not an error");
                 m2.importAudioFiles ({ rided });
                 ++step; return;
             }
@@ -1354,6 +1374,7 @@ struct Runner : private Timer
                 bool all = true;
                 for (auto& s : m2.spins) all = all && s.sampleId == m2.library[0]->id;
                 check (all && toasts.last.contains ("the 4 spins play it"), "the first sample loaded goes to the preset's spins: " + toasts.last);
+                check (! toasts.error, "a sample loaded: not an error message");
                 loud = writeSine (dir, "loud.wav", 48000, 1.0, 440, 1, 1.0f);
                 m2.importAudioFiles ({ loud });
                 ++step; return;
