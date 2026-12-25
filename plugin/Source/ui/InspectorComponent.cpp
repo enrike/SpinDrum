@@ -285,7 +285,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     imageXBtn.setTooltip ("Remove the image");
     imageXBtn.onClick = [this] { model.removeFieldImage(); };
     amountLbl.setText ("Amount");
-    imageAmount.setRange (0, 100, 1);
+    imageAmount.setRange (0, 100, 0);              // pixel by pixel (guide §3); the text is rounded
     imageAmount.setDoubleClickReturnValue (true, ixi::BackImage::kDefaultAmount * 100.0);
     imageAmount.setTooltip ("How much of the image is seen over the background colour (double-click: 35 %)");
     imageAmount.onValueChange = [this] { if (! updating) model.setImageAmount ((float) imageAmount.getValue() / 100.0f); };
@@ -308,7 +308,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
                         "its default). With the SpinDrum output, +6 dB makes the recording play as loud as what was sampled");
     recGain.onValueChange = [this] { if (! updating) model.setRecGainDb ((float) recGain.getValue()); };
     recStartLbl.setText ("Start at");
-    recThreshold.setRange (kRecThresholdOff, 0.0, 1.0);
+    recThreshold.setRange (kRecThresholdOff, 0.0, 0.0);
     recThreshold.setTooltip ("Wait until the sound reaches this level (all the way left = start at once)");
     recThreshold.onValueChange = [this] { if (! updating) model.setRecThresholdDb ((float) recThreshold.getValue()); };
     recBtn.setTooltip ("Start / stop sampling (R): saved to Music/SpinDrum/recordings and added to the library");
@@ -379,7 +379,7 @@ void InspectorContent::syncImage()
     imageBtn.setTooltip (shownImage ? im.name + ". Click to choose another image"
                                     : String ("A picture of yours behind the field (PNG or JPG): a score, a graphic score, a map, a photo to play over. "
                                               "You can also drop it on the window"));
-    imageAmount.setValue (std::round (im.amount * 100.0f), dontSendNotification);
+    imageAmount.setValue (im.amount * 100.0f, dontSendNotification);
     amountVal.setText (String (roundToInt (im.amount * 100.0f)) + " %");
     imageFit.setState (im.crop);
 }

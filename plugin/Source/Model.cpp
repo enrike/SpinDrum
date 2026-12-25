@@ -1079,7 +1079,7 @@ var Model::imageToJson() const
     var v (o);
     if (fieldImage.data.isEmpty()) o->setProperty ("path", fieldImage.path);
     o->setProperty ("name", fieldImage.name);
-    o->setProperty ("amount", std::round (fieldImage.amount * 100.0f) / 100.0f);
+    o->setProperty ("amount", std::round (fieldImage.amount * 10000.0) / 10000.0);
     o->setProperty ("fit", fieldImage.crop ? "crop" : "stretch");
     if (fieldImage.data.isNotEmpty()) o->setProperty ("data", fieldImage.data);
     return v;

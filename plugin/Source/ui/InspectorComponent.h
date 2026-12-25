@@ -94,7 +94,7 @@ private:
         explicit ToggleRow (juce::Colour c) : seg ("OFF", "ON", c) {}
     };
 
-public:   // the SPIN card's controls: the tests read them
+public:   // the cards' controls: the tests read them
     // SPIN
     ixi::ui::Heading spinHead { "Spin" };
     ixi::ui::Badge spinBadge;
@@ -122,7 +122,6 @@ public:   // the SPIN card's controls: the tests read them
     Btn loadBtn { "Load Sample(s)", Btn::dark(), 11.0f };
     ixi::ui::ConfirmButton deleteSampleBtn { "delete", Btn::danger(), 10.0f }, deleteAllBtn { "delete all", Btn::danger(), 10.0f };
 
-private:
     // GENERAL
     ixi::ui::Heading generalHead { "General" };
     ixi::ui::Badge clockBadge;
@@ -146,6 +145,8 @@ private:
     juce::Slider recGain { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     juce::Slider recThreshold { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     Btn recBtn { {}, Btn::danger(), 12.0f };
+
+private:
     double lastRecTick = 0;
     bool recBlink = false;
 

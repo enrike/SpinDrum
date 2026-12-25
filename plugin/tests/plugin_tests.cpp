@@ -1270,6 +1270,32 @@ struct Runner : private Timer
                 ++step; return;
             }
             case 30:
+            {
+                // ---- sliders move pixel by pixel (guide §3): each pixel of the track is a value of its own, also for the host
+                auto& ct = editor->getInspector().content;
+                m.cardOpen = { true, true, true };
+                m.notifySettings();
+                m.loadFieldImage (imageFile);
+                struct { const char* name; Slider* slider; const char* param; } all[] = {
+                    { "Volume", &ct.volSlider, nullptr }, { "Tempo", &ct.tempoSlider, "tempo" }, { "Gain", &ct.recGain, nullptr },
+                    { "Start at", &ct.recThreshold, nullptr }, { "Amount", &ct.imageAmount, nullptr } };
+                for (auto& a : all)
+                {
+                    const double px = a.slider->getRange().getLength() / std::max (1, a.slider->getWidth());
+                    bool ok = a.slider->getWidth() > 50 && a.slider->getInterval() <= px;
+                    if (a.param != nullptr) ok = ok && proc->apvts.getParameter (a.param)->getNormalisableRange().interval <= px;
+                    check (ok, String (a.name) + ": pixel by pixel (" + String (a.slider->getInterval(), 2) + " per step, " + String (px, 2) + " per pixel)");
+                }
+                check (proc->apvts.getParameter ("masterVolume")->getNormalisableRange().interval <= 66.0f / 300.0f, "Master volume: pixel by pixel");
+                ct.recThreshold.setValue (-20.4, sendNotificationSync);
+                ct.imageAmount.setValue (35.67, sendNotificationSync);
+                check (std::abs (m.recThresholdDb() + 20.4f) < 0.001f && ct.recStartVal.getText() == "-20 dB", "Start at: the exact value applies, the text is rounded");
+                check (std::abs (m.fieldImage.amount - 0.3567f) < 0.00001f && ct.amountVal.getText() == "36 %"
+                           && std::abs (ct.imageAmount.getValue() - 35.67) < 0.001, "Amount: the same");
+                m.setRecThresholdDb (kRecThresholdOff);
+                ++step; return;
+            }
+            case 31:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();

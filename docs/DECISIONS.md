@@ -283,3 +283,9 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
     To say in the Release notes.
   - A spin exactly halfway between two notes, below 0 st, now takes the upper one, as it always did above 0 st (all the
     old scales compared at every cent of every range: only these exact ties differ).
+
+## Sliders pixel by pixel (2026-12-24)
+
+- Owner (guide §3): each pixel of a slider is a value of its own; the text may be rounded, the value applied is not. Only
+  Amount (1 %) and Start at (1 dB) were coarser: both are continuous now. Volume, Tempo, Gain and the master volume already
+  had steps (0.1) finer than a pixel, also in the host parameters. Pitch Range stays in whole semitones, its natural step.
