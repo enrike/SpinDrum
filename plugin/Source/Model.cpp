@@ -1386,21 +1386,21 @@ bool Model::applySessionJson (const var& data, const File& sessionFile)
         if (restoringState) notifyToast ("Background image not found: \"" + missingImage + "\".", true);
     }
     lastSessionNote = note;
-    lastSessionError = ! missing.isEmpty() || missingImage.isNotEmpty();
+    lastSessionMisses = ! missing.isEmpty() || missingImage.isNotEmpty();
     return true;
 }
 
 String Model::selectSession (int index)
 {
     lastSessionNote = {};
-    lastSessionSilent = lastSessionError = false;
+    lastSessionSilent = lastSessionMisses = false;
     bool preset = false;
     {
         const ScopedLock sl (store.lock);
         if (index >= 0 && index < (int) store.sessions.size()) preset = std::next (store.sessions.begin(), index)->second.preset;
     }
     String msg = store.select (index);
-    if (msg.startsWith ("Could not ")) lastSessionError = true;   // SessionStore only gives the text
+    if (lastSessionMisses) store.messageIsError = true;   // told by the note below
     if (preset && msg.startsWith ("Session ")) msg = "Preset " + msg.fromFirstOccurrenceOf (" ", false, false);
     if (lastSessionSilent) msg << (loadingJobs > 0 ? "" : " Load a sample to hear it.");
     if (lastSessionNote.isNotEmpty()) msg = msg.upToLastOccurrenceOf (".", false, false) + String::fromUTF8 (" \xc2\xb7 ") + lastSessionNote + ".";

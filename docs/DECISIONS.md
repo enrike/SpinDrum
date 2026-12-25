@@ -310,10 +310,11 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 
 ## Errors in red (2026-12-25)
 
-- Owner (guide §3, 1f85c9d; first asked for in Slicer): what **could not be done or found** is a red message that stays 5 s, with the guide's
+- Owner (guide §3, 1f85c9d and ecf5a07; first asked for in Slicer): what **could not be done or found** is a red message that stays 5 s, with the guide's
   `Toast.h` unchanged. `notifyToast (text, true)`; the listeners get `toast (text, isError)`.
 - Red here: samples or background image missing (also after "Session "x" loaded."), audio or images that cannot be read, files over the
   limit, a full library, a session that cannot be applied or written, files that are not SpinDrum sessions, Rec WAV or SAMPLING that cannot start.
 - Grey, as warnings: the maximum of 10 spins, nothing selected, a spin without a sound to copy, "Nothing was recorded.", "Nothing
   imported." after a cancel, recording only the output for lack of an input, a preset with no sample loaded yet.
-- `SessionStore` gives only the text of its messages, so the failed ones are recognised by how they start ("Could not ").
+- For the sessions, `SessionStore::messageIsError` (proposed from here); `Model::selectSession` also sets it when a sample or the image is missing.
+- Sessions dropped on the window go through `SessionStore::importFiles`, as the dialog: the message now ends with "Imported N session(s)." too.

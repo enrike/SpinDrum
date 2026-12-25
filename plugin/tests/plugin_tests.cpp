@@ -1209,6 +1209,19 @@ struct Runner : private Timer
                     ct.sessionRow.onSelect (indexOf ("img-refused.json"));
                     check (toasts.error && toasts.last.startsWith ("Could not apply"), "a session that cannot be applied: an error message (red): " + toasts.last);
                     m.store.sessions.erase ("img-refused.json");
+                    // dropped on the window: a file that is not a session of the app, alone and next to a good one
+                    auto other = dir.getChildFile ("other.json"), good = dir.getChildFile ("img-good.json");
+                    other.replaceWithText ("{\"app\":\"Slicer\"}");
+                    editor->openFiles ({ other }, -1);
+                    check (toasts.error && toasts.last == "Nothing imported. Not SpinDrum sessions: other.json.", "another app's session dropped: an error message (red): " + toasts.last);
+                    auto noImage = JSON::parse (JSON::toString (savedSession));
+                    noImage["settings"].getDynamicObject()->removeProperty ("image");
+                    good.replaceWithText (JSON::toString (noImage));
+                    editor->openFiles ({ good }, -1);
+                    check (! toasts.error && toasts.last.contains ("Imported 1 session.") && m.store.selected == "img-good.json", "a session dropped: opened, not an error: " + toasts.last);
+                    editor->openFiles ({ good, other }, -1);
+                    check (toasts.error && m.store.selected == "img-good.json", "with another app's: opened, and the message is red: " + toasts.last);
+                    m.store.sessions.erase ("img-good.json");
                     m.notifyToast ("Loaded.");
                     check (! toasts.error && editor->getToast().isError(), "a normal message waits for the error");
                     ct.sessionRow.onSelect (indexOf ("img-lost.json"));
@@ -1363,7 +1376,7 @@ struct Runner : private Timer
                 bool silent = ! m2.spins.empty();
                 for (auto& s : m2.spins) silent = silent && s.sampleId == 0;
                 check (silent && msg == "Preset \"1 Calm\" loaded. Load a sample to hear it.", "nothing loaded: silent, and it says so: " + msg);
-                check (! m2.lastSessionError, "nothing loaded: not an error");
+                check (! m2.store.messageIsError, "nothing loaded: not an error");
                 m2.importAudioFiles ({ rided });
                 ++step; return;
             }

@@ -248,8 +248,8 @@ public:
     ixi::SessionStore store { "SpinDrum" };
     juce::var toSessionJson() const;
     bool applySessionJson (const juce::var& data, const juce::File& sessionFile);
-    juce::String selectSession (int index);        // applies a stored session; returns the toast message
-    bool lastSessionError = false;                // that message says that something is missing or failed: an error toast
+    juce::String selectSession (int index);        // applies a stored session; returns the toast message (an error: store.messageIsError)
+    bool lastSessionMisses = false;               // a sample or the image of the last session applied was not found
     bool lastSessionSilent = false;                // it came without samples (a preset) and there is none loaded yet
     juce::String lastSessionNote;                  // "loading 2 samples · missing: a" of the last session applied
     juce::String currentSampleName() const;

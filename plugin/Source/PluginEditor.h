@@ -44,6 +44,7 @@ public:
     spindrum::TopBar& getTopBar() { return topBar; }
     /** Sessions and audio; `onSpin` >= 0: the audio was dropped on that spin (it, or its selection, gets the first). */
     void openFiles (const juce::Array<juce::File>& files, int onSpin = -1);
+    void sessionsImported (int index, const juce::String& msg);
 
 private:
     void timerCallback() override;
