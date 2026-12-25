@@ -96,6 +96,8 @@ static String turnSeconds (float beats, double bpm)
 
 InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, bool isPlugin) : model (m), apvts (a), plugin (isPlugin)
 {
+    // a click on the background, a label or a button: or JUCE gives the focus to the first menu (Turn), and it takes the arrows
+    setMouseClickGrabsKeyboardFocus (false);
     auto add = [this] (std::initializer_list<Component*> cs) { for (auto* c : cs) addAndMakeVisible (c); };
     auto initRow = [&] (ToggleRow& r, const String& name, const String& tip)
     {
@@ -515,6 +517,8 @@ void InspectorContent::syncParams()
     else if (model.isSynced()) clockBadge.set ("FOLLOWING HOST", Badge::Tone::ok);
     else clockBadge.set (sync ? "FREE (HOST STOPPED)" : "FREE", Badge::Tone::neutral);
     clockBadge.setTooltip (plugin ? "Where the spins take their time from now" : "The standalone always runs on its own tempo");
+    if (const int bw = clockBadge.getIdealWidth(); clockBadge.getWidth() != bw && ! cards.empty())
+        clockBadge.setBounds (clockBadge.getRight() - bw, clockBadge.getY(), bw, clockBadge.getHeight());
 
     const int lo = (int) std::lround (model.param ("pitchMin")), hi = (int) std::lround (model.param ("pitchMax"));
     pitchRange.setMinAndMaxValues (lo, std::max (hi, lo + 1), dontSendNotification);

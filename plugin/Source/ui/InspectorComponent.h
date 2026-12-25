@@ -167,6 +167,8 @@ class InspectorComponent : public juce::Component
 public:
     InspectorComponent (Model& m, juce::AudioProcessorValueTreeState& a, bool isPlugin) : content (m, a, isPlugin)
     {
+        setMouseClickGrabsKeyboardFocus (false);   // as the content: also under it
+        viewport.setMouseClickGrabsKeyboardFocus (false);
         viewport.setViewedComponent (&content, false);
         viewport.setScrollBarsShown (true, false);
         viewport.setScrollBarThickness (8);

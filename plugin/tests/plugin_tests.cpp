@@ -854,6 +854,19 @@ struct Runner : private Timer
             }
             case 22:
             {
+                {
+                    // the panel as in a DAW: the badge of GENERAL is as wide as its text, also when it changes
+                    InspectorContent daw (m, proc->apvts, true);
+                    const bool before = m.param ("sync") >= 0.5f;
+                    m.setParam ("sync", 0.0f); daw.syncParams(); daw.resized();
+                    const int right = daw.clockBadge.getRight();
+                    m.setParam ("sync", 1.0f); daw.syncParams();
+                    check (daw.clockBadge.getText() == "FREE (HOST STOPPED)" && daw.clockBadge.getWidth() == daw.clockBadge.getIdealWidth()
+                               && daw.clockBadge.getRight() == right, "GENERAL's badge is never cut");
+                    m.setParam ("sync", before ? 1.0f : 0.0f);
+                    // JUCE asks each parent in turn: here it stops, instead of giving the focus to the first menu (Turn)
+                    check (! daw.getMouseClickGrabsKeyboardFocus() && ! editor->getInspector().getMouseClickGrabsKeyboardFocus(), "a click on the panel does not move the keyboard focus");
+                }
                 // ---- full screen (guide §3): only the field; Esc leaves it without stopping the sound
                 auto& e = *editor;
                 auto& field = e.getField();

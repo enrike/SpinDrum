@@ -151,18 +151,18 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-25) Branch `error-messages` (from `next`), local, not pushed: the guide's red error messages (bc6fc97, 4575aa5; DECISIONS.md "Errors in red"). Tests 5/5 on Linux.
 - (2026-12-25) Full CI of `main` (8af9fbf, manual run 51784704430): Linux and Windows green (every format, tests, pluginval); macOS did not start (no
   hosted macOS arm64 runner), so the presets, the linked image and the new scales are still not built there. To run again when the owner says so.
-- **Guide: ecf5a07** (ixi-juce-guide `main`, 2026-12-25); up to 83406f6 it is in `main`, the rest in `error-messages`. `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
+- (2026-12-25) Branch `panel-fixes` (on top of `error-messages`), local, not pushed: the badge of GENERAL is as wide as its text ("FREE (" in a
+  DAW), and a click on the panel (background, labels, buttons) no longer gives the keyboard focus to the Turn menu. Tests 5/5 on Linux; the focus
+  tried with real clicks and arrow keys in the Standalone, before and after; the badge not seen in a real DAW.
+- **Guide: ecf5a07** (ixi-juce-guide `main`, 2026-12-25); up to 83406f6 it is in `main`, the rest in `error-messages` and `panel-fixes`. `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
   guide session is reviewing: copy them again when they are in its `main`.
 
 ## Pending
 
-- In a DAW the badge of GENERAL can be cut ("FREE (" for "FREE (HOST STOPPED)"): its width is only set when the panel is laid out.
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply
   to Slicer (its layers share one sample). Merged: enrike/ixi-juce-guide#27.
   Shell is implementing the three rules; Lauki has not answered yet.
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
-- Found, not fixed (older than the folding cards): a click on an empty part of the panel gives the keyboard focus to the
-  Turn menu, which then takes the arrow keys. The title lines of the cards that fold do not do it.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
 - Later (owner: "could be interesting"): MIDI out of the hits / MIDI in.
