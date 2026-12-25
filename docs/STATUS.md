@@ -148,16 +148,17 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-25) `session-presets` merged into `main` (enrike/SpinDrum#18, Linux Standalone run 51749955474): the four presets (DECISIONS.md "Presets"). The owner heard them as audio files: OK, 3 dB lower
   since. Engine and plugin tests pass on
   Linux; the last run of the host tests was just before the 3 dB. Full CI on `main`: see below.
-- (2026-12-25) Branch `error-messages` (from `next`), local, not pushed: the guide's red error messages (bc6fc97, 4575aa5; DECISIONS.md "Errors in red"). Tests 5/5 on Linux.
+- (2026-12-25) `error-messages`, `panel-fixes` and `shared-widgets` merged into `main` together (enrike/SpinDrum#19, Linux Standalone run 51805606144, the
+  owner said to merge; not built yet on macOS and Windows since). `error-messages`: the guide's red error messages (bc6fc97, 4575aa5; DECISIONS.md "Errors in red"). Tests 5/5 on Linux.
 - (2026-12-25) Full CI of `main` (8af9fbf, manual run 51784704430): all green, Linux, macOS and Windows (every format, tests, pluginval).
   macOS on the second try: the first time no hosted arm64 runner was free. Its package is not notarized.
-- (2026-12-25) Branch `panel-fixes` (on top of `error-messages`), local, not pushed: the badge of GENERAL is as wide as its text ("FREE (" in a
+- (2026-12-25) `panel-fixes`: the badge of GENERAL is as wide as its text ("FREE (" in a
   DAW), and a click on the panel (background, labels, buttons) no longer gives the keyboard focus to the Turn menu. Tests 5/5 on Linux; the focus
   tried with real clicks and arrow keys in the Standalone, before and after; the badge not seen in a real DAW.
-- (2026-12-25) Branch `shared-widgets` (on top of `panel-fixes`), local, not pushed: the guide's `IxiUiKit.h` and `BackImage.h` (e16c8fc) replace
+- (2026-12-25) `shared-widgets`: the guide's `IxiUiKit.h` and `BackImage.h` (e16c8fc) replace
   SpinDrum's; its own drawing of Pitch Range is gone (same look), and the background image keeps up to 2560 px. Tests 5/5 on Linux.
-- **Guide: e16c8fc** (ixi-juce-guide `main`, 2026-12-25); up to 83406f6 it is in `main`, the rest in `error-messages`, `panel-fixes` and
-  `shared-widgets`. Every file copied from `templates/` is identical.
+- **Guide: dad4524** (ixi-juce-guide `main`, 2026-12-25), all of it in `main`. Every file copied from `templates/` is identical.
+- Next work on `next`, from `main`.
 
 ## Pending
 
