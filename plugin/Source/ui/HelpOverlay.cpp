@@ -57,6 +57,7 @@ SAMPLING
 
 SESSIONS, SETTINGS, TOP BAR
 - SAMPLING, SESSIONS and SETTINGS open and close with a click on their title line, and stay as you leave them. Closed, SAMPLING still shows its meter and state (R samples anyway), SESSIONS the name of the session and SETTINGS the grid.
+- The Session menu comes with four presets: 1 Calm, 2 Rhythm, 3 Melody and 4 Extreme. They have no sounds of their own: they use yours. Each spin keeps the sound it had (spin 1 the one of spin 1, and so on), the others take the current one; your background image stays too. With nothing loaded, load a sample to hear them.
 - Session: Save writes everything to a .json file (spindrum-<sample>-<date>.json): the settings, every spin with its phase (so the rhythm comes back in time) and the list of samples. The audio itself is not copied: samples are found by their path or, if they moved, next to the .json file; missing ones are listed and link automatically once you load them.
 - Saved and imported sessions go to the menu (kept when you close SpinDrum). Pick one to load it; pick the current one again to go back to how it was saved. Import accepts several files (also dropped .json files): the first one is loaded. Sessions of other apps are refused. The x removes the selected session from the menu (the file stays).
 - new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice; at the end of SETTINGS): every setting back to default; spins, samples and sessions are kept.

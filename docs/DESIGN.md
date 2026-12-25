@@ -68,6 +68,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 - Selection, z-order (the clicked spin on top), current sample, sample library (loading on a thread pool,
   graveyard), SAMPLING (`SampleRecorder` from Lauki/Slicer), sessions (`SessionStore` template), toasts.
 - New spins take the panel's current values (sound, region, volume, turn), as the original.
+- Presets: `presets/*.json`, inside the binary (`SessionStore::addPreset`); sessions without the `samples` key (DECISIONS.md "Presets").
 - Parameters (APVTS, automatable): master volume, pitchMin, pitchMax, pitchGrid, scale, pan on/off,
   pitch on/off, tempo, sync. Spins are state, not parameters (guide §6).
 

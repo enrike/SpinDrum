@@ -1,0 +1,78 @@
+{
+  "app": "SpinDrum",
+  "version": 1,
+  "savedAt": "2026-12-24T23:00:00.000Z",
+  "settings": {
+    "masterVolumeDb": 0.0,
+    "tempo": 60.0,
+    "sync": true,
+    "pitchMin": -18,
+    "pitchMax": 18,
+    "pitchGrid": "scale",
+    "scale": "minpenta",
+    "pitchOn": true,
+    "panOn": true,
+    "background": "#dde1e7",
+    "guides": true
+  },
+  "current": {
+    "squares": 4,
+    "regionStart": 0.0,
+    "regionEnd": 1.0,
+    "volumeDb": -9.0,
+    "turnBeats": 8.0,
+    "mute": false,
+    "reverse": false
+  },
+  "spins": [
+    {
+      "x": 0.5,
+      "y": 0.1667,
+      "squares": 1,
+      "regionStart": 0.0,
+      "regionEnd": 1.0,
+      "volumeDb": -11.0,
+      "turnBeats": 8.0,
+      "mute": false,
+      "reverse": false,
+      "phase": 0.9875
+    },
+    {
+      "x": 0.3,
+      "y": 0.5,
+      "squares": 3,
+      "regionStart": 0.0,
+      "regionEnd": 1.0,
+      "volumeDb": -14.0,
+      "turnBeats": 24.0,
+      "mute": false,
+      "reverse": false,
+      "phase": 0.2458
+    },
+    {
+      "x": 0.72,
+      "y": 0.6944,
+      "squares": 2,
+      "regionStart": 0.0,
+      "regionEnd": 1.0,
+      "volumeDb": -17.0,
+      "turnBeats": 12.0,
+      "mute": false,
+      "reverse": false,
+      "phase": 0.3667
+    },
+    {
+      "x": 0.2,
+      "y": 0.5833,
+      "squares": 1,
+      "regionStart": 0.0,
+      "regionEnd": 1.0,
+      "volumeDb": -15.0,
+      "turnBeats": 16.0,
+      "mute": false,
+      "reverse": true,
+      "phase": 0.4938
+    }
+  ],
+  "selected": []
+}

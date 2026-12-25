@@ -145,8 +145,10 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   screen, reopening). Not tried: a real drop from a file manager, macOS, Windows, inside a DAW.
 - (2026-12-24) Branch `slider-pixels` (from `background-image`): Amount and Start at move pixel by pixel. ThreadSanitizer with the guide's new
   script, on `background-image` (4f8e294): the plugin tests ran whole, 0 reports, exit 0.
-- **Guide: 83406f6** (ixi-juce-guide `main`, 2026-12-24), but for the sliders pixel by pixel (§3, branch `slider-pixels`) and the four presets
-  (§5, branch `session-presets`). `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
+- (2026-12-24) Branch `session-presets` (from `slider-pixels`): the four presets (DECISIONS.md "Presets"). The owner heard them as audio files: OK, 3 dB lower
+  since. This branch, `slider-pixels` and `background-image` are pushed, waiting for the owner to try the app.
+- **Guide: 83406f6** (ixi-juce-guide `main`, 2026-12-24); the last of it is in the branches
+  `background-image`, `slider-pixels` and `session-presets`, each one on top of the one before. `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
   guide session is reviewing: copy them again when they are in its `main`.
 
 ## Pending

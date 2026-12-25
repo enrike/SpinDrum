@@ -16,7 +16,7 @@ static void check (bool ok, const String& what)
     if (! ok) ++failures;
 }
 
-static File writeSine (const File& dir, const String& name, double sr, double secs, float freq, int channels)
+static File writeSine (const File& dir, const String& name, double sr, double secs, float freq, int channels, float level = 0.5f)
 {
     auto f = dir.getChildFile (name);
     f.deleteFile();
@@ -27,7 +27,7 @@ static File writeSine (const File& dir, const String& name, double sr, double se
     AudioBuffer<float> b (channels, n);
     for (int i = 0; i < n; ++i)
         for (int c = 0; c < channels; ++c)
-            b.setSample (c, i, 0.5f * std::sin (2.0f * MathConstants<float>::pi * freq * (float) i / (float) sr));
+            b.setSample (c, i, level * std::sin (2.0f * MathConstants<float>::pi * freq * (float) i / (float) sr));
     w->writeFromAudioSampleBuffer (b, 0, n);
     return f;
 }
@@ -68,7 +68,7 @@ struct Runner : private Timer
     int step = 0, waited = 0;
     MemoryBlock state;
     var savedSession;
-    File imageFile;
+    File imageFile, loud;
     MemoryBlock stateBlock;
     std::function<void()> onDone;
     struct ToastCatcher : Model::Listener { String last; void toast (const String& t) override { last = t; } } toasts;
@@ -91,6 +91,20 @@ struct Runner : private Timer
         return (float) std::sqrt (sum / std::max (1, n));
     }
 
+    /** The four, as they open. */
+    void snapshotPresets()
+    {
+        auto& m = proc->model;
+        m.cardOpen = { false, true, true };
+        m.newSession();
+        for (int i = 0; i < 4; ++i)
+        {
+            m.selectSession (i);
+            render (20, *proc);
+            snapshot ("preset_" + String (i + 1) + ".png");
+        }
+    }
+
     void start()
     {
         dir = File::getSpecialLocation (File::tempDirectory).getChildFile ("spindrum_plugin_tests");
@@ -108,6 +122,12 @@ struct Runner : private Timer
         editor->setSize (1280, 990);
         proc->model.importAudioFiles ({ tone, rided });
         startTimer (20);
+    }
+
+    static int indexOfSession (Model& m, const String& key)
+    {
+        const auto it = m.store.sessions.find (key);
+        return it == m.store.sessions.end() ? -1 : (int) std::distance (m.store.sessions.begin(), it);
     }
 
     bool waitFor (bool cond, const String& what)
@@ -1110,7 +1130,7 @@ struct Runner : private Timer
                            && m2.fieldImage.image.getWidth() == 400, "state: the image, Amount and Fit");
                 m2.resetToDefault();
                 check (! m2.hasFieldImage(), "reset to default removes it");
-                m2.selectSession (0);
+                m2.selectSession (indexOfSession (m2, "img-a.json"));
                 ++step; return;
             }
             case 28:
@@ -1296,6 +1316,115 @@ struct Runner : private Timer
                 ++step; return;
             }
             case 31:
+            {
+                // ---- presets (guide §5): four sessions inside the app, without samples
+                proc2 = std::make_unique<SpinDrumProcessor>();
+                proc2->prepareToPlay (48000, 512);
+                auto& m2 = proc2->model;
+                m2.addListener (&toasts);
+                check (m2.store.displayNames() == StringArray { "1 Calm", "2 Rhythm", "3 Melody", "4 Extreme" } && m2.store.selectedIndex() < 0,
+                       "a new app: the four presets, none selected");
+                bool clean = true, exact = true;
+                for (int i = 0; i < 4; ++i)
+                {
+                    const var d = std::next (m2.store.sessions.begin(), i)->second.data;
+                    const auto text = JSON::toString (d);
+                    clean = clean && ! text.contains ("sample") && ! text.contains ("path") && ! text.contains ("image") && ! text.contains ("offset");
+                    m2.selectSession (i);
+                    // saved again it says the same: nothing in the files is out of range or misspelt
+                    const var now = m2.toSessionJson();
+                    exact = exact && JSON::toString (now["settings"]) == JSON::toString (d["settings"]) && now["spins"].size() == d["spins"].size();
+                    for (int k = 0; exact && k < d["spins"].size(); ++k)
+                        for (auto* key : { "x", "y", "squares", "regionStart", "regionEnd", "volumeDb", "turnBeats", "mute", "reverse" })
+                            exact = exact && std::abs ((double) now["spins"][k][key] - (double) d["spins"][k][key]) < 1.0e-4;
+                }
+                check (clean, "the presets carry no samples, paths nor image");
+                check (exact, "the presets apply exactly as written");
+                const auto msg = m2.selectSession (0);
+                bool silent = ! m2.spins.empty();
+                for (auto& s : m2.spins) silent = silent && s.sampleId == 0;
+                check (silent && msg == "Preset \"1 Calm\" loaded. Load a sample to hear it.", "nothing loaded: silent, and it says so: " + msg);
+                m2.importAudioFiles ({ rided });
+                ++step; return;
+            }
+            case 32:
+            {
+                auto& m2 = proc2->model;
+                if (! waitFor (m2.library.size() == 1 && ! m2.isLoading(), "sample for the preset")) return;
+                bool all = true;
+                for (auto& s : m2.spins) all = all && s.sampleId == m2.library[0]->id;
+                check (all && toasts.last.contains ("the 4 spins play it"), "the first sample loaded goes to the preset's spins: " + toasts.last);
+                loud = writeSine (dir, "loud.wav", 48000, 1.0, 440, 1, 1.0f);
+                m2.importAudioFiles ({ loud });
+                ++step; return;
+            }
+            case 33:
+            {
+                auto& m2 = proc2->model;
+                if (! waitFor (m2.library.size() == 2 && ! m2.isLoading(), "second sample")) return;
+                const int a = m2.library[0]->id, b = m2.library[1]->id;
+                const int rideId = m2.library[0]->path == rided.getFullPathName() ? a : b, loudId = rideId == a ? b : a;
+                m2.newSession();
+                m2.createSpin (4, 0.5f, 0.5f); m2.createSpin (4, 0.6f, 0.6f);
+                for (auto& s : m2.spins) { s.sampleId = s.slot == 0 ? loudId : rideId; m2.spinChanged (s); }
+                m2.current.sampleId = rideId;
+                m2.fieldImage.name = "mine.png"; m2.fieldImage.id = "mine"; m2.fieldImage.amount = 0.6f;
+                m2.paused = true;
+                const auto msg = m2.selectSession (2);
+                bool kept = m2.spins.size() > 2;
+                for (auto& s : m2.spins) kept = kept && s.sampleId == (s.slot == 0 ? loudId : rideId);
+                check (kept && m2.library.size() == 2 && m2.current.sampleId == rideId && msg == "Preset \"3 Melody\" loaded.",
+                       "a preset keeps the samples and the sound of each spin; the new ones take the current sound: " + msg);
+                check (m2.hasFieldImage() && std::abs (m2.fieldImage.amount - 0.6f) < 0.001f, "a preset leaves the user's image as it is");
+                check (m2.paused.load(), "a preset does not start the paused spins");
+                m2.paused = false;
+                m2.removeFieldImage();
+                // the level: with the original's sample and with a second of sine at full scale, 20 s each
+                for (int id : { rideId, loudId })
+                    for (int i = 0; i < 4; ++i)
+                    {
+                        m2.selectSession (i);
+                        for (auto& s : m2.spins) { s.sampleId = id; m2.spinChanged (s); }
+                        float peak = 0; double sum = 0;
+                        AudioBuffer<float> out (2, 48000 * 20);
+                        for (int at = 0; at + 512 <= out.getNumSamples(); at += 512)
+                        {
+                            AudioBuffer<float> block (out.getArrayOfWritePointers(), 2, at, 512);
+                            block.clear();
+                            proc2->processBlock (block, midi);
+                        }
+                        peak = out.getMagnitude (0, out.getNumSamples());
+                        sum = 0.5 * (out.getRMSLevel (0, 0, out.getNumSamples()) + out.getRMSLevel (1, 0, out.getNumSamples()));
+                        const auto name = m2.store.displayNames()[i];
+                        check (peak > 0.02f && peak < 1.0f, "\"" + name + "\" with " + String (id == loudId ? "a full scale sine" : "Rided0") + ": peak "
+                                   + String (Decibels::gainToDecibels (peak), 1) + " dBFS, average " + String (Decibels::gainToDecibels (sum), 1));
+                        if (shots != File())
+                        {
+                            const auto f = shots.getChildFile (name + (id == loudId ? " (sine)" : " (Rided0)") + ".wav");
+                            f.deleteFile();
+                            std::unique_ptr<OutputStream> os = std::make_unique<FileOutputStream> (f);
+                            auto w = WavAudioFormat().createWriterFor (os, AudioFormatWriterOptions {}.withSampleRate (48000).withNumChannels (2).withBitsPerSample (16));
+                            if (w != nullptr) w->writeFromAudioSampleBuffer (out, 0, out.getNumSamples());
+                        }
+                    }
+                // the menu in the plugin state: a removed one stays removed, and states from before the presets show them
+                m2.store.remove (1);
+                MemoryBlock mb;
+                proc2->getStateInformation (mb);
+                {
+                    SpinDrumProcessor other;
+                    other.setStateInformation (mb.getData(), (int) mb.getSize());
+                    check (other.model.store.displayNames() == StringArray { "1 Calm", "3 Melody", "4 Extreme" }, "a removed preset stays removed");
+                    auto old = m2.toValueTree();
+                    old.removeProperty ("removedPresets", nullptr);
+                    check (! old["sessions"].toString().contains ("Calm"), "the state does not carry the presets");
+                    other.model.fromValueTree (old);
+                    check (other.model.store.displayNames().size() == 4, "a state from before the presets shows the four");
+                }
+                snapshotPresets();
+                ++step; return;
+            }
+            case 34:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();
