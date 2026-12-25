@@ -242,6 +242,36 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   does not apply here. The spins are white and only flash, 100 ms on each hit, in the colour of their shape, so the
   square would not tell which spin is selected.
 
+## Background image (2026-12-24)
+
+- Owner, for every app with a field (guide §3, SETTINGS, d110f38): a picture of the user's behind the field, "for scores etc.".
+  PNG or JPG, `Load Image` or dropped on the window (also over a spin). Amount 35 %, Fit Stretch. It never touches the sound.
+- `ixi/look/BackImage.h` (to offer to the guide) reads, reduces and draws; `Model::fieldImage` holds the current one. Reading is
+  done on the loader's thread, and only the last request counts.
+- **Phones' photos**: JUCE ignores the orientation the camera writes (EXIF), so they would lie on their side; `BackImage` turns
+  them. The header is read first and pictures over 100 megapixels are refused, before they take the memory.
+- **Sessions link it, like the samples** (owner, guide §3, 24 Dec 2026; the first version carried a copy): `settings.image = { path,
+  name, amount (0..1), fit ("stretch" | "crop") }`, also in the plugin state; no image data. Found by its path, or by its name next to
+  the session file (`SessionStore::resolveFile`). Not found: the plain colour, its name in the toast, and the link stays, so that
+  saving again does not lose it. A file changed since then is read again.
+  - Sessions with the copy inside (`data`, no `path`) still open and keep it. The first trial build (ad6253c, never released) kept the
+    copies apart in its plugin state (`IMAGE` children): they are given back to their sessions.
+  - `BackImage::pack` still makes the copy, which is not used now; the guide session is adapting the file.
+- **Dropping**: a folder's pictures are ignored (sample folders often bring a cover). With several images, the first. A session
+  dropped with an image: the session first, then the image.
+- The field's cached layer (colour, image, guides) is now drawn at the screen's real scale, so image and guides are sharp on a
+  high-density screen. The ink is white or black by the colour and the image together (`Model::isFieldDark`).
+- Panel at 1280 wide: 860 px as it opens the first time, 910 with an image; it still fits in the 946 of the default window.
+
+## In step with the guide (2026-12-24)
+
+- Owner (guide §1 "Stay in sync"): no app goes its own way. What several apps will have is agreed in the guide first, the
+  files of `plugin/Source/ixi` stay identical to its `templates/`, and STATUS says which guide commit the app follows.
+- The panel follows the guide's measures: 5 px between widgets (three rows had 6) and 1 px between two sliders in a row
+  (SAMPLING: Gain and Start at, the only pair).
+- SpinDrum's differences with the guide, all with the owner's yes: "ALL SPINS" (no spins, loading, number keys) and the
+  colour of the SPIN card, above.
+
 ## Seven more scales (2026-12-24)
 
 - Owner, SpinDrum first (guide §3, 028d0e3): Phrygian, Spanish, Harmonic minor, Pelog, Iwato, Bhairav and Diminished, after

@@ -1014,6 +1014,105 @@ String Model::currentSampleName() const
     return library.empty() ? String() : File (library.front()->path).getFileName();
 }
 
+// ---------------------------------------------------------------- the image behind the field (guide §3)
+bool Model::isFieldDark() const
+{
+    const float mix = fieldImage.image.isValid() ? fieldImage.amount * fieldImage.cover : 0.0f;
+    return background.getPerceivedBrightness() * (1.0f - mix) + fieldImage.brightness * mix < 0.5f;
+}
+
+/** Decoding and scaling are slow: on the loader's thread. Only the last request counts. */
+void Model::readImage (std::function<ixi::BackImage::Packed()> read, std::function<void (ixi::BackImage::Packed)> done)
+{
+    WeakReference<Model> weak (this);
+    const int request = ++imageRequest;
+    ++imageJobs;
+    loader.addJob ([weak, request, read, done]
+    {
+        auto packed = read();
+        MessageManager::callAsync ([weak, request, done, packed]
+        {
+            auto* m = weak.get();
+            if (m == nullptr) return;
+            --m->imageJobs;
+            if (request == m->imageRequest) done (packed);
+        });
+    });
+}
+
+/** Changes when the file does, so that a corrected score is read again. */
+static String linkId (const File& f) { return f.getFullPathName() + "|" + String (f.getLastModificationTime().toMilliseconds()); }
+
+void Model::setImage (const ixi::BackImage::Packed& p)
+{
+    fieldImage.image = p.image;
+    fieldImage.brightness = p.brightness;
+    fieldImage.cover = p.cover;
+    notifySettings();
+}
+
+void Model::loadFieldImage (const File& file)
+{
+    readImage ([file] { return ixi::BackImage::pack (file); },
+               [this, file] (ixi::BackImage::Packed p)
+               {
+                   if (! p.ok()) { notifyToast ("Could not read \"" + file.getFileName() + "\" as an image (PNG or JPG)."); return; }
+                   fieldImage.name = file.getFileName();
+                   fieldImage.path = file.getFullPathName();
+                   fieldImage.data = {};
+                   fieldImage.id = linkId (file);
+                   setImage (p);
+                   notifyToast ("Background image: \"" + file.getFileName() + "\". Amount and Fit are in SETTINGS.");
+               });
+}
+
+void Model::removeFieldImage()
+{
+    ++imageRequest;   // one still being read does not come back
+    fieldImage = {};
+    notifySettings();
+}
+
+var Model::imageToJson() const
+{
+    auto* o = new DynamicObject();
+    var v (o);
+    if (fieldImage.data.isEmpty()) o->setProperty ("path", fieldImage.path);
+    o->setProperty ("name", fieldImage.name);
+    o->setProperty ("amount", std::round (fieldImage.amount * 100.0f) / 100.0f);
+    o->setProperty ("fit", fieldImage.crop ? "crop" : "stretch");
+    if (fieldImage.data.isNotEmpty()) o->setProperty ("data", fieldImage.data);
+    return v;
+}
+
+void Model::imageFromJson (const var& v, const File& sessionFile)
+{
+    ++imageRequest;
+    missingImage = {};
+    String name;
+    const File file = ixi::SessionStore::resolveFile (v, sessionFile, name);
+    const String path = v["path"].toString(), data = path.isEmpty() ? v["data"].toString() : String();
+    if (! v.isObject() || (name.isEmpty() && data.isEmpty())) { fieldImage = {}; return; }
+
+    const bool found = data.isNotEmpty() || file != File();
+    const String id = data.isNotEmpty() ? ixi::BackImage::idOf (data) : found ? linkId (file) : "missing|" + path + "|" + name;
+    if (fieldImage.id != id) fieldImage.image = {};
+    fieldImage.id = id;
+    fieldImage.name = name;
+    fieldImage.path = data.isEmpty() && found ? file.getFullPathName() : path;
+    fieldImage.data = data;
+    fieldImage.amount = (float) num (v["amount"], 0, 1, ixi::BackImage::kDefaultAmount);
+    fieldImage.crop = v["fit"].toString() == "crop";
+    if (! found) { missingImage = name; return; }        // the plain colour; the link stays
+    if (fieldImage.image.isValid()) return;
+    readImage ([data, file] { return data.isNotEmpty() ? ixi::BackImage::unpack (data) : ixi::BackImage::pack (file); },
+               [this, name] (ixi::BackImage::Packed p)
+               {
+                   if (p.ok()) setImage (p);
+                   else notifyToast ("Could not read the background image \"" + name + "\".");
+               });
+}
+
 var Model::toSessionJson() const
 {
     auto r4 = [] (double v) { return std::round (v * 10000.0) / 10000.0; };
@@ -1034,6 +1133,7 @@ var Model::toSessionJson() const
     settings->setProperty ("panOn", param ("panOn") >= 0.5f);
     settings->setProperty ("background", colourToHex (background));
     settings->setProperty ("guides", guidesVisible);
+    if (hasFieldImage()) settings->setProperty ("image", imageToJson());
     root->setProperty ("settings", var (settings.release()));
 
     // samples: the whole library (also unused ones) + those of spins waiting for theirs
@@ -1094,7 +1194,7 @@ var Model::toSessionJson() const
     return var (root.release());
 }
 
-void Model::applySettingsJson (const var& g)
+void Model::applySettingsJson (const var& g, const File& sessionFile)
 {
     setParam ("masterVolume", (float) num (g["masterVolumeDb"], MIN_DB, MAX_DB, 0));
     setParam ("tempo", (float) num (g["tempo"], MIN_BPM, MAX_BPM, 120));
@@ -1113,6 +1213,7 @@ void Model::applySettingsJson (const var& g)
     setParam ("panOn", g["panOn"].isVoid() || (bool) g["panOn"] ? 1.0f : 0.0f);
     background = hexToColour (g["background"].toString(), DEFAULT_BACKGROUND);
     guidesVisible = g["guides"].isVoid() || (bool) g["guides"];
+    imageFromJson (g["image"], sessionFile);
 }
 
 std::vector<Model::SpinRecord> Model::parseSpins (const var& arrVar, const var& samplesVar, const File& sessionFile,
@@ -1205,8 +1306,9 @@ bool Model::applySessionJson (const var& data, const File& sessionFile)
         const var& g = data["settings"];
         background = hexToColour (g["background"].toString(), DEFAULT_BACKGROUND);
         guidesVisible = g["guides"].isVoid() || (bool) g["guides"];
+        imageFromJson (g["image"], sessionFile);
     }
-    else applySettingsJson (data["settings"]);
+    else applySettingsJson (data["settings"], sessionFile);
 
     Array<File> toLoad;
     StringArray missing;
@@ -1238,6 +1340,11 @@ bool Model::applySessionJson (const var& data, const File& sessionFile)
     if (! toLoad.isEmpty()) note << "loading " << toLoad.size() << " sample" << (toLoad.size() == 1 ? "" : "s");
     if (! missing.isEmpty()) note << (note.isEmpty() ? "" : String::fromUTF8 (" \xc2\xb7 ")) << "missing: " << missing.joinIntoString (", ")
                                   << " (load them and the spins link automatically)";
+    if (missingImage.isNotEmpty())
+    {
+        note << (note.isEmpty() ? "" : String::fromUTF8 (" \xc2\xb7 ")) << "background image not found: " << missingImage;
+        if (restoringState) notifyToast ("Background image not found: \"" + missingImage + "\".");
+    }
     lastSessionNote = note;
     return true;
 }
@@ -1263,6 +1370,7 @@ void Model::newSession()
     current.sampleId = keepSample;
     for (const auto& d : PARAMS) if (auto* p = apvts.getParameter (d.id)) { p->beginChangeGesture(); p->setValueNotifyingHost (p->getDefaultValue()); p->endChangeGesture(); }
     background = DEFAULT_BACKGROUND;
+    removeFieldImage();
     guidesVisible = true;
     paused = false;
     {
@@ -1280,6 +1388,7 @@ void Model::resetToDefault()
 {
     for (const auto& d : PARAMS) if (auto* p = apvts.getParameter (d.id)) { p->beginChangeGesture(); p->setValueNotifyingHost (p->getDefaultValue()); p->endChangeGesture(); }
     background = DEFAULT_BACKGROUND;
+    removeFieldImage();
     guidesVisible = true;
     notifySettings();
     notifySpins();
@@ -1316,8 +1425,21 @@ void Model::fromValueTree (const ValueTree& v)
     notifySettings();
     notifyRecorder();
     store.fromState (v);
-    notifySessions();
     const var data = JSON::parse (v.getProperty ("session").toString());
+    // a trial build of 24 Dec 2026 kept the copies of the images apart, by id
+    auto giveCopy = [&v] (const var& session)
+    {
+        const var image = session["settings"]["image"];
+        const auto copy = v.getChildWithProperty ("id", image["id"]);
+        if (auto* o = image.getDynamicObject(); o != nullptr && copy.hasType ("IMAGE")) o->setProperty ("data", copy["data"]);
+    };
+    if (v.getChildWithName ("IMAGE").isValid())
+    {
+        giveCopy (data);
+        const ScopedLock sl (store.lock);
+        for (auto& [key, e] : store.sessions) giveCopy (e.data);
+    }
+    notifySessions();
     if (data.isObject() && data["spins"].isArray())
     {
         restoringState = true;

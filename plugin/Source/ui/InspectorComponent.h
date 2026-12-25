@@ -44,7 +44,7 @@ public:
     void syncParams();
     int idealHeight() const { return contentHeight; }
     std::function<void()> onHeightChanged;   // a card was opened or closed
-    std::function<void()> onToggleGuides, onLoadSamples, onSaveSession, onImportSession;
+    std::function<void()> onToggleGuides, onLoadSamples, onLoadImage, onSaveSession, onImportSession;
     void setGuidesText (bool visible) { guidesBtn.setButtonText (visible ? "Hide Guides (G)" : "Show Guides (G)"); }
 
     void paint (juce::Graphics&) override;
@@ -57,6 +57,11 @@ public:
     ixi::ui::RegionSection region;   // guide template (Lauki's Region)
     ixi::ui::FoldHead samplingHead { "Sampling" }, sessionsHead { "Sessions" }, settingsHead { "Settings" };
     ixi::ui::Badge recBadge, sessionsBadge, settingsBadge;   // the last two only show with their card closed
+    ixi::ui::TextItem imageLbl, amountLbl, amountVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight }, fitLbl;
+    ixi::ui::StyledButton imageBtn { "Load Image", ixi::ui::StyledButton::normal(), 11.0f },
+                          imageXBtn { ixi::ui::u8 (IXI_TIMES), ixi::ui::StyledButton::danger(), 12.0f };
+    juce::Slider imageAmount { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
+    ixi::ui::SegmentedToggle imageFit { "Stretch", "Crop", ixi::ui::slate700 };
     ixi::ui::ConfirmButton resetBtn { "reset to default", ixi::ui::StyledButton::danger(), 10.0f };
 
 private:
@@ -72,6 +77,7 @@ private:
     void syncRecorder();
     void syncFolds();
     void syncFoldBadges();
+    void syncImage();
     void setParam (const char* id, float v) { model.setParam (id, v); }
 
     Model& model;
@@ -144,6 +150,7 @@ private:
     bool recBlink = false;
 
     std::array<bool, Model::kNumFoldCards> shownOpen { true, true, true };
+    bool shownImage = false;
 
     std::vector<juce::Rectangle<int>> cards;
     std::vector<std::pair<int, int>> separators;   // card index, y

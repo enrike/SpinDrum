@@ -5,12 +5,14 @@
 
 #include <JuceHeader.h>
 
+#include <map>
 #include <optional>
 #include <set>
 
 #include "dsp/SpinEngine.h"
 #include "SampleRecorder.h"
 #include "ixi/session/SessionStore.h"
+#include "ixi/look/BackImage.h"
 
 namespace spindrum
 {
@@ -115,6 +117,26 @@ public:
     std::vector<std::unique_ptr<SampleItem>> library;
     juce::Colour background = DEFAULT_BACKGROUND;
     bool guidesVisible = true;
+    /** A picture of the user's behind the field (guide §3): a score, a map, a photo. Only seen, it never touches the sound. */
+    struct FieldImage
+    {
+        juce::String name, path;             // linked, like the samples; the path stays when the file is not there
+        juce::String data;                   // sessions saved before the link: their copy (data URL), no path
+        juce::String id;                     // which picture it is (link and date of the file, or hash of the copy); empty = no image
+        float amount = ixi::BackImage::kDefaultAmount;
+        bool crop = false;                   // false = stretch
+        juce::Image image;                   // invalid while it is read, or not found
+        float brightness = 1.0f, cover = 1.0f;
+    };
+    FieldImage fieldImage;
+    bool hasFieldImage() const { return fieldImage.id.isNotEmpty(); }
+    bool isLoadingImage() const { return imageJobs > 0; }
+    void loadFieldImage (const juce::File&);
+    void removeFieldImage();
+    void setImageAmount (float amount)       { fieldImage.amount = juce::jlimit (0.0f, 1.0f, amount); notifySettings(); }
+    void setImageCrop (bool crop)            { fieldImage.crop = crop; notifySettings(); }
+    /** The field reads as dark (colour and image together): white ink on it. */
+    bool isFieldDark() const;
     std::atomic<bool> paused { false };      // Space: every rotation held (read by the audio thread)
     std::atomic<bool> hostSync { false };    // the processor sees a host position (plugins)
 
@@ -264,7 +286,7 @@ private:
     void restoreSpins (const std::vector<SpinRecord>& records, bool playNow);
     std::vector<SpinRecord> parseSpins (const juce::var& arr, const juce::var& samples, const juce::File& sessionFile,
                                         juce::Array<juce::File>& toLoad, juce::StringArray& missing);
-    void applySettingsJson (const juce::var& settings);
+    void applySettingsJson (const juce::var& settings, const juce::File& sessionFile);
 
     SpinEngine& engine;
     juce::AudioProcessorValueTreeState& apvts;
@@ -274,6 +296,13 @@ private:
     std::vector<int> freeSampleSlots;
     bool keyHold = false, restoringState = false;
     int loadingJobs = 0;
+
+    int imageJobs = 0, imageRequest = 0;
+    void setImage (const ixi::BackImage::Packed&);
+    juce::var imageToJson() const;
+    void imageFromJson (const juce::var&, const juce::File& sessionFile);
+    juce::String missingImage;                    // the last session's image was not found: its name
+    void readImage (std::function<ixi::BackImage::Packed()> read, std::function<void (ixi::BackImage::Packed)> done);
 
     // retired samples: freed once no voice uses them (status.retiredRefs == 0 after a few blocks)
     std::vector<std::unique_ptr<SampleItem>> graveyard;

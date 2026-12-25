@@ -29,6 +29,7 @@ SpinDrumEditor::SpinDrumEditor (SpinDrumProcessor& p)
     auto& c = inspector.content;
     c.onToggleGuides = [this] { toggleGuides(); };
     c.onLoadSamples = [this] { chooseSamples(); };
+    c.onLoadImage = [this] { chooseImage(); };
     c.onSaveSession = [this] { saveSession(); };
     c.onImportSession = [this] { importSession(); };
     proc.model.addListener (this);
@@ -80,7 +81,7 @@ void SpinDrumEditor::paintOverChildren (Graphics& g)
     g.fillAll (Colour (0xe6e5e7eb));
     g.setColour (ixi::ui::slate900);
     g.setFont (ixi::ui::sans (18.0f));
-    g.drawText ("Drop audio files or .json sessions", getLocalBounds(), Justification::centred);
+    g.drawText (draggingImage ? "Drop the image: the background of the field" : "Drop audio files, .json sessions or an image", getLocalBounds(), Justification::centred);
 }
 
 void SpinDrumEditor::resized()
@@ -264,8 +265,16 @@ bool SpinDrumEditor::keyPressed (const KeyPress& k)
 }
 
 // ---------------------------------------------------------------- files
+Array<File> SpinDrumEditor::imagesIn (const StringArray& paths)
+{
+    Array<File> images;
+    for (auto& p : paths) if (File (p).hasFileExtension (ixi::BackImage::kExtensions) && ! File (p).isDirectory()) images.add (File (p));
+    return images;
+}
+
 bool SpinDrumEditor::isInterestedInFileDrag (const StringArray& files)
 {
+    if (! imagesIn (files).isEmpty()) return true;
     for (auto& f : files)
         if (File (f).hasFileExtension ("json;wav;mp3;ogg;flac;aiff;aif;m4a;aac;opus;webm") || File (f).isDirectory()) return true;
     return false;
@@ -280,7 +289,7 @@ int SpinDrumEditor::spinAtEditorPoint (int x, int y) const
 
 void SpinDrumEditor::fileDragMove (const StringArray&, int x, int y)
 {
-    const int over = spinAtEditorPoint (x, y);
+    const int over = draggingImage ? -1 : spinAtEditorPoint (x, y);
     if (over != field.fileDropSpin()) { field.setFileDropSpin (over); repaint(); }
 }
 
@@ -301,10 +310,13 @@ void SpinDrumEditor::filesDropped (const StringArray& paths, int x, int y)
     for (auto& p : paths)
     {
         File f (p);
+        if (f.hasFileExtension (ixi::BackImage::kExtensions) && ! f.isDirectory()) continue;
         if (f.isDirectory()) files.addArray (f.findChildFiles (File::findFiles, false));
         else files.add (f);
     }
-    openFiles (files, onSpin);
+    if (! files.isEmpty()) openFiles (files, onSpin);
+    // after a session dropped with it, which brings its own image or none
+    if (const auto images = imagesIn (paths); ! images.isEmpty()) proc.model.loadFieldImage (images.getFirst());
 }
 
 void SpinDrumEditor::openFiles (const Array<File>& files, int onSpin)
@@ -350,6 +362,16 @@ void SpinDrumEditor::chooseSamples()
                           {
                               if (safe != nullptr && ! fc.getResults().isEmpty()) safe->proc.model.importAudioFiles (fc.getResults());
                           });
+}
+
+void SpinDrumEditor::chooseImage()
+{
+    chooser = std::make_unique<FileChooser> ("Load Image", File::getSpecialLocation (File::userPicturesDirectory), ixi::BackImage::kPatterns);
+    SafePointer<SpinDrumEditor> safe (this);
+    chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles, [safe] (const FileChooser& fc)
+    {
+        if (safe != nullptr && fc.getResult() != File()) safe->proc.model.loadFieldImage (fc.getResult());
+    });
 }
 
 void SpinDrumEditor::saveSession()

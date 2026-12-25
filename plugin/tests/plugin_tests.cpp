@@ -68,6 +68,8 @@ struct Runner : private Timer
     int step = 0, waited = 0;
     MemoryBlock state;
     var savedSession;
+    File imageFile;
+    MemoryBlock stateBlock;
     std::function<void()> onDone;
     struct ToastCatcher : Model::Listener { String last; void toast (const String& t) override { last = t; } } toasts;
 
@@ -133,6 +135,8 @@ struct Runner : private Timer
         ct.samplingHead.mouseUp (up (ct.samplingHead, false));
         check (! m.cardOpen[0], "another click closes it");
     }
+
+    static bool isColour (Colour c, bool red) { return red ? c.getRed() > 200 && c.getBlue() < 80 : c.getBlue() > 200 && c.getRed() < 80; }
 
     void snapshot (const String& name, float scale = 1.0f)
     {
@@ -1037,6 +1041,181 @@ struct Runner : private Timer
             }
             case 25:
             {
+                // ---- background image (guide §3): dropped on the window, also over a spin
+                m.setSelection ({});
+                m.createSpin (3, 0.5f, 0.5f);
+                libraryBefore = (int) m.library.size();
+                // left half red, right half blue; twice as wide as high
+                Image im (Image::RGB, 400, 200, true, SoftwareImageType());
+                { Graphics g (im); g.fillAll (Colours::red); g.setColour (Colours::blue); g.fillRect (200, 0, 200, 200); }
+                imageFile = dir.getChildFile ("Score.PNG");
+                { FileOutputStream os (imageFile); PNGImageFormat().writeImageToStream (im, os); }
+                check (editor->isInterestedInFileDrag ({ imageFile.getFullPathName() }), "an image can be dropped");
+                const auto at = editor->getLocalPoint (&editor->getField(), editor->getField().getLocalBounds().getCentre());
+                editor->filesDropped ({ imageFile.getFullPathName() }, at.x, at.y);
+                ++step; return;
+            }
+            case 26:
+            {
+                if (! waitFor (m.fieldImage.image.isValid(), "image read")) return;
+                auto& ct = editor->getInspector().content;
+                check (m.fieldImage.name == "Score.PNG" && (int) m.library.size() == libraryBefore, "dropped on a spin: the background, not a sound");
+                check (std::abs (m.fieldImage.amount - 0.35f) < 0.001f && ! m.fieldImage.crop, "35 %, Stretch");
+                check (ct.imageXBtn.isVisible() && ct.imageAmount.isVisible() && ct.imageBtn.getButtonText() == "Score.PNG", "the panel shows its name, Amount and Fit");
+                check (ct.idealHeight() <= 990 - 44, "the panel still fits with an image (" + String (ct.idealHeight()) + " px)");
+                snapshot ("editor_image@2x.png", 2.0f);
+                m.setImageAmount (1.0f);
+                m.guidesVisible = false; m.notifySettings();
+                auto& field = editor->getField();
+                auto at = [&field] (float x, float y)
+                {
+                    const auto shot = field.createComponentSnapshot (field.getLocalBounds(), true, 1.0f);
+                    return shot.getPixelAt ((int) (x * (float) shot.getWidth()), (int) (y * (float) shot.getHeight()));
+                };
+                auto isRed = [] (Colour c) { return c.getRed() > 200 && c.getBlue() < 60; };
+                auto isBlue = [] (Colour c) { return c.getBlue() > 200 && c.getRed() < 60; };
+                check (isRed (at (0.02f, 0.03f)) && isRed (at (0.45f, 0.97f)) && isBlue (at (0.55f, 0.03f)) && isBlue (at (0.98f, 0.97f)), "Stretch: the whole image, corner to corner; G does not hide it");
+                m.setImageCrop (true);
+                check (isRed (at (0.02f, 0.03f)) && isBlue (at (0.98f, 0.97f)) && isRed (at (0.45f, 0.03f)), "Crop: fills the field");
+                m.setImageAmount (0.0f);
+                check (at (0.02f, 0.03f) == m.background, "Amount 0: only the colour");
+                m.setImageAmount (0.5f);
+                m.guidesVisible = true; m.notifySettings();
+                // the sessions and the plugin state link it, like the samples: no image data
+                savedSession = JSON::parse (JSON::toString (m.toSessionJson()));
+                check (savedSession["settings"]["image"]["path"].toString() == imageFile.getFullPathName() && ! savedSession["settings"]["image"].hasProperty ("data"), "the session links the image");
+                {
+                    const ScopedLock sl (m.store.lock);
+                    for (auto* k : { "img-a.json", "img-b.json" }) m.store.sessions[k] = { File(), JSON::parse (JSON::toString (savedSession)) };
+                }
+                m.notifySessions();
+                const auto tree = m.toValueTree();
+                const auto text = tree.toXmlString();
+                check (text.contains (imageFile.getFileName()) && ! text.contains ("base64,"), "the plugin state links it too");
+                proc->getStateInformation (stateBlock);
+                proc2 = std::make_unique<SpinDrumProcessor>();
+                proc2->setStateInformation (stateBlock.getData(), (int) stateBlock.getSize());
+                // a file that is not an image leaves the one there was
+                auto bad = dir.getChildFile ("bad.jpg");
+                bad.replaceWithText ("this is not a picture");
+                m.loadFieldImage (bad);
+                ++step; return;
+            }
+            case 27:
+            {
+                if (! waitFor (! m.isLoadingImage() && proc2->model.fieldImage.image.isValid(), "image back from the plugin state")) return;
+                check (toasts.last.contains ("Could not read \"bad.jpg\"") && m.hasFieldImage() && m.fieldImage.name == "Score.PNG", "a bad file: a toast, and the image stays");
+                auto& m2 = proc2->model;
+                check (m2.fieldImage.name == "Score.PNG" && m2.fieldImage.crop && std::abs (m2.fieldImage.amount - 0.5f) < 0.001f
+                           && m2.fieldImage.image.getWidth() == 400, "state: the image, Amount and Fit");
+                m2.resetToDefault();
+                check (! m2.hasFieldImage(), "reset to default removes it");
+                m2.selectSession (0);
+                ++step; return;
+            }
+            case 28:
+            {
+                auto& m2 = proc2->model;
+                if (! waitFor (m2.fieldImage.image.isValid(), "image back from a listed session")) return;
+                check (m2.fieldImage.name == "Score.PNG", "a session of the list brings it back");
+                m2.newSession();
+                check (! m2.hasFieldImage() && ! editor->getInspector().content.imageXBtn.getBounds().isEmpty(), "new session removes it");
+                // the file work: size, transparency, the camera's orientation, damaged headers
+                auto write = [this] (const Image& im, const String& name, bool jpeg)
+                {
+                    auto f = dir.getChildFile (name);
+                    f.deleteFile();
+                    FileOutputStream os (f);
+                    if (jpeg) JPEGImageFormat().writeImageToStream (im, os); else PNGImageFormat().writeImageToStream (im, os);
+                    return f;
+                };
+                Random rnd (7);
+                Image noise (Image::RGB, 2600, 1900, false, SoftwareImageType());
+                {
+                    Image::BitmapData px (noise, Image::BitmapData::writeOnly);
+                    for (int y = 0; y < px.height; ++y) for (int x = 0; x < px.width; ++x) px.setPixelColour (x, y, Colour ((uint32) rnd.nextInt() | 0xff000000u));
+                }
+                const auto big = ixi::BackImage::pack (write (noise, "noise.jpg", true));
+                check (big.ok() && big.data.length() <= ixi::BackImage::kMaxChars && big.image.getWidth() <= 1600,
+                       "a big photo: " + String (big.image.getWidth()) + "x" + String (big.image.getHeight()) + ", " + String (big.data.length()) + " characters");
+                Image clear (Image::ARGB, 60, 40, true, SoftwareImageType());
+                { Graphics g (clear); g.setColour (Colours::black); g.fillRect (0, 0, 30, 40); }
+                const auto png = ixi::BackImage::pack (write (clear, "clear.png", false));
+                check (png.data.startsWith ("data:image/png") && ixi::BackImage::unpack (png.data).image.getPixelAt (50, 20).getAlpha() == 0
+                           && std::abs (png.cover - 0.5f) < 0.1f && png.brightness < 0.1f, "a transparent PNG stays transparent");
+                // EXIF 6: the left edge of the stored picture is the top of the real one
+                Image half (Image::RGB, 160, 80, true, SoftwareImageType());
+                { Graphics g (half); g.fillAll (Colours::blue); g.setColour (Colours::red); g.fillRect (0, 0, 80, 80); }
+                MemoryBlock plain, exif;
+                write (half, "plain.jpg", true).loadFileAsData (plain);
+                const uint8 app1[] = { 0xff, 0xe1, 0, 34, 'E', 'x', 'i', 'f', 0, 0, 'M', 'M', 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0 };
+                exif.append (plain.getData(), 2);
+                exif.append (app1, sizeof (app1));
+                exif.append (addBytesToPointer (plain.getData(), 2), plain.getSize() - 2);
+                auto turned = dir.getChildFile ("phone.jpg");
+                turned.replaceWithData (exif.getData(), exif.getSize());
+                const auto up = ixi::BackImage::pack (turned).image;
+                check (up.getWidth() == 80 && up.getHeight() == 160 && isColour (up.getPixelAt (40, 20), true) && isColour (up.getPixelAt (40, 140), false),
+                       "a phone's photo stands upright (" + String (up.getWidth()) + "x" + String (up.getHeight()) + ")");
+                MemoryBlock huge;
+                dir.getChildFile ("clear.png").loadFileAsData (huge);
+                huge[17] = 1;   // 65 000 px wide and more
+                auto liar = dir.getChildFile ("liar.png");
+                liar.replaceWithData (huge.getData(), huge.getSize());
+                check (! ixi::BackImage::pack (liar).ok() && ! ixi::BackImage::unpack ("data:image/png;base64,AAAA").ok() && ! ixi::BackImage::unpack ("x").ok(), "damaged images are refused");
+                // not found: the plain colour, its name in the toast, and the link stays
+                auto& ct = editor->getInspector().content;
+                auto* link = savedSession["settings"]["image"].getDynamicObject();
+                link->setProperty ("path", "/nowhere/Lost score.png");
+                link->setProperty ("name", "Lost score.png");
+                {
+                    const ScopedLock sl (m.store.lock);
+                    m.store.sessions["img-lost.json"] = { File(), JSON::parse (JSON::toString (savedSession)) };
+                }
+                const auto lost = m.selectSession ((int) std::distance (m.store.sessions.begin(), m.store.sessions.find ("img-lost.json")));
+                check (lost.contains ("background image not found: Lost score.png"), "an image not found is told: " + lost);
+                check (m.hasFieldImage() && ! m.fieldImage.image.isValid() && ct.imageBtn.getButtonText().startsWith ("Lost") && ct.imageXBtn.isVisible()
+                           && m.toSessionJson()["settings"]["image"]["path"].toString() == "/nowhere/Lost score.png", "its link stays: the name, the x, and saving again keeps it");
+                imageFile.copyFileTo (dir.getChildFile ("Lost score.png"));
+                m.applySessionJson (savedSession, dir.getChildFile ("any.json"));
+                check (m.fieldImage.path == dir.getChildFile ("Lost score.png").getFullPathName(), "found by its name next to the session file");
+                // sessions saved with the copy inside, before the link; the state is written every second: quick also with the largest one
+                link->removeProperty ("path");
+                link->setProperty ("data", big.data);
+                m.applySessionJson (savedSession, {});
+                check (m.hasFieldImage() && m.toSessionJson()["settings"]["image"]["data"].toString() == big.data
+                           && ! m.toSessionJson()["settings"]["image"].hasProperty ("path"), "a session with the copy inside keeps it");
+                {
+                    // the trial build of 24 Dec 2026: the copies apart in the state
+                    auto apart = JSON::parse (JSON::toString (savedSession));
+                    apart["settings"]["image"].getDynamicObject()->removeProperty ("data");
+                    apart["settings"]["image"].getDynamicObject()->setProperty ("id", big.id);
+                    auto tree = m.toValueTree();
+                    tree.setProperty ("session", JSON::toString (apart, true), nullptr);
+                    tree.appendChild (ValueTree ("IMAGE", { { "id", big.id }, { "data", big.data } }), nullptr);
+                    m2.fromValueTree (tree);
+                    check (m2.fieldImage.data == big.data, "a state of the trial build gives the copy back");
+                }
+                const auto t0 = Time::getMillisecondCounterHiRes();
+                for (int i = 0; i < 5; ++i) { MemoryBlock mb; proc->getStateInformation (mb); }
+                std::cout << "  writing the state with the largest image: " << (Time::getMillisecondCounterHiRes() - t0) / 5.0 << " ms" << std::endl;
+                m.fieldImage.image = big.image;
+                for (int k = 0; k < 2; ++k)
+                {
+                    m.setImageCrop (k == 0);
+                    const auto t1 = Time::getMillisecondCounterHiRes();
+                    editor->getField().createComponentSnapshot (editor->getField().getLocalBounds(), true, 1.0f);
+                    std::cout << "  drawing the layer: " << Time::getMillisecondCounterHiRes() - t1 << " ms" << std::endl;
+                }
+                // a session without an image takes it away
+                savedSession["settings"].getDynamicObject()->removeProperty ("image");
+                m.applySessionJson (savedSession, {});
+                check (! m.hasFieldImage() && ! editor->getInspector().content.imageXBtn.isVisible() && editor->getInspector().content.imageBtn.getButtonText() == "Load Image",
+                       "a session without an image: none");
+                ++step; return;
+            }
+            case 29:
+            {
                 // ---- scales with notes between semitones (Pelog): the line, the dragged spin and the pitch agree
                 auto& field = editor->getField();
                 const char* ids[] = { "chromatic", "major", "minor", "dorian", "lydian", "penta", "minpenta", "hirajoshi", "whole",
@@ -1090,7 +1269,7 @@ struct Runner : private Timer
                 snapshot ("editor_pelog@2x.png", 2.0f);
                 ++step; return;
             }
-            case 26:
+            case 30:
                 render (4, *proc);
                 if (! waitFor (true, "")) return;
                 finish();

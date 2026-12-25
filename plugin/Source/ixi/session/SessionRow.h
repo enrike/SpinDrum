@@ -55,6 +55,9 @@ public:
         newBtn.onConfirm = [this] { if (onNew) onNew(); };
     }
 
+    /** What "new session" does in this app, above all whether the samples stay. */
+    void setNewSessionTooltip (const juce::String& text) { newBtn.setTooltip (text); }
+
     /** Refills the combo (no notification). selectedIndex -1 = none. */
     void setSessions (const juce::StringArray& names, int selectedIndex)
     {

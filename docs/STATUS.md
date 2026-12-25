@@ -136,12 +136,16 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   selected (ixi-juce-guide#36, #37; DECISIONS.md "ALL SPINS"). Tests 5/5 (30 new checks); not tried by hand in the app.
 - (2026-12-24) `delete-all-spins` merged into `main` (enrike/SpinDrum#13, Linux Standalone run 51591538130 green): the Delete button follows the badge (guide
   a80f78d; DECISIONS.md "ALL SPINS"). Tests 5/5; not tried by hand in the app.
-- (2026-12-24) Branch `fold-cards` (from `next`), pushed, waiting for the owner's test: SESSIONS and SETTINGS are two cards and, with SAMPLING,
+- (2026-12-24) `fold-cards` merged into `main` (enrike/SpinDrum#14, Linux Standalone run 51610635648 green): SESSIONS and SETTINGS are two cards and, with SAMPLING,
   they fold (guide b651433; DECISIONS.md "Cards that fold"). Tests 5/5; clicked in the real Standalone under openbox.
-- Guide: `IxiUiKit.h` pieces of ALL SPINS pushed to ixi-juce-guide `item-card-widgets`, not merged.
-- (2026-12-24) Branch `more-scales` (from `main`, apart from `background-image`), pushed, waiting for the owner to listen: the guide's seven new
-  scales (028d0e3; DECISIONS.md "Seven more scales"). Tests 5/5. The other apps wait for the owner's word on this one.
-  Next release: say in its notes that automation of `Scale` may move.
+- (2026-12-24) `more-scales` merged into `main` (enrike/SpinDrum#15, Linux Standalone run 51657451983 green): the guide's seven new scales (028d0e3;
+  DECISIONS.md "Seven more scales"). Next release: say in its notes that automation of `Scale` may move.
+- (2026-12-24) Branch `background-image`: the guide's background image (DECISIONS.md "Background image"), **linked** since the guide's 83406f6. The
+  first trial build (run 51618063479) still copied it into the sessions. Tried with a score in the real Standalone under openbox (button, full
+  screen, reopening). Not tried: a real drop from a file manager, macOS, Windows, inside a DAW.
+- **Guide: 83406f6** (ixi-juce-guide `main`, 2026-12-24), but for the sliders pixel by pixel (§3, branch `slider-pixels`) and the four presets
+  (§5, branch `session-presets`). `IxiUiKit.h` and `BackImage.h` are those of the guide's branch `item-card-widgets` (0e7a62e), which the
+  guide session is reviewing: copy them again when they are in its `main`.
 
 ## Pending
 
