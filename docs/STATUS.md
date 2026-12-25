@@ -157,7 +157,10 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   tried with real clicks and arrow keys in the Standalone, before and after; the badge not seen in a real DAW.
 - (2026-12-25) `shared-widgets`: the guide's `IxiUiKit.h` and `BackImage.h` (e16c8fc) replace
   SpinDrum's; its own drawing of Pitch Range is gone (same look), and the background image keeps up to 2560 px. Tests 5/5 on Linux.
-- **Guide: dad4524** (ixi-juce-guide `main`, 2026-12-25), all of it in `main`. Every file copied from `templates/` is identical.
+- (2026-12-25) Branch `image-lines` (from `next`), pushed for the owner to try: the guide's new `BackImage.h` (64c6a94, from Slicer): even thin lines in
+  a score, up to 3840 px. Tests 5/5 on Linux, with a new check that failed with the old file.
+- **Guide: 153b2d7** (ixi-juce-guide `main`, 2026-12-25); up to dad4524 it is in `main`, the rest in `image-lines`. Every file copied from
+  `templates/` is identical.
 - Next work on `next`, from `main`.
 
 ## Pending
