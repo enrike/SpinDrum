@@ -137,7 +137,7 @@ public:
     void setImageCrop (bool crop)            { fieldImage.crop = crop; notifySettings(); }
     /** The field reads as dark (colour and image together): white ink on it. */
     bool isFieldDark() const;
-    std::atomic<bool> paused { false };      // Space: every rotation held (read by the audio thread)
+    std::atomic<bool> paused { false };      // Stop: every spin held, silence (read by the audio thread)
     std::atomic<bool> hostSync { false };    // the processor sees a host position (plugins)
 
     Spin* getSpin (int id);
@@ -188,7 +188,6 @@ public:
     bool isKeyHold() const { return keyHold; }
     void restartSelected();                        // Q: on the next beat
     void stopSoundsSelected();                     // S
-    void stopAll();
     void setSampleForSelection (int sampleId);     // the Sample menu
     /** The spins that get `fromId`'s sound when it is dropped on `toId` (guide §3, the right-button drag): every
         selected spin but `fromId` when `toId` is selected (and `toSelection`), else `toId` alone; none on itself. */
@@ -198,7 +197,8 @@ public:
     /** Clones the selected spins (as Lauki's Clone pad): each copy `dxNorm` to the right (left at the edge), same
         pitch, sounding at once like a new spin; the copies get selected. Returns how many were made. */
     int cloneSelected (float dxNorm);
-    void togglePause();
+    bool isPlaying() const { return ! paused.load(); }
+    void togglePlay();                             // Play / Stop (Space): Stop holds every spin and fades out what sounds
     void spinChanged (Spin& s);                    // writes the engine table
     void pushAll();                                // every spin to the engine
 

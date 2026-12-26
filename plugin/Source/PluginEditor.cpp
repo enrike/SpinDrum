@@ -244,7 +244,7 @@ bool SpinDrumEditor::keyPressed (const KeyPress& k)
     if (k == KeyPress::deleteKey || k == KeyPress::backspaceKey) { model.deleteSelected(); return true; }
     if (k.getKeyCode() == KeyPress::spaceKey)
     {
-        if (! spaceDown) { spaceDown = true; model.togglePause(); }   // auto-repeat does not toggle again
+        if (! spaceDown) { spaceDown = true; model.togglePlay(); topBar.updatePlay(); }   // auto-repeat does not toggle again
         return true;
     }
     switch (ch)

@@ -167,7 +167,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   stops the sound"). Tests 5/5 on Linux; tried with real keys and mouse in the Standalone under openbox: menu, drag, full screen (also with Esc
   held), deselect, and the shortcuts after it. Not tried: macOS, Windows, inside a DAW.
   Also there: Panel and Full Screen are icons without text (guide ac33e4d, row 22), with the guide's new `IxiUiKit.h`; clicked in the Standalone.
-- **Guide: 948ad00** (ixi-juce-guide `main`, 2026-12-26): all of it in `main` but rows 21 and 22, which are in `esc-stops`. Every file copied from `templates/` is identical.
+  And Play / Stop in the top bar (guide b91be1b, row 23; DECISIONS.md "Play / Stop"): button and Space tried in the Standalone, which had no sound card
+  here, so the silence and the fade are only seen in the tests. The bar now fits from 820 px. docs/screenshot.png still shows the old bar.
+- **Guide: 11bae64** (ixi-juce-guide `main`, 2026-12-26): all of it in `main` but rows 21, 22 and 23, which are in `esc-stops`. Every file copied from `templates/` is identical.
 - Next work on `next`, from `main`.
 
 ## Pending

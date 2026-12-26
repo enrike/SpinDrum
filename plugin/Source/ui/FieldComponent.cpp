@@ -364,8 +364,7 @@ void FieldComponent::showSpinMenu (int id)
     m.addItem (6, nsel > 1 ? "delete spins" : "delete spin");
     m.addSeparator();
     // the whole field
-    m.addItem (7, "stop all sounds");
-    m.addItem (8, model.paused.load() ? "resume all" : "pause all");
+    m.addItem (7, model.isPlaying() ? "stop" : "play");
     SafePointer<FieldComponent> safe (this);
     m.showMenuAsync (PopupMenu::Options().withTargetComponent (this).withMousePosition(), [safe, id] (int r)
     {
@@ -379,8 +378,7 @@ void FieldComponent::showSpinMenu (int id)
             case 4: if (safe->onImportSound) safe->onImportSound(); break;
             case 5: md.setRegion (0.0f, 1.0f); md.notifyToast (u8 ("Region reset to the whole sample (0% \xe2\x80\x93 100%).")); break;
             case 6: md.deleteSelected(); break;
-            case 7: md.stopAll(); break;
-            case 8: md.togglePause(); break;
+            case 7: md.togglePlay(); break;
             case 9: safe->cloneSelected(); break;
             case 10: md.toggleReverseSelected(); break;
             default:

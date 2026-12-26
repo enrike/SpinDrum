@@ -605,9 +605,7 @@ void Model::stopSoundsSelected()
     for (auto* s : cardSpins()) sendCmd (Command::StopSounds, s->slot);
 }
 
-void Model::stopAll() { sendCmd (Command::StopAll, -1); }
-
-void Model::togglePause()
+void Model::togglePlay()
 {
     paused = ! paused.load();
     notifySettings();

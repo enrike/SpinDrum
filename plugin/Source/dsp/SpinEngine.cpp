@@ -145,11 +145,6 @@ int SpinEngine::squaresOf (int slot) const noexcept
 
 void SpinEngine::handle (const Command& c, double beatNow) noexcept
 {
-    if (c.type == Command::StopAll)
-    {
-        for (int v = 0; v < VOICE_SLOTS; ++v) if (vOn[(size_t) v]) releaseVoice (v, STOP_S);
-        return;
-    }
     if (c.slot < 0 || c.slot >= MAX_SPINS) return;
     auto& s = st[(size_t) c.slot];
     switch (c.type)
@@ -187,7 +182,6 @@ void SpinEngine::handle (const Command& c, double beatNow) noexcept
         case Command::Restart:       s.restart = s.active; s.hasSavedOffset = false; break;
         case Command::CancelRestart: s.restart = false; break;
         case Command::StopSounds:    releaseSpin (c.slot, STOP_S); break;
-        case Command::StopAll:       break;
     }
 }
 
@@ -352,6 +346,8 @@ void SpinEngine::process (float* outL, float* outR, int n, const Params& p) noex
 
     Command c;
     while (queue.pop (c)) handle (c, beat0);
+    // stopped: what sounds fades out. Here, not with a command, so that no hit of the block before escapes it
+    if (p.paused) for (int v = 0; v < VOICE_SLOTS; ++v) releaseVoice (v, STOP_S);
 
     // Hits sound from the sample where they happen: voices started in this block are rendered from there.
     // The block is cut at every hit so that a voice never starts early.

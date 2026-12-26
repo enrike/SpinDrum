@@ -19,7 +19,8 @@ TIME
 - In a DAW the host's tempo is used. With Sync to host on, while the host plays every spin is placed by the song position: the hits fall on the beats and the song plays the same every time (also when rendering). When the host stops, the spins go on turning on their own from where they were. The badge of the GENERAL card says which clock the spins follow.
 - Restart (Q), Hold (E), Mute (Z), Stop sounds (S) and A / W act on the selected spins, or on all of them with nothing selected.
 - Restart (Q) starts the spins again from their first square on the next beat: spins restarted together play together.
-- Hold (keep the button or E down) stops the rotation of the spins until you let go: they go on a little behind, as a hand on a record; Pause all (Space) holds every spin, Space again resumes them.
+- Hold (keep the button or E down) stops the rotation of the spins until you let go: they go on a little behind, as a hand on a record.
+- Play / Stop (top bar, or Space): Stop holds every spin and fades out what sounds; Play goes on from where they were. A spin created while stopped waits for Play. A session or preset opened while stopped stays stopped.
 
 SPINS
 - Click selects a spin (its values show in the SPIN card). Shift / Ctrl / Cmd + click adds or removes spins; drag on empty space to box-select (with those keys it adds).
@@ -28,10 +29,10 @@ SPINS
 - Shape 1-10 (or the number keys) = squares on the ring. Volume -60 to +6 dB (A / W: +1 / -1 dB); bigger = louder.
 - Mute (Z): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
 - Reverse (SPIN card): the sound plays backwards, from the end of its region to its start.
-- Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, reverse sound, import sound, sound, copy sound to; restart, stop sounds, squares, turn, full region, clone, delete; then stop all sounds and pause all.
+- Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, reverse sound, import sound, sound, copy sound to; restart, stop sounds, squares, turn, full region, clone, delete; then stop or play.
 - Drag a spin with the right button (Ctrl + drag on a Mac) onto another spin: that spin gets its sound (sample, region and reverse). Dropped on a selected spin, the whole selection gets it. Dropped on the field, or Esc: nothing.
 - Clone (in the menu) makes a copy of the selected spins next to them, with the same sound and pitch.
-- Stop sounds (S) fades out the hits of the selected spins, or of all of them with nothing selected; Stop all sounds (GENERAL card) fades out everything. The spins go on turning.
+- Stop sounds (S) fades out the hits of the selected spins, or of all of them with nothing selected. The spins go on turning; to silence everything, Stop (Space).
 - Esc never stops the sound. Each press does one thing: it cancels a drag, closes a menu or this help, leaves full screen, or else deselects the spins.
 - Delete (button, Del or Backspace) removes the selected spins. With nothing selected the keys do nothing; the button removes all, after a second click on Sure? Ctrl / Cmd + A selects all.
 - Hits of the same spin overlap. Up to 32 hits sound at the same time: more stop the oldest (the top bar shows how many are sounding). Each hit flashes its spin's squares in the colour of its shape.
@@ -79,7 +80,7 @@ Z ..................... Mute / unmute
 Right-click a spin .... Its menu
 Right-drag a spin ..... Copy its sound to another
 S ..................... Stop the sounds of the spins
-Space ................. Pause / resume every spin
+Space ................. Play / Stop
 Del / Backspace ....... Delete the selected spins
 Ctrl / Cmd + A ........ Select all
 P / X ................. Pan / pitch on or off

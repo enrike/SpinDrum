@@ -99,7 +99,7 @@ struct Params
     bool pitchOn = true, panOn = true;
     double bpm = 120.0;
     bool sync = true;              // follow the host position while it plays
-    bool paused = false;           // every spin held (Space)
+    bool paused = false;           // stopped (Play / Stop, Space): every spin held, and what sounds fades out
     bool hostPlaying = false;      // host transport (plugins); false in the Standalone
     bool hostHasPosition = false;  // hostPpq is valid
     double hostPpq = 0.0;          // host position at the start of the block, in beats
@@ -107,7 +107,7 @@ struct Params
 
 struct Command
 {
-    enum Type : int32_t { Create, Remove, Restart, CancelRestart, StopSounds, StopAll, SetPhase };
+    enum Type : int32_t { Create, Remove, Restart, CancelRestart, StopSounds, SetPhase };
     Type type = Create;
     int32_t slot = -1;
     double value = 0.0;            // Create / SetPhase: phase 0..1
