@@ -168,13 +168,16 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 ## Pending
 
+- Full CI of `main` (three platforms) since 8af9fbf: not run; the owner said "not now" (2026-12-26). It would also give the plugins to see the badge
+  "FREE (HOST STOPPED)" in a real DAW.
+- Next release, when the owner asks: say in its notes that automation of `Scale` recorded in a DAW may point to another scale (DECISIONS.md "Seven more scales").
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply
   to Slicer (its layers share one sample). Merged: enrike/ixi-juce-guide#27.
   Shell is implementing the three rules; Lauki has not answered yet.
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
-- To think about (owner, 2026-12-25), not decided: the **sound sources** of the Circles prototype here too, and in which other apps they make sense.
+- To think about (owner, 2026-12-25), not decided: the **sound sources** of the Clinamen prototype (called Circles until 2026-12-26) here too, and in which other apps they make sense.
   Circles (`web/index.html`) has six per pad: Sample, Lines, Spectral, Breath, Pluck and Klang, with Detune in all of them. First thoughts, to discuss:
   - SpinDrum: Pluck and Klang fit as they are, struck once per hit and then ringing by themselves; the spin's height already gives the pitch.
     Lines, Spectral and Breath are continuous in Circles: here they would need an envelope and a length per hit. Region and Reverse only mean
