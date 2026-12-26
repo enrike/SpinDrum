@@ -171,12 +171,12 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   here, so the silence and the fade are only seen in the tests. The bar now fits from 820 px. docs/screenshot.png still shows the old bar.
   And "copy all" (guide e0eb980, row 24; DECISIONS.md "Copy sound and copy all"), with the spin's menu in the app's colours. Tests 5/5; the menu and the drag
   with Shift tried with a real mouse in the Standalone.
-- (2026-12-26) On `next`, local: the guide's `IxiUiKit.h` with the colour of the menu header (e719c1b); SpinDrum's own line for it is gone. Tests 5/5.
-- (2026-12-26) Branch `release-0.3.0` (from `next`), local, not pushed: `project(SpinDrum VERSION 0.3.0)`, README screenshot renewed (Play / Stop, icons). Built with GCC 11 (the CI's).
+- (2026-12-26) Merged with v0.3.0: the guide's `IxiUiKit.h` with the colour of the menu header (e719c1b); SpinDrum's own line for it is gone. Tests 5/5.
+- (2026-12-26) Branch `release-0.3.0` merged into `main` (enrike/SpinDrum#23, 53d59bd), waiting for the owner's tag `v0.3.0`: `project(SpinDrum VERSION 0.3.0)`, README screenshot renewed (Play / Stop, icons). Built with GCC 11 (the CI's).
   Tests all pass (engine at 44.1 / 48 / 96 kHz, plugin, host with the VST3 and the LV2) and pluginval level 5 on the VST3. Ardour 8.4 headless export again, 4 squares, a turn of
   4 beats, 14 s at 48 kHz (LV2 and VST3; one tempo and 120 -> 100 BPM at beat 8; forwards and reversed): every hit is there. LV2 exact with one tempo, 153 samples (3 ms) early after
   the tempo change, as in v0.2.0; VST3 within 8 samples. Not tried: the plugin's window in Ardour, loops there; macOS and Windows wait for the tag build.
-- **Guide: 25180a6** (ixi-juce-guide `main`, 2026-12-26), all of it in `main` but that file. Every file copied from `templates/` is identical.
+- **Guide: 25180a6** (ixi-juce-guide `main`, 2026-12-26), all of it in `main`. Every file copied from `templates/` is identical.
 - Next work on `next`, from `main`.
 
 ## Pending
