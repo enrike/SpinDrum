@@ -84,9 +84,11 @@ TopBar::TopBar (SpinDrumProcessor& p)
     : proc (p), logo (ImageCache::getFromMemory (BinaryData::ixi_logo_png, BinaryData::ixi_logo_pngSize))
 {
     addAndMakeVisible (logo);
-    pausedBadge.set (u8 ("\xe2\x8f\xb8 PAUSED (Space)"), Badge::Tone::warn);
-    pausedBadge.setTooltip ("Every spin is held: Space resumes them");
-    addChildComponent (pausedBadge);
+    playBtn.setTooltip ("Play / Stop (Space)");
+    playBtn.setIcon (stopIcon);
+    playBtn.onClick = [this] { proc.model.togglePlay(); updatePlay(); };
+    addAndMakeVisible (playBtn);
+    updatePlay();
     voicesBadge.set ("0 voices", Badge::Tone::neutral);
     voicesBadge.setTooltip ("Hits sounding now (up to 32: more stop the oldest)");
     addAndMakeVisible (voicesBadge);
@@ -112,10 +114,9 @@ TopBar::TopBar (SpinDrumProcessor& p)
     recBtn.onClick = [this] { toggleRecording(); };
     helpBtn.setTooltip ("Quick help (H or ?)");
     helpBtn.onClick = [this] { if (onHelp) onHelp(); };
-    panelBtn.setIcon (ixi::ui::panelIcon);
-    panelBtn.setTooltip ("Show or hide the right panel");
+    ixi::ui::setPanelButton (panelBtn, true);
     panelBtn.onClick = [this] { if (onToggleInspector) onToggleInspector(); };
-    fullBtn.setTooltip ("Only the field, without the top bar and the panel (V or F11). Esc comes back");
+    ixi::ui::setFullScreenButton (fullBtn);
     fullBtn.onClick = [this] { if (onFullScreen) onFullScreen(); };
     for (auto* b : { &recBtn, &helpBtn, &panelBtn, &fullBtn }) addAndMakeVisible (*b);
     updatePeakButtons();
@@ -123,7 +124,17 @@ TopBar::TopBar (SpinDrumProcessor& p)
 
 TopBar::~TopBar() { volAttach.reset(); }
 
-void TopBar::setInspectorVisible (bool on) { panelBtn.setButtonText (on ? "Hide Panel" : "Show Panel"); }
+void TopBar::setInspectorVisible (bool on) { ixi::ui::setPanelButton (panelBtn, on); }
+
+void TopBar::updatePlay()
+{
+    const bool playing = proc.model.isPlaying();
+    if (playing == shownPlaying) return;
+    shownPlaying = playing;
+    playBtn.setButtonText (playing ? "Stop" : "Play");
+    playBtn.setStyle (playing ? StyledButton::stop() : StyledButton::play());
+    playBtn.setIcon (playing ? stopIcon : playIcon);
+}
 
 void TopBar::toggleRecording()
 {
@@ -162,8 +173,7 @@ void TopBar::tick()
 
     const int v = proc.model.voices();
     voicesBadge.set (String (v) + (v == 1 ? " voice" : " voices"), v > 0 ? Badge::Tone::ok : Badge::Tone::neutral);
-    const bool paused = proc.model.paused.load();
-    if (paused != pausedBadge.isVisible()) { pausedBadge.setVisible (paused); resized(); }
+    updatePlay();
 
     if (proc.isRecording())
     {
@@ -201,7 +211,7 @@ void TopBar::paint (Graphics& g)
     {
         g.setColour (muted);
         g.setFont (sans (11.0f));
-        g.drawText (u8 ("1\xe2\x80\xa6" "0 + click Create \xc2\xb7 Drag Move \xc2\xb7 Q Restart \xc2\xb7 Z Mute \xc2\xb7 Space Pause \xc2\xb7 Del Delete \xc2\xb7 H Help"),
+        g.drawText (u8 ("1\xe2\x80\xa6" "0 + click Create \xc2\xb7 Drag Move \xc2\xb7 Q Restart \xc2\xb7 Z Mute \xc2\xb7 Space Play / Stop \xc2\xb7 Del Delete \xc2\xb7 H Help"),
                     hintsArea, Justification::centredLeft, true);
     }
 }
@@ -210,19 +220,26 @@ void TopBar::resized()
 {
     auto r = getLocalBounds().reduced (14, 0).withTrimmedBottom (1);
     auto place = [&] (Component& c, int w, int ch = 26) { c.setBounds (r.removeFromRight (w).withSizeKeepingCentre (w, ch)); r.removeFromRight (8); };
-    const int mw = 66 + 124 + 2 * 66 + 22 + 76 + 54 + 7 * 6;
-    // Full Screen only where it does not push the rest over the title and the logo (V and F11 always work)
-    const int rest = 134 + logo.idealWidth() + 8 + mw + 128 + 52 + 104 + 4 * 8 + 14
-                   + (pausedBadge.isVisible() ? pausedBadge.getIdealWidth() + 12 : 0);
-    fullBtn.setVisible (getWidth() >= rest + 92 + 8);
-    if (fullBtn.isVisible()) place (fullBtn, 92);
-    place (panelBtn, 104);
+    int mw = 66 + 124 + 2 * 66 + 22 + 76 + 54 + 7 * 6;
+    // in a narrow window the buttons stay and the numbers go, one after the other: the peaks, the Vol value, the voices
+    const int room = getWidth() - (134 + logo.idealWidth() + 8 + 78 + 128 + 52 + 2 * kIconButtonWidth + 6 * 8 + 14);
+    auto showIfRoom = [&] (int w, std::initializer_list<Component*> cs)
+    {
+        const bool fits = mw <= room;
+        if (! fits) mw -= w;
+        for (auto* c : cs) c->setVisible (fits);
+    };
+    showIfRoom (2 * (66 + 6), { &peakL, &peakR });
+    showIfRoom (54 + 6, { &volValue });
+    showIfRoom (66 + 6, { &voicesBadge });
+    place (fullBtn, kIconButtonWidth);
+    place (panelBtn, kIconButtonWidth);
     place (helpBtn, 52);
     place (recBtn, 128);
     masterBox = r.removeFromRight (mw).withSizeKeepingCentre (mw, 32);
     r.removeFromRight (8);
     auto m = masterBox.reduced (6, 0);
-    auto put = [&] (Component& c, int w, int ch) { c.setBounds (m.removeFromLeft (w).withSizeKeepingCentre (w, ch)); m.removeFromLeft (6); };
+    auto put = [&] (Component& c, int w, int ch) { if (! c.isVisible()) return; c.setBounds (m.removeFromLeft (w).withSizeKeepingCentre (w, ch)); m.removeFromLeft (6); };
     put (voicesBadge, 66, 16);
     put (vu, 124, 26);
     put (peakL, 66, 20);
@@ -230,12 +247,7 @@ void TopBar::resized()
     put (volLabel, 22, 20);
     put (masterVol, 76, 20);
     put (volValue, 54, 20);
-    if (pausedBadge.isVisible())
-    {
-        const int bw = pausedBadge.getIdealWidth() + 4;
-        pausedBadge.setBounds (r.removeFromRight (bw).withSizeKeepingCentre (bw, 18));
-        r.removeFromRight (8);
-    }
+    place (playBtn, 78);
     auto left = getLocalBounds().withTrimmedLeft (134);
     const int logoW = logo.idealWidth();
     logo.setBounds (left.removeFromLeft (logoW).withSizeKeepingCentre (logoW, ixi::ui::LogoLink::kHeight));

@@ -74,8 +74,8 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 
 ## 5. UI
 
-- **Top bar** (template): SpinDrum + v0.1.0 + ixi logo (the site link, guide §3); master box (voices badge, L/R meters,
-  Vol); Rec WAV; Help; Hide Panel; Full Screen (V, F11).
+- **Top bar** (template): SpinDrum + v0.1.0 + ixi logo (the site link, guide §3); Play / Stop (Space); master box (voices badge, L/R meters,
+  Vol); Rec WAV; Help; the panel and full screen (V, F11) buttons, only icons.
 - **Field** (`ui/FieldComponent`): background colour (setting) and an image of the user's over it (DECISIONS.md "Background image"); a faint tick above each spin at 12 o'clock
   (where its hits happen, decision 7); optional pitch grid lines (G, as Slicer/Lauki), at least 3 of them numbered in any Pitch Range. Spins drawn by code: N squares on a
   ring + numeral, size from the volume (dB → the original's 52–112 px range, scaled with the field), mute
@@ -84,7 +84,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 - **Right panel cards**:
   - **SPIN** (the selected spins, or all of them with none selected: DECISIONS.md "ALL SPINS"): Create (N) · Delete · shape 1–10 · Turn · Volume dB · Mute · Hold · Reverse (under the sample) ·
     Restart · Stop sounds; Sample menu + `Load Sample(s) | delete | delete all`; Region (Start / End, the guide's `RegionEditor.h`).
-  - **GENERAL**: Tempo + Sync; Pause all / Stop all sounds; Pitch on/off; Pan on/off.
+  - **GENERAL**: Tempo + Sync; Pitch on/off; Pan on/off.
   - The last three fold (guide §3 "Cards that fold").
   - **SAMPLING** (guide, R).
   - **SESSIONS**: the Session rows.
@@ -95,10 +95,10 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 - **Keys**: original meaning where it does not clash with the guide:
   1…9, 0 (+click create / change shape) · arrows move (Shift ×5) · A / W volume · E (held) hold ·
   Q restart · Z mute · Del/Backspace delete · Ctrl/Cmd+A select all · P pan on/off · X pitch on/off ·
-  H/? help · Esc close help / stop all sounds (guide) · G guides.
+  H/? help · Esc cancel a drag / close help / leave full screen / deselect, never the sound (guide) · G guides.
   Clashes: the guide's **R = Sampling** (the original used S to sample and R to stop sounds) → decided:
   **R = Sampling** (guide) and **S = stop the sounds of the selection**. M (microtones) goes away with the
-  Grid. Space: pause / resume all rotations.
+  Grid. Space: Play / Stop.
 
 ## 6. Sessions
 

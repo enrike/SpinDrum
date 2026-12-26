@@ -178,11 +178,6 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     initRow (syncRow, "Sync to host", "On: while the host plays, every spin is placed by the song position, so the hits fall on the beats "
                                       "and a song plays the same every time. Off: the spins turn freely at the tempo");
     syncRow.seg.onChange = [this] (bool on) { if (! updating) setParam ("sync", on ? 1.0f : 0.0f); syncParams(); };
-    pauseBtn.setTooltip ("Hold or resume every spin (Space)");
-    pauseBtn.onClick = [this] { model.togglePause(); };
-    stopAllBtn.setTooltip ("Fade out every sound (Esc); the spins go on turning");
-    stopAllBtn.onClick = [this] { model.stopAll(); };
-    add ({ &pauseBtn, &stopAllBtn });
 
     pitchLbl.setText ("Pitch Range");
     pitchLbl.setTooltip ("Pitch at the bottom and top of the field, in semitones (0 = the sample as it is)");
@@ -470,8 +465,6 @@ void InspectorContent::syncFromModel()
     bgBtn.setTooltip ("Field colour #" + model.background.toDisplayString (false).toLowerCase() + ". Click to change it");
     setGuidesText (model.guidesVisible);
     syncImage();
-    pauseBtn.setStyle (model.paused.load() ? Btn::active() : Btn::normal());
-    pauseBtn.setButtonText (model.paused.load() ? "Resume all (Space)" : "Pause all (Space)");
 }
 
 void InspectorContent::syncParams()
@@ -677,9 +670,6 @@ void InspectorContent::resized()
     labelled (tempoLbl, tempoSlider, &tempoVal, 44, 72, 20);
     y += 2;
     row (syncRow);
-    y += 2;
-    two (pauseBtn, stopAllBtn);
-    y -= btnGap;
     sep();
     row (pitchRow);
     separators.push_back ({ (int) cards.size(), y });

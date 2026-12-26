@@ -31,6 +31,7 @@ public:
     ~TopBar() override;
     void tick();                       // ~15 Hz from the editor
     void setInspectorVisible (bool on);
+    void updatePlay();                 // text, style and icon, only when the play state changes
     std::function<void()> onHelp, onToggleInspector, onFullScreen;
 
     void paint (juce::Graphics&) override;
@@ -42,14 +43,16 @@ private:
 
     SpinDrumProcessor& proc;
     ixi::ui::LogoLink logo;           // the ixi logo is the link to the site (guide §3)
-    ixi::ui::Badge pausedBadge, voicesBadge;
+    ixi::ui::Badge voicesBadge;
     VuMeter vu;
+    ixi::ui::StyledButton playBtn { "Stop", ixi::ui::StyledButton::stop() };
+    bool shownPlaying = true;
     ixi::ui::StyledButton peakL { {}, ixi::ui::StyledButton::normal(), 10.0f, true },
                           peakR { {}, ixi::ui::StyledButton::normal(), 10.0f, true },
                           recBtn { "Rec WAV", ixi::ui::StyledButton::normal(), 12.0f },
                           helpBtn { "Help", ixi::ui::StyledButton::normal(), 12.0f },
-                          panelBtn { "Hide Panel", ixi::ui::StyledButton::normal(), 12.0f },
-                          fullBtn { "Full Screen", ixi::ui::StyledButton::normal(), 12.0f };
+                          panelBtn { {}, ixi::ui::StyledButton::normal(), 12.0f },
+                          fullBtn { {}, ixi::ui::StyledButton::normal(), 12.0f };
     ixi::ui::TextItem volLabel { ixi::ui::sans (10.0f), ixi::ui::slate700 },
                       volValue { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
     juce::Slider masterVol { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };

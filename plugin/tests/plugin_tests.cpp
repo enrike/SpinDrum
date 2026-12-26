@@ -256,7 +256,7 @@ struct Runner : private Timer
                 check (! m.restartPending (m.spins[0]), "Q: restarted on the beat");
                 const bool paused = m.paused.load();
                 editor->keyPressed (KeyPress (KeyPress::spaceKey, {}, ' '));
-                check (m.paused.load() != paused, "Space pauses");
+                check (m.paused.load() != paused, "Space: Play / Stop");
                 check (editor->keyStateChanged (false) == false, "keyStateChanged");
                 m.paused = false;
                 editor->keyPressed (KeyPress ('a', ModifierKeys::ctrlModifier, 'a'));
@@ -547,12 +547,11 @@ struct Runner : private Timer
                     content.region.getInterceptsMouseClicks (self, kids);
                     check (reg.getHint().isEmpty() && self && kids, "region: selected again, back to normal");
                 }
-                // ---- pause + stop all: silence after the 30 ms fade
+                // ---- Stop: silence after the 30 ms fade
                 m.paused = true;
-                m.stopAll();
                 render (4, *proc);
                 const float rms = render (4, *proc);
-                check (rms < 1.0e-6f, "pause + stop all: silence (rms " + String (rms, 7) + ")");
+                check (rms < 1.0e-6f, "Stop: silence (rms " + String (rms, 7) + ")");
                 m.paused = false;
                 m.deleteAllSamples();
                 render (4, *proc);
@@ -689,7 +688,29 @@ struct Runner : private Timer
                 field.mouseDown (mouseAt (field, pa, right));
                 editor->keyPressed (KeyPress (KeyPress::escapeKey));
                 field.mouseUp (mouseAt (field, pb, right));
-                check (! sameSound (b), "sound drag: Esc cancels it");
+                check (! sameSound (b) && m.selected == std::set<int> { c }, "sound drag: Esc cancels it, the selection stays");
+                editor->keyStateChanged (false);   // Esc released
+                // Esc with the left button: the spin goes back, the box leaves the selection as it was
+                {
+                    const ModifierKeys left (ModifierKeys::leftButtonModifier);
+                    const Point<float> from (spin (c).x, spin (c).y);
+                    field.mouseDown (mouseAt (field, pc, left));
+                    field.mouseDrag (mouseAt (field, pc + Point<float> (60.0f, -40.0f), left));
+                    const bool movedAway = std::abs (spin (c).x - from.x) > 0.01f;
+                    editor->keyPressed (KeyPress (KeyPress::escapeKey));
+                    field.mouseDrag (mouseAt (field, pc + Point<float> (90.0f, -40.0f), left));
+                    field.mouseUp (mouseAt (field, pc + Point<float> (90.0f, -40.0f), left));
+                    check (movedAway && std::abs (spin (c).x - from.x) < 1e-6f && std::abs (spin (c).y - from.y) < 1e-6f
+                               && m.selected == std::set<int> { c }, "drag of a spin: Esc takes it back, still selected");
+                    editor->keyStateChanged (false);
+                    field.mouseDown (mouseAt (field, { 1, 1 }, left));
+                    field.mouseDrag (mouseAt (field, { (float) field.getWidth() - 2, (float) field.getHeight() - 2 }, left));
+                    const bool boxed = m.selected.size() == 3;
+                    editor->keyPressed (KeyPress (KeyPress::escapeKey));
+                    field.mouseUp (mouseAt (field, { 2, 2 }, left));
+                    check (boxed && m.selected == std::set<int> { c }, "box selection: Esc brings back the selection there was");
+                    editor->keyStateChanged (false);
+                }
                 // onto a spin that is not selected: that spin alone, the selection stays
                 field.mouseDown (mouseAt (field, pa, right));
                 field.mouseDrag (mouseAt (field, (pa + pb) * 0.5f, right));
@@ -714,6 +735,40 @@ struct Runner : private Timer
                 field.mouseUp (mouseAt (field, pc, right));
                 check (sameSound (b) && sameSound (c) && toasts.last.contains ("copied to 2 spins"),
                        "sound drag onto a selected spin: the selection gets it: " + toasts.last);
+                // with Shift, all: the settings too; the place, the angle, the mute and the selection stay
+                {
+                    const ModifierKeys rightShift (ModifierKeys::rightButtonModifier | ModifierKeys::shiftModifier);
+                    const Spin keepA = spin (a), keepB = spin (b), keepC = spin (c);
+                    spin (a).gainDb = -11.0f; spin (a).beats = 6.0f; m.spinChanged (spin (a));
+                    spin (b).sampleId = 0; spin (b).mute = true; m.spinChanged (spin (b));
+                    m.setSelection ({ c });
+                    render (2, *proc);
+                    const float angle = m.phaseOf (spin (b));
+                    field.mouseDown (mouseAt (field, pa, right));
+                    field.mouseDrag (mouseAt (field, (pa + pb) * 0.5f, right));
+                    const bool plain = field.soundLabel() == "copy sound";
+                    field.mouseDrag (mouseAt (field, pb, rightShift));
+                    check (plain && field.soundLabel() == "copy all", "sound drag: the label follows Shift");
+                    snapshot ("editor_copy_all.png", 2.0f);
+                    field.mouseUp (mouseAt (field, pb, right));       // what the label said counts
+                    const auto& t = spin (b);
+                    check (sameSound (b) && t.squares == 3 && std::abs (t.gainDb + 11.0f) < 1e-4f && std::abs (t.beats - 6.0f) < 1e-4f,
+                           "copy all: the sound, squares, volume and turn: " + toasts.last);
+                    check (std::abs (t.x - keepB.x) < 1e-6f && std::abs (t.y - keepB.y) < 1e-6f && t.mute && m.selected == std::set<int> { c },
+                           "copy all: the place, the mute and the selection stay");
+                    render (1, *proc);
+                    const float turned = std::abs (m.phaseOf (t) - angle);
+                    check (std::min (turned, 1.0f - turned) < 0.02f, "copy all: the angle stays");
+                    check (toasts.last == "Spin " + String (m.spinNumber (a)) + " copied to spin " + String (m.spinNumber (b)) + ".", "copy all: the toast");
+                    // from a spin without a sound: always "copy all", and the other keeps its own
+                    spin (a).sampleId = 0;
+                    field.mouseDown (mouseAt (field, pa, right));
+                    check (field.soundLabel() == "copy all", "no sound to give: the label says copy all");
+                    field.mouseUp (mouseAt (field, pc, right));
+                    check (spin (c).sampleId == keepC.sampleId && spin (c).sampleId != 0 && spin (c).squares == 3, "and the other spin keeps its sound");
+                    spin (a) = keepA; spin (b) = keepB; spin (c) = keepC;
+                    m.pushAll();
+                }
                 // a spin with no sound has none to give
                 spin (b).sampleId = 0;
                 spin (c).sampleId = m.library[0]->id;
@@ -851,7 +906,9 @@ struct Runner : private Timer
                                    && m.getSample (m.getSpin (lapSpin)->sampleId) != nullptr
                                    && m.getSpin (lapSpin)->sampleId != lapSample,
                                "sampling lap " + String (lap))) return;
-                m.stopAll();
+                m.setSelection ({});
+                m.stopSoundsSelected();      // none selected: all of them
+                m.setSelection ({ lapSpin });
                 render (100, *proc);
                 if (lap < 4) { m.startRecorder(); check (m.isRecorderActive(), "lap " + String (lap + 1) + ": sampling the output"); }
                 m.restartSelected();
@@ -885,6 +942,57 @@ struct Runner : private Timer
                 auto release = [&e] { e.keyStateChanged (false); };   // the synthetic keys are never really down
                 const auto normal = field.getBounds();
                 check (! e.isFull() && e.getTopBar().isVisible(), "the editor opens with its controls");
+                {
+                    // Panel and Full Screen: icons without text (guide §3)
+                    auto titled = [&e] (const String& t) -> Button*
+                    {
+                        for (auto* c : e.getTopBar().getChildren()) if (auto* b = dynamic_cast<Button*> (c); b != nullptr && b->getTitle() == t) return b;
+                        return nullptr;
+                    };
+                    auto* panelBtn = titled ("Hide Panel");
+                    auto* fullBtn = titled ("Full Screen");
+                    check (panelBtn != nullptr && fullBtn != nullptr && panelBtn->getButtonText().isEmpty() && fullBtn->getButtonText().isEmpty()
+                               && panelBtn->getWidth() == ixi::ui::kIconButtonWidth && fullBtn->getWidth() == ixi::ui::kIconButtonWidth
+                               && fullBtn->isVisible() && panelBtn->getRight() < fullBtn->getX(), "top bar: Panel and Full Screen are icons, in that order");
+                    if (panelBtn != nullptr)
+                    {
+                        panelBtn->onClick();
+                        check (! e.getInspector().isVisible() && titled ("Show Panel") == panelBtn, "panel button: hides the panel, then says show");
+                        panelBtn->onClick();
+                        check (e.getInspector().isVisible() && titled ("Hide Panel") == panelBtn, "panel button: shows it again");
+                    }
+                    // Play / Stop, as every app: the button and Space
+                    if (auto* playBtn = findButton (e.getTopBar(), "Stop"))
+                    {
+                        const bool square = m.isPlaying() && playBtn->getWidth() == 78;
+                        playBtn->onClick();
+                        const bool stopped = ! m.isPlaying() && playBtn->getButtonText() == "Play";
+                        render (8, *proc);
+                        check (square && stopped && render (4, *proc) < 1.0e-6f, "Stop button: silence, and it says Play");
+                        e.keyPressed (KeyPress (KeyPress::spaceKey, {}, ' '));
+                        check (m.isPlaying() && playBtn->getButtonText() == "Stop", "Space: Play, and the button says Stop");
+                        e.keyStateChanged (false);
+                    }
+                    else check (false, "Play / Stop button found");
+                    // narrow windows: every button in sight, nothing over the title or over another thing
+                    const auto size = e.getBounds();
+                    bool fits = true;
+                    for (int w = 1280; w >= 820; w -= 5)
+                    {
+                        e.setSize (w, size.getHeight());
+                        juce::Array<Component*> seen;
+                        for (auto* c : e.getTopBar().getChildren()) if (c->isVisible()) seen.add (c);
+                        for (auto* c : seen)
+                        {
+                            fits = fits && c->getX() >= 130 && c->getWidth() >= 20 && c->getRight() <= w;
+                            for (auto* d : seen) fits = fits && (c == d || ! c->getBounds().intersects (d->getBounds()));
+                        }
+                        fits = fits && fullBtn != nullptr && fullBtn->isVisible() && fullBtn->getWidth() == ixi::ui::kIconButtonWidth;
+                        if (w == 820) snapshot ("editor_narrow.png");
+                    }
+                    e.setSize (size.getWidth(), size.getHeight());
+                    check (fits, "the top bar fits from 820 px on");
+                }
                 // an error of the steps before would keep this message waiting: let it go
                 e.getToast().clock = [] { return Time::getMillisecondCounterHiRes() + 10000.0; };
                 e.getToast().update();
@@ -899,6 +1007,7 @@ struct Runner : private Timer
                 e.keyPressed (KeyPress ('h', ModifierKeys(), 'h'));
                 e.keyPressed (KeyPress (KeyPress::escapeKey));
                 check (e.isFull() && ! e.getHelp().isVisible(), "Esc closes the help first");
+                release();
                 m.setTurn (0.25f);
                 m.setSelection ({ lapSpin });
                 render (60, *proc);
@@ -906,14 +1015,30 @@ struct Runner : private Timer
                 e.keyPressed (KeyPress (KeyPress::escapeKey));        // auto-repeat of the same press
                 check (! e.isFull() && field.getBounds() == normal && e.getTopBar().isVisible() && e.getInspector().isVisible(),
                        "Esc leaves full screen: everything where it was");
-                m.paused = true;                                      // no new hits: only what was sounding
+                auto holdAll = [&] (bool on) { for (auto& sp : m.spins) proc->engine.spins.hold[(size_t) sp.slot] = on ? 1 : 0; };
+                holdAll (true);                                       // no new hits: only what was sounding
                 const float going = render (8, *proc);
                 check (going > 1.0e-3f, "and the sound goes on (rms " + String (going, 4) + ")");
+                check (m.selected == std::set<int> { lapSpin }, "Esc held: it does not go on to the selection");
+                holdAll (false);
+                // Esc never stops the sound: the next one deselects, and then nothing, however many times
                 release();
                 e.keyPressed (KeyPress (KeyPress::escapeKey));
-                render (4, *proc);
-                check (render (4, *proc) < 1.0e-6f, "the next Esc stops all");
-                m.paused = false;
+                check (m.selected.empty(), "the next Esc deselects");
+                const size_t spinsBefore = m.spins.size();
+                for (int i = 0; i < 5; ++i)
+                {
+                    release();
+                    e.keyPressed (KeyPress (KeyPress::escapeKey));
+                    const float on = render (30, *proc);
+                    check (on > 1.0e-3f && m.spins.size() == spinsBefore && ! m.paused.load(), "Esc again: it goes on sounding (rms " + String (on, 4) + ")");
+                }
+                release();
+                e.keyPressed (KeyPress ('s', ModifierKeys(), 's'));   // with none selected: all of them
+                holdAll (true);
+                render (8, *proc);
+                check (render (4, *proc) < 1.0e-6f, "S with nothing selected stops every sound");
+                holdAll (false);
                 e.keyPressed (KeyPress (KeyPress::F11Key));
                 check (e.isFull(), "F11 too");
                 release();

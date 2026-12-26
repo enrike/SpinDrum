@@ -38,9 +38,9 @@ Taken while building; the owner can change any of them.
   both without clashing.
 - **Hold**: the panel's Hold is a toggle per spin; E held is momentary for the selected spins, like the
   original's Hold button. (Changed 2026-12-15, see below.)
-- **Esc**: closes the help, otherwise stops all sounds (as every ixi app), not "deselect".
+- **Esc**: closes the help, otherwise stops all sounds (as every ixi app), not "deselect". (Changed 2026-12-26: "Esc never stops the sound" below.)
 - **Right-click a spin**: mute / unmute (guide convention). Changed 2026-12-21: a context menu, see below.
-- **Space**: pause / resume every rotation (the sounding hits go on); also shown as a PAUSED badge.
+- **Space**: pause / resume every rotation (the sounding hits go on); also shown as a PAUSED badge. (Changed 2026-12-26: "Play / Stop" below.)
 - **Look**: default background `#dde1e7` (light grey-blue, the guide's palette); spin size linear in dB between
   52 and 112 px (the original's range), scaled with the field; each shape (number of squares) flashes in
   its colour from the original's `gBlinkColors` table; shape 7 flashes `#9600c8` because the original gave it
@@ -320,3 +320,40 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   imported." after a cancel, recording only the output for lack of an input, a preset with no sample loaded yet.
 - For the sessions, `SessionStore::messageIsError` (proposed from here); `Model::selectSession` also sets it when a sample or the image is missing.
 - Sessions dropped on the window go through `SessionStore::importFiles`, as the dialog: the message now ends with "Imported N session(s)." too.
+
+## Esc never stops the sound (2026-12-26)
+
+- Owner (guide §3, e1d73c7): pressed by mistake it would leave a concert in silence. Each press does one thing, the first that applies: cancels
+  the drag, closes the menu or Help, leaves a text box, leaves full screen, clears the selection, nothing. It replaces "stops all sounds".
+- Cancelling a drag: the spins go back to where they were, the box leaves the selection there was before it, a sound is not copied.
+- With the mouse button down on something else (a slider, Hold), Esc does nothing: without the selection they would act on every spin.
+- **One press held down is one press** (`escDown`), also when a menu took it: its auto-repeat does not reach the selection.
+- A toast is not closed by Esc: the one of full screen says "Esc or V: back", and that is what Esc does.
+- To silence everything: Stop (Space), see "Play / Stop" below, or S with no spin selected.
+
+## Panel and Full Screen: only the icon (2026-12-26)
+
+- Owner (guide §3, ac33e4d): no text, 32 px each, with the guide's `setPanelButton` and `setFullScreenButton`; the tooltip says what they do. It
+  replaces "Hide Panel has the panel icon and the text, 104 px" and the "Full Screen" text button. "Exit Full Screen" keeps its text.
+- Full Screen is always in the bar now ("Play / Stop" below).
+
+## Play / Stop (2026-12-26)
+
+- Owner (guide §3, b91be1b): the button of the other apps, left of the master box, and Space. Stop holds every spin and fades out what sounds (30 ms);
+  Play goes on from where they were. It replaces "Pause all", "Stop all sounds" (GENERAL and the spin's menu, which now has one item, stop / play)
+  and the PAUSED badge. "Stop sounds (S)" stays.
+- The engine does the fade (`Params::paused`), not a command: a hit of the block before Stop cannot escape it.
+- As with the old pause: the app opens playing; a session or preset opened while stopped stays stopped, `new session` plays; a spin created while
+  stopped waits for Play; with Sync, the time stopped is kept as the spins' lag in the song, as with Hold.
+- **Narrow windows**: the bar did not fit under about 1020 px (the master box went over the title). Now the buttons always stay and the numbers go, in this
+  order: the L / R peaks, the Vol value, the voices. At the narrowest, 820 px, everything else fits.
+
+## Copy sound and copy all (2026-12-26)
+
+- Owner (guide §3, e0eb980): "copy all to ▸" in the menu, and the right-button drag with Shift. It copies the sound (sample, region, reverse), the squares,
+  the turn and the volume. The other spin keeps its place (pitch and pan), number, mute and selection.
+- **It also keeps its angle**: with the same angle the two would hit at the same time, as one. To put them together: Restart (Q).
+- **A spin without a sound** copies the rest and the other one keeps its own sound: a drag must not leave a spin silent. The label says "copy all".
+- The label next to the pointer follows Shift during the drag, also with the mouse still; what it says at the release is what is done.
+- "delete spin" in rose. The spin's menu now has the app's colours (white, guide §3): it was dark, JUCE's default, because a menu does not take the look
+  of the component that opens it.

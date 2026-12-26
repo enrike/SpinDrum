@@ -159,22 +159,33 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   SpinDrum's; its own drawing of Pitch Range is gone (same look), and the background image keeps up to 2560 px. Tests 5/5 on Linux.
 - (2026-12-25) `image-lines` merged into `main` (enrike/SpinDrum#20, Linux Standalone run 51814976164, tried by the owner: OK): the guide's new `BackImage.h` (64c6a94, from Slicer): even thin lines in
   a score, up to 3840 px. Tests 5/5 on Linux, with a new check that failed with the old file.
-- (2026-12-25) Branch `esc-region-hint` (from `next`), pushed for the owner to try: after Esc the shortcuts go on working (they did nothing until the next
+- (2026-12-25) `esc-region-hint` merged into `main` on 2026-12-26 (enrike/SpinDrum#21, Linux Standalone run 51857375108, tried by the
+  owner: OK; ASan + UBSan clean): after Esc the shortcuts go on working (they did nothing until the next
   click; guide §10, SYNC row 19), and Region says "Select a spin" when none is selected (guide §3, row 20). Tests 5/5 on Linux; Esc tried with real
   keys in the Standalone, before and after.
-- **Guide: f60a586** (ixi-juce-guide `main`, 2026-12-25); up to dca044f it is in `main`, the rest in `esc-region-hint`. Every file copied from
-  `templates/` is identical.
+- (2026-12-26) `esc-stops` (from `next`), pushed on the owner's word to try it: Esc never stops the sound (guide §3, e1d73c7, SYNC row 21; DECISIONS.md "Esc never
+  stops the sound"). Tests 5/5 on Linux; tried with real keys and mouse in the Standalone under openbox: menu, drag, full screen (also with Esc
+  held), deselect, and the shortcuts after it. Not tried: macOS, Windows, inside a DAW.
+  Also there: Panel and Full Screen are icons without text (guide ac33e4d, row 22), with the guide's new `IxiUiKit.h`; clicked in the Standalone.
+  And Play / Stop in the top bar (guide b91be1b, row 23; DECISIONS.md "Play / Stop"): button and Space tried in the Standalone, which had no sound card
+  here, so the silence and the fade are only seen in the tests. The bar now fits from 820 px. docs/screenshot.png still shows the old bar.
+  And "copy all" (guide e0eb980, row 24; DECISIONS.md "Copy sound and copy all"), with the spin's menu in the app's colours. Tests 5/5; the menu and the drag
+  with Shift tried with a real mouse in the Standalone.
+- **Guide: 93ff5d6** (ixi-juce-guide `main`, 2026-12-26): all of it in `main` but rows 21 to 24, which are in `esc-stops`.
 - Next work on `next`, from `main`.
 
 ## Pending
 
+- Full CI of `main` (three platforms) since 8af9fbf: not run; the owner said "not now" (2026-12-26). It would also give the plugins to see the badge
+  "FREE (HOST STOPPED)" in a real DAW.
+- Next release, when the owner asks: say in its notes that automation of `Scale` recorded in a DAW may point to another scale (DECISIONS.md "Seven more scales").
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply
   to Slicer (its layers share one sample). Merged: enrike/ixi-juce-guide#27.
   Shell is implementing the three rules; Lauki has not answered yet.
 - Not tried yet: Ardour by the owner (GUI, loops, sync with tempo changes, sampling from a host input),
   Reaper, Bitwig. LV2: a start in the middle of the song after a tempo change is still off the grid.
 - Idea (not asked): a fine "nudge" of the selected spins (a few ms per press), for exact lags.
-- To think about (owner, 2026-12-25), not decided: the **sound sources** of the Circles prototype here too, and in which other apps they make sense.
+- To think about (owner, 2026-12-25), not decided: the **sound sources** of the Clinamen prototype (called Circles until 2026-12-26) here too, and in which other apps they make sense.
   Circles (`web/index.html`) has six per pad: Sample, Lines, Spectral, Breath, Pluck and Klang, with Detune in all of them. First thoughts, to discuss:
   - SpinDrum: Pluck and Klang fit as they are, struck once per hit and then ringing by themselves; the spin's height already gives the pitch.
     Lines, Spectral and Breath are continuous in Circles: here they would need an envelope and a length per hit. Region and Reverse only mean

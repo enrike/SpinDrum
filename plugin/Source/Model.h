@@ -137,7 +137,7 @@ public:
     void setImageCrop (bool crop)            { fieldImage.crop = crop; notifySettings(); }
     /** The field reads as dark (colour and image together): white ink on it. */
     bool isFieldDark() const;
-    std::atomic<bool> paused { false };      // Space: every rotation held (read by the audio thread)
+    std::atomic<bool> paused { false };      // Stop: every spin held, silence (read by the audio thread)
     std::atomic<bool> hostSync { false };    // the processor sees a host position (plugins)
 
     Spin* getSpin (int id);
@@ -188,17 +188,21 @@ public:
     bool isKeyHold() const { return keyHold; }
     void restartSelected();                        // Q: on the next beat
     void stopSoundsSelected();                     // S
-    void stopAll();
     void setSampleForSelection (int sampleId);     // the Sample menu
     /** The spins that get `fromId`'s sound when it is dropped on `toId` (guide §3, the right-button drag): every
         selected spin but `fromId` when `toId` is selected (and `toSelection`), else `toId` alone; none on itself. */
     std::vector<int> soundTargets (int fromId, int toId, bool toSelection = true) const;
     /** Copies `fromId`'s sound (sample, region, reverse) to soundTargets(); toasts what it did. Returns how many got it. */
-    int copySound (int fromId, int toId, bool toSelection = true);
+    int copySound (int fromId, int toId, bool toSelection = true) { return copySpin (fromId, toId, toSelection, false); }
+    /** Copies the sound and every setting (squares, turn, volume). The others keep their place, angle, number, mute and selection,
+        and their own sound when `fromId` has none. */
+    int copyAll (int fromId, int toId, bool toSelection = true) { return copySpin (fromId, toId, toSelection, true); }
+    static bool hasSound (const Spin& s) { return s.sampleId != 0 || s.pending.has_value(); }
     /** Clones the selected spins (as Lauki's Clone pad): each copy `dxNorm` to the right (left at the edge), same
         pitch, sounding at once like a new spin; the copies get selected. Returns how many were made. */
     int cloneSelected (float dxNorm);
-    void togglePause();
+    bool isPlaying() const { return ! paused.load(); }
+    void togglePlay();                             // Play / Stop (Space): Stop holds every spin and fades out what sounds
     void spinChanged (Spin& s);                    // writes the engine table
     void pushAll();                                // every spin to the engine
 
@@ -269,6 +273,7 @@ public:
     juce::AudioFormatManager formats;
 
 private:
+    int copySpin (int fromId, int toId, bool toSelection, bool all);
     void timerCallback() override;
     void sendCmd (Command::Type t, int slot, double value = 0.0, int flag = 0);
     void removeSpins (std::set<int> ids);   // by value: it may be given `selected`

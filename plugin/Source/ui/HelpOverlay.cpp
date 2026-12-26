@@ -19,7 +19,8 @@ TIME
 - In a DAW the host's tempo is used. With Sync to host on, while the host plays every spin is placed by the song position: the hits fall on the beats and the song plays the same every time (also when rendering). When the host stops, the spins go on turning on their own from where they were. The badge of the GENERAL card says which clock the spins follow.
 - Restart (Q), Hold (E), Mute (Z), Stop sounds (S) and A / W act on the selected spins, or on all of them with nothing selected.
 - Restart (Q) starts the spins again from their first square on the next beat: spins restarted together play together.
-- Hold (keep the button or E down) stops the rotation of the spins until you let go: they go on a little behind, as a hand on a record; Pause all (Space) holds every spin, Space again resumes them.
+- Hold (keep the button or E down) stops the rotation of the spins until you let go: they go on a little behind, as a hand on a record.
+- Play / Stop (top bar, or Space): Stop holds every spin and fades out what sounds; Play goes on from where they were. A spin created while stopped waits for Play. A session or preset opened while stopped stays stopped.
 
 SPINS
 - Click selects a spin (its values show in the SPIN card). Shift / Ctrl / Cmd + click adds or removes spins; drag on empty space to box-select (with those keys it adds).
@@ -28,10 +29,11 @@ SPINS
 - Shape 1-10 (or the number keys) = squares on the ring. Volume -60 to +6 dB (A / W: +1 / -1 dB); bigger = louder.
 - Mute (Z): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
 - Reverse (SPIN card): the sound plays backwards, from the end of its region to its start.
-- Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, reverse sound, import sound, sound, copy sound to; restart, stop sounds, squares, turn, full region, clone, delete; then stop all sounds and pause all.
-- Drag a spin with the right button (Ctrl + drag on a Mac) onto another spin: that spin gets its sound (sample, region and reverse). Dropped on a selected spin, the whole selection gets it. Dropped on the field, or Esc: nothing.
+- Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, reverse sound, import sound, sound, copy sound to, copy all to; restart, stop sounds, squares, turn, full region, clone, delete; then stop or play.
+- Drag a spin with the right button (Ctrl + drag on a Mac) onto another spin: that spin gets its sound (sample, region and reverse). Dropped on a selected spin, the whole selection gets it. Dropped on the field, or Esc: nothing. With Shift it gets everything: the sound, the shape, the turn and the volume; it keeps its place, angle and mute (and its own sound, if the first spin has none). The label next to the pointer says which: copy sound or copy all.
 - Clone (in the menu) makes a copy of the selected spins next to them, with the same sound and pitch.
-- Stop sounds (S) fades out the hits of the spins that are sounding; Esc fades out everything (the spins go on turning).
+- Stop sounds (S) fades out the hits of the selected spins, or of all of them with nothing selected. The spins go on turning; to silence everything, Stop (Space).
+- Esc never stops the sound. Each press does one thing: it cancels a drag, closes a menu or this help, leaves full screen, or else deselects the spins.
 - Delete (button, Del or Backspace) removes the selected spins. With nothing selected the keys do nothing; the button removes all, after a second click on Sure? Ctrl / Cmd + A selects all.
 - Hits of the same spin overlap. Up to 32 hits sound at the same time: more stop the oldest (the top bar shows how many are sounding). Each hit flashes its spin's squares in the colour of its shape.
 - Hover over a spin to see its sound, volume, pitch, pan and turn.
@@ -63,7 +65,8 @@ SESSIONS, SETTINGS, TOP BAR
 - new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice; at the end of SETTINGS): every setting back to default; spins, samples and sessions are kept.
 - The plugin state saved by your DAW includes the spins (with their place in the song) and the sample paths, which are reloaded automatically.
 - Top bar: the ixi logo opens www.ixi-audio.net; voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
-- Full Screen (V or F11): only the field, for playing live or recording video. Mouse, menus and keys go on working. Esc, V or F11 come back (this Esc does not stop the sound; the next one does), and so does the button that shows at the top right when the pointer is near the top. In a plugin the field fills the plugin's window.
+- The panel button (top bar, a frame with its right part split off) hides or shows the side panel.
+- The full screen button (the four corners of a frame, at the end of the top bar; V or F11): only the field, for playing live or recording video. Mouse, menus and keys go on working. Esc, V or F11 come back, and so does the button that shows at the top right when the pointer is near the top. In a plugin the field fills the plugin's window.
 - Standalone app: Options only has the audio settings; use Session to save and load.
 
 SHORTCUTS
@@ -75,16 +78,16 @@ Q ..................... Restart on the next beat
 E (held) .............. Hold the spins
 Z ..................... Mute / unmute
 Right-click a spin .... Its menu
-Right-drag a spin ..... Copy its sound to another
+Right-drag a spin ..... Copy its sound to another (Shift: all)
 S ..................... Stop the sounds of the spins
-Space ................. Pause / resume every spin
+Space ................. Play / Stop
 Del / Backspace ....... Delete the selected spins
 Ctrl / Cmd + A ........ Select all
 P / X ................. Pan / pitch on or off
 G ..................... Show / hide guides
 R ..................... Sampling on / off
 V / F11 ............... Full screen: only the field
-Esc ................... Close this help / leave full screen / stop all sounds
+Esc ................... Cancel a drag / close / leave full screen / deselect
 H / ? ................. This help
 
 SpinDrum was first made by ixi software in 2003 (Macromedia Director); this is its JUCE version, by www.ixi-audio.net.

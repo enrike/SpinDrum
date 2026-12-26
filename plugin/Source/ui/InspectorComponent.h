@@ -120,7 +120,6 @@ public:   // the cards' controls: the tests read them
     Txt tempoLbl, tempoVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
     juce::Slider tempoSlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     ToggleRow syncRow { juce::Colour (0xff2563eb) };
-    Btn pauseBtn { "Pause all (Space)", Btn::normal(), 11.0f }, stopAllBtn { "Stop all sounds", Btn::normal(), 11.0f };
     Txt pitchLbl, pitchVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight }, pitchScale;
     juce::Slider pitchRange { juce::Slider::TwoValueHorizontal, juce::Slider::NoTextBox };
     Txt gridLbl;

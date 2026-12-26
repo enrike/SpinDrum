@@ -24,12 +24,13 @@ DAW, on Windows, macOS and Linux.
 - **Time.** Every spin turns at the global Tempo; its Turn is the length of one turn in beats (4 = one bar of
   4/4), so its hits fall on an even grid of the beat. In a DAW the host's tempo is used and, with *Sync to host*,
   the spins follow the song position: the same hits every time the song plays, also when rendering.
-- **Restart, hold, pause.** Q restarts the selected spins on the next beat, so spins restarted together play
+- **Restart, hold, stop.** Q restarts the selected spins on the next beat, so spins restarted together play
   together. Hold (press and keep it down, or E held down) stops the rotation of the selected spins until you let go, so a spin
-  can be left a little behind the others, as a hand on a record; Space pauses and resumes every spin.
+  can be left a little behind the others, as a hand on a record; Play / Stop (Space) in the
+  top bar halts every spin and fades out what sounds, and goes on from where they were.
 - **Per spin**: sample and region of it, reverse, volume (dB), mute (Z; a muted spin keeps turning in
   silence); right-click a spin for its menu (clone it, copy its sound...), drag it with the right button onto
-  another spin to give it its sound, or drop an audio file on a spin; shape. Hits of the same spin overlap; up to 32 hits sound at the same time.
+  another spin to give it its sound (with Shift, all its settings), or drop an audio file on a spin; shape. Hits of the same spin overlap; up to 32 hits sound at the same time.
 - **Pitch Grid.** Off, Cents, Scale or Harmonic, as in Slicer and Lauki: a dragged spin sticks to the grid, and
   with Scale or Harmonic every spin plays on it wherever it is.
 - **Sessions** store every spin with its phase (the rhythm comes back in time), the settings and the list of
@@ -155,7 +156,8 @@ app, right-click > Open; on macOS 15 and later *Privacy & Security → Open Anyw
 * **Polyphony**: 32 voices instead of 8 sound channels; hits of the same spin overlap, and when every voice is
   busy the oldest fades out instead of the new hit being dropped.
 * **Keys**: R = Sampling and S = stop the sounds of the selection (the other way round in the original, for the
-  sake of the other ixi apps); M (microtones) is gone; Space pauses every spin; Esc stops all sounds.
+  sake of the other ixi apps); M (microtones) is gone; Space is Play / Stop; Esc deselects and never
+  stops the sound.
 * Bugs of the original fixed: pitch off played a semitone up;
   snapshots lost the speed; muting or stopping a spin could silence another spin's sound; volume could leave its
   range with the keys; the 7-square spin hit at uneven angles.

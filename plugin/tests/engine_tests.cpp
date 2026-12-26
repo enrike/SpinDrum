@@ -365,6 +365,24 @@ void testHoldAndPause()
     p.p.paused = true;
     p.run ((int) framesPerBeat() * 3);
     check (p.hits.empty(), "pause: every spin stops");
+
+    // Stop also fades out what sounds (30 ms, no click); Play goes on from the same angle
+    Rig q ((int) (SR * 2));
+    q.spin (0, 4, 4.0);
+    q.run ((int) (framesPerBeat() * 0.5));
+    const size_t stop = q.L.size();
+    const float angle = q.e->status.phase[0].load();
+    check (std::abs (q.L.back()) > 0.1f, "stop: sounding before it");
+    q.p.paused = true;
+    q.run ((int) (framesPerBeat() * 3));
+    float step = 0;
+    for (size_t i = stop; i < q.L.size(); ++i) step = std::max (step, std::abs (q.L[i] - q.L[i - 1]));
+    check (step < 0.01f, "stop: fades without a click");
+    check (q.peak (stop + (size_t) (SR * 0.031), q.L.size()) == 0.0f && q.hits.size() == 1, "stop: silence after 30 ms, no hits");
+    check (near (q.e->status.phase[0].load(), angle, 1e-5), "stop: the angle stays");
+    q.p.paused = false;
+    q.run ((int) (framesPerBeat() * 0.5) + 2);
+    check (q.hits.size() == 2 && near ((double) q.hits[1].frame, 4.0 * framesPerBeat(), 2.0), "play: goes on from the same angle");
 }
 
 void testOverlapAndStealing()
