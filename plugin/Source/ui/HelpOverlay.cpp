@@ -31,7 +31,8 @@ SPINS
 - Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, reverse sound, import sound, sound, copy sound to; restart, stop sounds, squares, turn, full region, clone, delete; then stop all sounds and pause all.
 - Drag a spin with the right button (Ctrl + drag on a Mac) onto another spin: that spin gets its sound (sample, region and reverse). Dropped on a selected spin, the whole selection gets it. Dropped on the field, or Esc: nothing.
 - Clone (in the menu) makes a copy of the selected spins next to them, with the same sound and pitch.
-- Stop sounds (S) fades out the hits of the spins that are sounding; Esc fades out everything (the spins go on turning).
+- Stop sounds (S) fades out the hits of the selected spins, or of all of them with nothing selected; Stop all sounds (GENERAL card) fades out everything. The spins go on turning.
+- Esc never stops the sound. Each press does one thing: it cancels a drag, closes a menu or this help, leaves full screen, or else deselects the spins.
 - Delete (button, Del or Backspace) removes the selected spins. With nothing selected the keys do nothing; the button removes all, after a second click on Sure? Ctrl / Cmd + A selects all.
 - Hits of the same spin overlap. Up to 32 hits sound at the same time: more stop the oldest (the top bar shows how many are sounding). Each hit flashes its spin's squares in the colour of its shape.
 - Hover over a spin to see its sound, volume, pitch, pan and turn.
@@ -63,7 +64,7 @@ SESSIONS, SETTINGS, TOP BAR
 - new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice; at the end of SETTINGS): every setting back to default; spins, samples and sessions are kept.
 - The plugin state saved by your DAW includes the spins (with their place in the song) and the sample paths, which are reloaded automatically.
 - Top bar: the ixi logo opens www.ixi-audio.net; voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
-- Full Screen (V or F11): only the field, for playing live or recording video. Mouse, menus and keys go on working. Esc, V or F11 come back (this Esc does not stop the sound; the next one does), and so does the button that shows at the top right when the pointer is near the top. In a plugin the field fills the plugin's window.
+- Full Screen (V or F11): only the field, for playing live or recording video. Mouse, menus and keys go on working. Esc, V or F11 come back, and so does the button that shows at the top right when the pointer is near the top. In a plugin the field fills the plugin's window.
 - Standalone app: Options only has the audio settings; use Session to save and load.
 
 SHORTCUTS
@@ -84,7 +85,7 @@ P / X ................. Pan / pitch on or off
 G ..................... Show / hide guides
 R ..................... Sampling on / off
 V / F11 ............... Full screen: only the field
-Esc ................... Close this help / leave full screen / stop all sounds
+Esc ................... Cancel a drag / close / leave full screen / deselect
 H / ? ................. This help
 
 SpinDrum was first made by ixi software in 2003 (Macromedia Director); this is its JUCE version, by www.ixi-audio.net.

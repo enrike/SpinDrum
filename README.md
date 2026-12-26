@@ -155,7 +155,8 @@ app, right-click > Open; on macOS 15 and later *Privacy & Security → Open Anyw
 * **Polyphony**: 32 voices instead of 8 sound channels; hits of the same spin overlap, and when every voice is
   busy the oldest fades out instead of the new hit being dropped.
 * **Keys**: R = Sampling and S = stop the sounds of the selection (the other way round in the original, for the
-  sake of the other ixi apps); M (microtones) is gone; Space pauses every spin; Esc stops all sounds.
+  sake of the other ixi apps); M (microtones) is gone; Space pauses every spin; Esc deselects and never
+  stops the sound.
 * Bugs of the original fixed: pitch off played a semitone up;
   snapshots lost the speed; muting or stopping a spin could silence another spin's sound; volume could leave its
   range with the keys; the 7-square spin hit at uneven angles.

@@ -5,6 +5,13 @@
 using namespace juce;
 using namespace spindrum;
 
+// for isKeyReallyDown: X keysyms on Linux (JUCE's codes for these keys are its own there)
+#if JUCE_LINUX || JUCE_BSD
+static constexpr int escapeSym = 0xff1b, f11Sym = 0xffc8;
+#else
+static const int escapeSym = KeyPress::escapeKey, f11Sym = KeyPress::F11Key;
+#endif
+
 SpinDrumEditor::SpinDrumEditor (SpinDrumProcessor& p)
     : AudioProcessorEditor (p), proc (p), topBar (p), field (p.model),
       inspector (p.model, p.apvts, p.wrapperType != AudioProcessor::wrapperType_Standalone)
@@ -144,6 +151,9 @@ void SpinDrumEditor::timerCallback()
     const bool nearTop = full && ! help.isVisible() && ! field.isDragging() && getLocalBounds().contains (mouse) && mouse.y < 60;
     if (exitFullBtn.isVisible() != nearTop) { exitFullBtn.setVisible (nearTop); if (nearTop) exitFullBtn.toFront (false); }
     checkHeldKeys();
+    // an Esc that something else took (it closed a menu): its auto-repeat must not come here as a new press
+    if (escDown || ! isKeyReallyDown (escapeSym)) escTicks = 0;
+    else if (++escTicks >= 2) escDown = true;
     if (! focusedOnce && isShowing())   // once: the keys work without clicking first
     {
         focusedOnce = true;
@@ -161,13 +171,6 @@ int SpinDrumEditor::heldDigit() const
     return 0;
 }
 
-// for isKeyReallyDown: X keysyms on Linux (JUCE's codes for these keys are its own there)
-#if JUCE_LINUX || JUCE_BSD
-static constexpr int escapeSym = 0xff1b, f11Sym = 0xffc8;
-#else
-static const int escapeSym = KeyPress::escapeKey, f11Sym = KeyPress::F11Key;
-#endif
-
 void SpinDrumEditor::checkHeldKeys()
 {
     if (fullKey != 0 && ! isKeyReallyDown (fullKey)) fullKey = 0;
@@ -182,6 +185,7 @@ void SpinDrumEditor::checkHeldKeys()
     }
     if (eDown && ! isKeyReallyDown ('e')) { eDown = false; model.setKeyHold (false); }
     if (spaceDown && ! isKeyReallyDown (' ')) spaceDown = false;
+    if (escDown && ! isKeyReallyDown (escapeSym)) escDown = false;
 }
 
 bool SpinDrumEditor::keyStateChanged (bool)
@@ -196,12 +200,17 @@ bool SpinDrumEditor::keyPressed (const KeyPress& k)
     const auto mods = k.getModifiers();
     if (k == KeyPress::escapeKey)
     {
-        if (fullKey == escapeSym) return true;   // still the Esc that left full screen: it must not stop the sound
-        if (field.cancelSoundDrag()) return true;
+        // guide §3 "Esc never stops the sound": each press does one thing, the first that applies
+        if (escDown) return true;                // held down: it does not go on to the next one
+        escDown = true;
+        if (field.cancelDrag()) return true;
+        if (Desktop::getInstance().getMainMouseSource().isDragging()) return true;   // a slider or Hold in use: the spins it acts on stay
         if (help.isVisible()) { help.setVisible (false); return true; }
-        if (full) { fullKey = escapeSym; setFull (false); return true; }
+        const bool inTextBox = dynamic_cast<TextEditor*> (Component::getCurrentlyFocusedComponent()) != nullptr;
         grabKeyboardFocus();   // out of a menu or a text box; with no focus at all the keys would not get here (guide §10)
-        model.stopAll();
+        if (inTextBox) return true;
+        if (full) { setFull (false); return true; }
+        model.clearSelection();
         return true;
     }
     if (dynamic_cast<TextEditor*> (Component::getCurrentlyFocusedComponent()) != nullptr && ! help.isVisible()) return false;

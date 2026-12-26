@@ -38,7 +38,7 @@ Taken while building; the owner can change any of them.
   both without clashing.
 - **Hold**: the panel's Hold is a toggle per spin; E held is momentary for the selected spins, like the
   original's Hold button. (Changed 2026-12-15, see below.)
-- **Esc**: closes the help, otherwise stops all sounds (as every ixi app), not "deselect".
+- **Esc**: closes the help, otherwise stops all sounds (as every ixi app), not "deselect". (Changed 2026-12-26: "Esc never stops the sound" below.)
 - **Right-click a spin**: mute / unmute (guide convention). Changed 2026-12-21: a context menu, see below.
 - **Space**: pause / resume every rotation (the sounding hits go on); also shown as a PAUSED badge.
 - **Look**: default background `#dde1e7` (light grey-blue, the guide's palette); spin size linear in dB between
@@ -320,3 +320,13 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   imported." after a cancel, recording only the output for lack of an input, a preset with no sample loaded yet.
 - For the sessions, `SessionStore::messageIsError` (proposed from here); `Model::selectSession` also sets it when a sample or the image is missing.
 - Sessions dropped on the window go through `SessionStore::importFiles`, as the dialog: the message now ends with "Imported N session(s)." too.
+
+## Esc never stops the sound (2026-12-26)
+
+- Owner (guide §3, e1d73c7): pressed by mistake it would leave a concert in silence. Each press does one thing, the first that applies: cancels
+  the drag, closes the menu or Help, leaves a text box, leaves full screen, clears the selection, nothing. It replaces "stops all sounds".
+- Cancelling a drag: the spins go back to where they were, the box leaves the selection there was before it, a sound is not copied.
+- With the mouse button down on something else (a slider, Hold), Esc does nothing: without the selection they would act on every spin.
+- **One press held down is one press** (`escDown`), also when a menu took it: its auto-repeat does not reach the selection.
+- A toast is not closed by Esc: the one of full screen says "Esc or V: back", and that is what Esc does.
+- To silence everything: Stop all sounds (GENERAL, or a spin's menu), or S with no spin selected.

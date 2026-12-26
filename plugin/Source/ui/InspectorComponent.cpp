@@ -180,7 +180,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     syncRow.seg.onChange = [this] (bool on) { if (! updating) setParam ("sync", on ? 1.0f : 0.0f); syncParams(); };
     pauseBtn.setTooltip ("Hold or resume every spin (Space)");
     pauseBtn.onClick = [this] { model.togglePause(); };
-    stopAllBtn.setTooltip ("Fade out every sound (Esc); the spins go on turning");
+    stopAllBtn.setTooltip ("Fade out every sound (S with no spin selected); the spins go on turning");
     stopAllBtn.onClick = [this] { model.stopAll(); };
     add ({ &pauseBtn, &stopAllBtn });
 

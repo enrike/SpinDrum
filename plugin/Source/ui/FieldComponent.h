@@ -24,8 +24,8 @@ public:
     std::function<void()> onCreatedWithKey;
     std::function<void()> onImportSound;   // the context menu's "import sound…" (Load Sample(s))
 
-    /** Esc during a right-button sound drag: drops nothing. False when no sound drag is on. */
-    bool cancelSoundDrag();
+    /** Esc during a drag: the spins go back, the box leaves the selection as it was, a sound is not copied. False when no drag is on. */
+    bool cancelDrag();
     bool isDraggingSound() const { return drag == Drag::Sound && moved; }
     bool isDragging() const { return drag != Drag::None; }
     void cloneSelected();                  // the context menu's "clone spin(s)"
@@ -86,6 +86,7 @@ private:
     juce::Rectangle<float> box;
     bool boxAdds = false, moved = false, clickedInGroup = false;
     std::set<int> boxBase;
+    std::set<int> boxFrom;                                 // the selection before the box, for Esc
 
     std::array<uint32_t, MAX_SPINS> lastHits {};
     std::array<double, MAX_SPINS> flashUntil {};

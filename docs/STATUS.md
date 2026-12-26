@@ -163,7 +163,10 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   owner: OK; ASan + UBSan clean): after Esc the shortcuts go on working (they did nothing until the next
   click; guide §10, SYNC row 19), and Region says "Select a spin" when none is selected (guide §3, row 20). Tests 5/5 on Linux; Esc tried with real
   keys in the Standalone, before and after.
-- **Guide: e573a50** (ixi-juce-guide `main`, 2026-12-26), all of it in `main`. Every file copied from `templates/` is identical.
+- (2026-12-26) `esc-stops` (from `next`), local, not pushed: Esc never stops the sound (guide §3, e1d73c7, SYNC row 21; DECISIONS.md "Esc never
+  stops the sound"). Tests 5/5 on Linux; tried with real keys and mouse in the Standalone under openbox: menu, drag, full screen (also with Esc
+  held), deselect, and the shortcuts after it. Not tried: macOS, Windows, inside a DAW.
+- **Guide: 8a02967** (ixi-juce-guide `main`, 2026-12-26): all of it in `main` but row 21, which is in `esc-stops`. Every file copied from `templates/` is identical.
 - Next work on `next`, from `main`.
 
 ## Pending

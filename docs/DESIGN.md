@@ -95,7 +95,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 - **Keys**: original meaning where it does not clash with the guide:
   1…9, 0 (+click create / change shape) · arrows move (Shift ×5) · A / W volume · E (held) hold ·
   Q restart · Z mute · Del/Backspace delete · Ctrl/Cmd+A select all · P pan on/off · X pitch on/off ·
-  H/? help · Esc close help / stop all sounds (guide) · G guides.
+  H/? help · Esc cancel a drag / close help / leave full screen / deselect, never the sound (guide) · G guides.
   Clashes: the guide's **R = Sampling** (the original used S to sample and R to stop sounds) → decided:
   **R = Sampling** (guide) and **S = stop the sounds of the selection**. M (microtones) goes away with the
   Grid. Space: pause / resume all rotations.

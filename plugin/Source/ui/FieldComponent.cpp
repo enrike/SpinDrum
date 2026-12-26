@@ -404,9 +404,11 @@ void FieldComponent::cloneSelected()
 }
 
 // ---------------------------------------------------------------- mouse
-bool FieldComponent::cancelSoundDrag()
+bool FieldComponent::cancelDrag()
 {
-    if (drag != Drag::Sound) return false;
+    if (drag == Drag::None) return false;
+    if (drag == Drag::Spins && moved) model.moveSpins (dragFrom);
+    if (drag == Drag::Box) model.setSelection (boxFrom);
     endDrag();
     return true;
 }
@@ -477,6 +479,7 @@ void FieldComponent::mouseDown (const MouseEvent& e)
 
     boxAdds = mods.isShiftDown() || mods.isCommandDown() || mods.isCtrlDown();
     boxBase = boxAdds ? model.selected : std::set<int> {};
+    boxFrom = model.selected;
     if (! boxAdds) model.clearSelection();
     drag = Drag::Box;
     dragStart = pos;
