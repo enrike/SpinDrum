@@ -166,7 +166,8 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-26) `esc-stops` (from `next`), local, not pushed: Esc never stops the sound (guide §3, e1d73c7, SYNC row 21; DECISIONS.md "Esc never
   stops the sound"). Tests 5/5 on Linux; tried with real keys and mouse in the Standalone under openbox: menu, drag, full screen (also with Esc
   held), deselect, and the shortcuts after it. Not tried: macOS, Windows, inside a DAW.
-- **Guide: 8a02967** (ixi-juce-guide `main`, 2026-12-26): all of it in `main` but row 21, which is in `esc-stops`. Every file copied from `templates/` is identical.
+  Also there: Panel and Full Screen are icons without text (guide ac33e4d, row 22), with the guide's new `IxiUiKit.h`; clicked in the Standalone.
+- **Guide: 948ad00** (ixi-juce-guide `main`, 2026-12-26): all of it in `main` but rows 21 and 22, which are in `esc-stops`. Every file copied from `templates/` is identical.
 - Next work on `next`, from `main`.
 
 ## Pending

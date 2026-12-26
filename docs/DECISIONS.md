@@ -330,3 +330,9 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - **One press held down is one press** (`escDown`), also when a menu took it: its auto-repeat does not reach the selection.
 - A toast is not closed by Esc: the one of full screen says "Esc or V: back", and that is what Esc does.
 - To silence everything: Stop all sounds (GENERAL, or a spin's menu), or S with no spin selected.
+
+## Panel and Full Screen: only the icon (2026-12-26)
+
+- Owner (guide §3, ac33e4d): no text, 32 px each, with the guide's `setPanelButton` and `setFullScreenButton`; the tooltip says what they do. It
+  replaces "Hide Panel has the panel icon and the text, 104 px" and the "Full Screen" text button. "Exit Full Screen" keeps its text.
+- Full Screen now hides only in windows narrower than 987 px (it needs about 130 px less than before).

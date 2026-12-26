@@ -112,10 +112,9 @@ TopBar::TopBar (SpinDrumProcessor& p)
     recBtn.onClick = [this] { toggleRecording(); };
     helpBtn.setTooltip ("Quick help (H or ?)");
     helpBtn.onClick = [this] { if (onHelp) onHelp(); };
-    panelBtn.setIcon (ixi::ui::panelIcon);
-    panelBtn.setTooltip ("Show or hide the right panel");
+    ixi::ui::setPanelButton (panelBtn, true);
     panelBtn.onClick = [this] { if (onToggleInspector) onToggleInspector(); };
-    fullBtn.setTooltip ("Only the field, without the top bar and the panel (V or F11). Esc comes back");
+    ixi::ui::setFullScreenButton (fullBtn);
     fullBtn.onClick = [this] { if (onFullScreen) onFullScreen(); };
     for (auto* b : { &recBtn, &helpBtn, &panelBtn, &fullBtn }) addAndMakeVisible (*b);
     updatePeakButtons();
@@ -123,7 +122,7 @@ TopBar::TopBar (SpinDrumProcessor& p)
 
 TopBar::~TopBar() { volAttach.reset(); }
 
-void TopBar::setInspectorVisible (bool on) { panelBtn.setButtonText (on ? "Hide Panel" : "Show Panel"); }
+void TopBar::setInspectorVisible (bool on) { ixi::ui::setPanelButton (panelBtn, on); }
 
 void TopBar::toggleRecording()
 {
@@ -212,11 +211,11 @@ void TopBar::resized()
     auto place = [&] (Component& c, int w, int ch = 26) { c.setBounds (r.removeFromRight (w).withSizeKeepingCentre (w, ch)); r.removeFromRight (8); };
     const int mw = 66 + 124 + 2 * 66 + 22 + 76 + 54 + 7 * 6;
     // Full Screen only where it does not push the rest over the title and the logo (V and F11 always work)
-    const int rest = 134 + logo.idealWidth() + 8 + mw + 128 + 52 + 104 + 4 * 8 + 14
+    const int rest = 134 + logo.idealWidth() + 8 + mw + 128 + 52 + kIconButtonWidth + 4 * 8 + 14
                    + (pausedBadge.isVisible() ? pausedBadge.getIdealWidth() + 12 : 0);
-    fullBtn.setVisible (getWidth() >= rest + 92 + 8);
-    if (fullBtn.isVisible()) place (fullBtn, 92);
-    place (panelBtn, 104);
+    fullBtn.setVisible (getWidth() >= rest + kIconButtonWidth + 8);
+    if (fullBtn.isVisible()) place (fullBtn, kIconButtonWidth);
+    place (panelBtn, kIconButtonWidth);
     place (helpBtn, 52);
     place (recBtn, 128);
     masterBox = r.removeFromRight (mw).withSizeKeepingCentre (mw, 32);

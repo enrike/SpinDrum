@@ -907,6 +907,31 @@ struct Runner : private Timer
                 auto release = [&e] { e.keyStateChanged (false); };   // the synthetic keys are never really down
                 const auto normal = field.getBounds();
                 check (! e.isFull() && e.getTopBar().isVisible(), "the editor opens with its controls");
+                {
+                    // Panel and Full Screen: icons without text (guide §3)
+                    auto titled = [&e] (const String& t) -> Button*
+                    {
+                        for (auto* c : e.getTopBar().getChildren()) if (auto* b = dynamic_cast<Button*> (c); b != nullptr && b->getTitle() == t) return b;
+                        return nullptr;
+                    };
+                    auto* panelBtn = titled ("Hide Panel");
+                    auto* fullBtn = titled ("Full Screen");
+                    check (panelBtn != nullptr && fullBtn != nullptr && panelBtn->getButtonText().isEmpty() && fullBtn->getButtonText().isEmpty()
+                               && panelBtn->getWidth() == ixi::ui::kIconButtonWidth && fullBtn->getWidth() == ixi::ui::kIconButtonWidth
+                               && fullBtn->isVisible() && panelBtn->getRight() < fullBtn->getX(), "top bar: Panel and Full Screen are icons, in that order");
+                    if (panelBtn != nullptr)
+                    {
+                        panelBtn->onClick();
+                        check (! e.getInspector().isVisible() && titled ("Show Panel") == panelBtn, "panel button: hides the panel, then says show");
+                        panelBtn->onClick();
+                        check (e.getInspector().isVisible() && titled ("Hide Panel") == panelBtn, "panel button: shows it again");
+                    }
+                    const auto size = e.getBounds();
+                    int hidesAt = 0;
+                    for (int w = 1280; w >= 820 && hidesAt == 0; --w) { e.setSize (w, size.getHeight()); if (fullBtn != nullptr && ! fullBtn->isVisible()) hidesAt = w; }
+                    e.setSize (size.getWidth(), size.getHeight());
+                    check (hidesAt > 0 && hidesAt < 1080, "Full Screen hides below " + String (hidesAt + 1) + " px");
+                }
                 // an error of the steps before would keep this message waiting: let it go
                 e.getToast().clock = [] { return Time::getMillisecondCounterHiRes() + 10000.0; };
                 e.getToast().update();

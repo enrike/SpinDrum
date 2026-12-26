@@ -64,7 +64,8 @@ SESSIONS, SETTINGS, TOP BAR
 - new session (click twice): no spins and the default settings; the samples and the menu are kept. reset to default (click twice; at the end of SETTINGS): every setting back to default; spins, samples and sessions are kept.
 - The plugin state saved by your DAW includes the spins (with their place in the song) and the sample paths, which are reloaded automatically.
 - Top bar: the ixi logo opens www.ixi-audio.net; voices sounding; L/R meters in dBFS with peak values (red above 0 dB, click to reset); master Vol; Rec WAV records the master output (24-bit stereo) to Music/SpinDrum until you press Stop Rec.
-- Full Screen (V or F11): only the field, for playing live or recording video. Mouse, menus and keys go on working. Esc, V or F11 come back, and so does the button that shows at the top right when the pointer is near the top. In a plugin the field fills the plugin's window.
+- The panel button (top bar, a frame with its right part split off) hides or shows the side panel.
+- The full screen button (the four corners of a frame, at the end of the top bar; V or F11): only the field, for playing live or recording video. Mouse, menus and keys go on working. Esc, V or F11 come back, and so does the button that shows at the top right when the pointer is near the top. In a plugin the field fills the plugin's window.
 - Standalone app: Options only has the audio settings; use Session to save and load.
 
 SHORTCUTS
