@@ -211,7 +211,8 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - **Volume** of several spins is relative: the slider shows the loudest and moves them all; `GainMix` remembers the
   distances until something else changes one of them, so the ones that reached -60 dB come back. Double-click: all at
   -6 dB. A / W go the same way. The other controls give the same value to all; mixed values light nothing.
-- Restart, Stop sounds, Hold and the keys Q, S, E, Z, A / W act on all too. Region and clone need a selected spin.
+- Restart, Stop sounds, Hold and the keys Q, S, E, Z, A / W act on all too. Region and clone need a selected spin;
+  Region says "Select a spin" in place of the waveform (guide §3, 25 Dec 2026). With no spins it stays on: it prepares the first one.
 - **Delete** (guide a80f78d, owner; at first it never acted on all): the button follows the badge. Selected spins go at
   once; all of them, with none selected, only after "Sure?" (3 s). Clicks less than 0.6 s after the previous one neither
   ask nor confirm; selecting a spin takes the question away. The Del key only deletes selected spins.

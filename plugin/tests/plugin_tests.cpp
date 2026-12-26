@@ -534,6 +534,18 @@ struct Runner : private Timer
                     reg.reset();
                     check (std::abs (m.spins[0].regionStart) < 1e-6f && std::abs (m.spins[0].regionEnd - 1.0f) < 1e-6f, "region: reset = the whole sample");
                     check (toasts.last.contains ("Region reset"), "region: reset toast");
+                    // none selected: it says so, instead of a waveform that does not answer
+                    check (reg.getHint().isEmpty(), "region: with a spin selected, the waveform");
+                    m.setSelection ({});
+                    content.syncFromModel();
+                    bool self = true, kids = true;
+                    content.region.getInterceptsMouseClicks (self, kids);
+                    check (reg.getHint() == "Select a spin" && ! self && ! kids, "region: none selected, \"Select a spin\"");
+                    snapshot ("editor_region_hint@2x.png", 2.0f);
+                    m.setSelection ({ m.spins[0].id });
+                    content.syncFromModel();
+                    content.region.getInterceptsMouseClicks (self, kids);
+                    check (reg.getHint().isEmpty() && self && kids, "region: selected again, back to normal");
                 }
                 // ---- pause + stop all: silence after the 30 ms fade
                 m.paused = true;

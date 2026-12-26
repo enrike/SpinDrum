@@ -200,7 +200,7 @@ bool SpinDrumEditor::keyPressed (const KeyPress& k)
         if (field.cancelSoundDrag()) return true;
         if (help.isVisible()) { help.setVisible (false); return true; }
         if (full) { fullKey = escapeSym; setFull (false); return true; }
-        unfocusAllComponents();
+        grabKeyboardFocus();   // out of a menu or a text box; with no focus at all the keys would not get here (guide §10)
         model.stopAll();
         return true;
     }
