@@ -177,8 +177,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 
 ## Pending
 
-- Full CI of `main` (three platforms) since 8af9fbf: not run, and `main` has changed a lot since (#19 to #22); the owner said "not now" (2026-12-26). It would also give the plugins to see the badge
-  "FREE (HOST STOPPED)" in a real DAW.
+- The three platforms are built only for a release (owner, 2026-12-26). `main` has changed a lot since the last full build, 8af9fbf (#19 to #22):
+  the next release's tag build is the first check of all that on macOS and Windows.
+- See the badge "FREE (HOST STOPPED)" in a real DAW: needs a plugin build.
 - Next release, when the owner asks: say in its notes that automation of `Scale` recorded in a DAW may point to another scale (DECISIONS.md "Seven more scales").
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply
   to Slicer (its layers share one sample). Merged: enrike/ixi-juce-guide#27.
