@@ -6,8 +6,7 @@
 - CI on demand (same rule in every ixi app). Push the branch only when the owner wants to try a build: a branch
   push builds the Linux Standalone only (no plugins, tests, pluginval or other platforms; the full tests run here).
   Pushes to `main` and pull requests build nothing. The full build (three platforms, every format, tests,
-  pluginval) runs only for a `v*` tag or when the owner asks for it (manual run: `gh api -X POST
-  repos/enrike/SpinDrum/actions/workflows/build.yml/dispatches -f ref=<branch>`). Cosmetic and minor changes are not
+  pluginval) runs only for a release on GitHub, with its `v*` tag (owner, 2026-12-26): do not offer it at other times. Cosmetic and minor changes are not
   pushed just to build them: build and test them here, show a screenshot crop, and let them go with the next batch
   worth trying or with the merge. Give the owner the direct artifact link of the run when it finishes.
 - Merge only when the owner asks for it, after testing: open and merge the PR with the REST API (`gh api
