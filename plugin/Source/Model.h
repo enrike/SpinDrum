@@ -193,7 +193,11 @@ public:
         selected spin but `fromId` when `toId` is selected (and `toSelection`), else `toId` alone; none on itself. */
     std::vector<int> soundTargets (int fromId, int toId, bool toSelection = true) const;
     /** Copies `fromId`'s sound (sample, region, reverse) to soundTargets(); toasts what it did. Returns how many got it. */
-    int copySound (int fromId, int toId, bool toSelection = true);
+    int copySound (int fromId, int toId, bool toSelection = true) { return copySpin (fromId, toId, toSelection, false); }
+    /** Copies the sound and every setting (squares, turn, volume). The others keep their place, angle, number, mute and selection,
+        and their own sound when `fromId` has none. */
+    int copyAll (int fromId, int toId, bool toSelection = true) { return copySpin (fromId, toId, toSelection, true); }
+    static bool hasSound (const Spin& s) { return s.sampleId != 0 || s.pending.has_value(); }
     /** Clones the selected spins (as Lauki's Clone pad): each copy `dxNorm` to the right (left at the edge), same
         pitch, sounding at once like a new spin; the copies get selected. Returns how many were made. */
     int cloneSelected (float dxNorm);
@@ -269,6 +273,7 @@ public:
     juce::AudioFormatManager formats;
 
 private:
+    int copySpin (int fromId, int toId, bool toSelection, bool all);
     void timerCallback() override;
     void sendCmd (Command::Type t, int slot, double value = 0.0, int flag = 0);
     void removeSpins (std::set<int> ids);   // by value: it may be given `selected`

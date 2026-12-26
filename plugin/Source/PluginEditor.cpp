@@ -16,6 +16,7 @@ SpinDrumEditor::SpinDrumEditor (SpinDrumProcessor& p)
     : AudioProcessorEditor (p), proc (p), topBar (p), field (p.model),
       inspector (p.model, p.apvts, p.wrapperType != AudioProcessor::wrapperType_Standalone)
 {
+    lnf.setColour (PopupMenu::headerTextColourId, ixi::ui::slate900);   // JUCE's default is white: unseen on the app's white menus
     setLookAndFeel (&lnf);
     addAndMakeVisible (topBar);
     addAndMakeVisible (field);

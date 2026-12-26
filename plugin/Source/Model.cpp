@@ -631,30 +631,32 @@ std::vector<int> Model::soundTargets (int fromId, int toId, bool toSelection) co
     return ids;
 }
 
-int Model::copySound (int fromId, int toId, bool toSelection)
+int Model::copySpin (int fromId, int toId, bool toSelection, bool all)
 {
-    const Spin* src = getSpin (fromId);
+    const Spin* found = getSpin (fromId);
     const auto ids = soundTargets (fromId, toId, toSelection);
-    if (src == nullptr || ids.empty()) return 0;
-    const String from = "spin " + String (spinNumber (fromId));
-    if (src->sampleId == 0 && ! src->pending) { notifyToast ("Spin " + String (spinNumber (fromId)) + " has no sound to copy."); return 0; }
-    const int sampleId = src->sampleId;
-    const auto pending = src->pending;
-    const float a = src->regionStart, b = src->regionEnd;
-    const bool rev = src->reverse;
+    if (found == nullptr || ids.empty()) return 0;
+    const Spin src = *found;
+    const String number (spinNumber (fromId));
+    const bool sound = hasSound (src);
+    if (! sound && ! all) { notifyToast ("Spin " + number + " has no sound to copy."); return 0; }
     for (int id : ids)
         if (auto* s = getSpin (id))
         {
-            s->sampleId = sampleId; s->pending = pending;
-            s->regionStart = a; s->regionEnd = b;
-            s->reverse = rev;
+            if (sound)
+            {
+                s->sampleId = src.sampleId; s->pending = src.pending;
+                s->regionStart = src.regionStart; s->regionEnd = src.regionEnd;
+                s->reverse = src.reverse;
+            }
+            if (all) { s->squares = src.squares; s->beats = src.beats; s->gainDb = src.gainDb; }
             spinChanged (*s);
         }
     notifySpins();
     notifySelection();
-    const auto* item = getSample (sampleId);
-    const String name = item != nullptr ? item->name : pending ? pending->name : String();
-    notifyToast ("Sound of " + from + " (" + name + ") copied to "
+    const auto* item = getSample (src.sampleId);
+    const String name = item != nullptr ? item->name : src.pending ? src.pending->name : String();
+    notifyToast ((all ? "Spin " + number : "Sound of spin " + number + " (" + name + ")") + " copied to "
                  + (ids.size() == 1 ? "spin " + String (spinNumber (ids[0])) : String ((int) ids.size()) + " spins") + ".");
     return (int) ids.size();
 }

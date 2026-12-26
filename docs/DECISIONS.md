@@ -347,3 +347,13 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
   stopped waits for Play; with Sync, the time stopped is kept as the spins' lag in the song, as with Hold.
 - **Narrow windows**: the bar did not fit under about 1020 px (the master box went over the title). Now the buttons always stay and the numbers go, in this
   order: the L / R peaks, the Vol value, the voices. At the narrowest, 820 px, everything else fits.
+
+## Copy sound and copy all (2026-12-26)
+
+- Owner (guide §3, e0eb980): "copy all to ▸" in the menu, and the right-button drag with Shift. It copies the sound (sample, region, reverse), the squares,
+  the turn and the volume. The other spin keeps its place (pitch and pan), number, mute and selection.
+- **It also keeps its angle**: with the same angle the two would hit at the same time, as one. To put them together: Restart (Q).
+- **A spin without a sound** copies the rest and the other one keeps its own sound: a drag must not leave a spin silent. The label says "copy all".
+- The label next to the pointer follows Shift during the drag, also with the mouse still; what it says at the release is what is done.
+- "delete spin" in rose. The spin's menu now has the app's colours (white, guide §3): it was dark, JUCE's default, because a menu does not take the look
+  of the component that opens it.

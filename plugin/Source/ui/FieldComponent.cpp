@@ -92,6 +92,7 @@ void FieldComponent::timerCallback()
         if (++buttonsUpTicks >= 3) endDrag();
     }
     else buttonsUpTicks = 0;
+    if (drag == Drag::Sound) updateSoundAll (ModifierKeys::getCurrentModifiers().isShiftDown());   // pressed or released with the mouse still
     repaint();
 }
 
@@ -327,6 +328,22 @@ void FieldComponent::paintSoundDrag (Graphics& g)
     g.setColour (blue);
     g.fillPath (dotted);
     g.fillEllipse (start.x - 2.5f, start.y - 2.5f, 5.0f, 5.0f);
+    // what the release will do, next to the pointer
+    const auto font = sans (11.0f);
+    const float w = textWidth (font, soundLabel()) + 14.0f, h = 20.0f;
+    const float x = soundPointer.x + 16.0f + w <= (float) getWidth() ? soundPointer.x + 16.0f : soundPointer.x - 10.0f - w;
+    const Rectangle<float> pill (x, jlimit (0.0f, jmax (0.0f, (float) getHeight() - h), soundPointer.y + 14.0f), w, h);
+    g.setColour (slate900.withAlpha (0.9f));
+    g.fillRoundedRectangle (pill, 5.0f);
+    g.setColour (Colours::white);
+    g.setFont (font);
+    g.drawText (soundLabel(), pill, Justification::centred);
+}
+
+void FieldComponent::updateSoundAll (bool shift)
+{
+    const Spin* src = model.getSpin (grabbedId);
+    soundAll = shift || (src != nullptr && ! Model::hasSound (*src));
 }
 
 // ---------------------------------------------------------------- context menu (guide §3, as Shell's)
@@ -335,7 +352,8 @@ void FieldComponent::showSpinMenu (int id)
     const Spin* sp = model.getSpin (id);
     if (sp == nullptr) return;
     const int nsel = (int) model.selected.size();
-    PopupMenu m, sound, copyTo, squares, turn;
+    PopupMenu m, sound, copyTo, copyAllTo, squares, turn;
+    m.setLookAndFeel (&getLookAndFeel());   // the app's colours: a menu takes the default ones by itself
     m.addSectionHeader (nsel > 1 ? String (nsel) + " spins"
                                  : "Spin " + String (model.spinNumber (id)) + " (" + String (sp->squares)
                                        + (sp->squares == 1 ? " square)" : " squares)"));
@@ -348,8 +366,13 @@ void FieldComponent::showSpinMenu (int id)
     m.addSubMenu ("sound", sound, ! model.library.empty());
     // the spins have numbers, so this one fits here (guide §3); dragging with the right button does the same
     for (auto& o : model.spins)
-        if (o.id != id) copyTo.addItem (400 + o.slot, "spin " + String (model.spinNumber (o.id)));
-    m.addSubMenu ("copy sound to", copyTo, model.spins.size() > 1 && (sp->sampleId != 0 || sp->pending));
+        if (o.id != id)
+        {
+            copyTo.addItem (400 + o.slot, "spin " + String (model.spinNumber (o.id)));
+            copyAllTo.addItem (500 + o.slot, "spin " + String (model.spinNumber (o.id)));
+        }
+    m.addSubMenu ("copy sound to", copyTo, model.spins.size() > 1 && Model::hasSound (*sp));
+    m.addSubMenu ("copy all to", copyAllTo, model.spins.size() > 1);
     m.addSeparator();
     // this app's own: playing and the spin's settings
     m.addItem (2, "restart");
@@ -361,7 +384,7 @@ void FieldComponent::showSpinMenu (int id)
     m.addSubMenu ("turn", turn);
     m.addItem (5, "full region", sp->regionStart > 0.0f || sp->regionEnd < 1.0f);
     m.addItem (9, nsel > 1 ? "clone spins" : "clone spin", (int) model.spins.size() < MAX_SPINS);
-    m.addItem (6, nsel > 1 ? "delete spins" : "delete spin");
+    m.addColouredItem (6, nsel > 1 ? "delete spins" : "delete spin", rose);
     m.addSeparator();
     // the whole field
     m.addItem (7, model.isPlaying() ? "stop" : "play");
@@ -388,6 +411,9 @@ void FieldComponent::showSpinMenu (int id)
                 else if (r >= 400 && r < 400 + MAX_SPINS)
                     for (auto& o : md.spins)
                         if (o.slot == r - 400) { md.copySound (id, o.id, false); break; }
+                if (r >= 500 && r < 500 + MAX_SPINS)
+                    for (auto& o : md.spins)
+                        if (o.slot == r - 500) { md.copyAll (id, o.id, false); break; }
                 break;
         }
     });
@@ -441,6 +467,7 @@ void FieldComponent::mouseDown (const MouseEvent& e)
         grabbedId = id;
         dragStart = soundPointer = pos;
         soundTarget = -1;
+        updateSoundAll (mods.isShiftDown());
         startTimerHz (60);
         return;
     }
@@ -511,6 +538,7 @@ void FieldComponent::mouseDrag (const MouseEvent& e)
         if (! moved) setMouseCursor (MouseCursor::CopyingCursor);
         moved = true;
         soundPointer = e.position;
+        updateSoundAll (e.mods.isShiftDown());
         const int t = spinAt (e.position);
         soundTarget = t == grabbedId ? -1 : t;
         repaint();
@@ -534,6 +562,7 @@ void FieldComponent::mouseUp (const MouseEvent& e)
     if (drag == Drag::Sound)
     {
         const int from = grabbedId;
+        const bool all = soundAll;       // what the label says
         const bool click = ! moved && e.position.getDistanceFrom (dragStart) < SOUND_DRAG_PX;
         endDrag();
         if (click)
@@ -542,7 +571,8 @@ void FieldComponent::mouseUp (const MouseEvent& e)
             if (! model.selected.count (from)) model.selectOnly (from);
             showSpinMenu (from);
         }
-        else model.copySound (from, spinAt (e.position));   // on itself or on the field: nothing
+        else if (all) model.copyAll (from, spinAt (e.position));   // on itself or on the field: nothing
+        else model.copySound (from, spinAt (e.position));
         return;
     }
     // a click (no drag) on a spin of a group selects only it, as the original

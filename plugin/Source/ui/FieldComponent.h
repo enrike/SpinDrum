@@ -27,6 +27,7 @@ public:
     /** Esc during a drag: the spins go back, the box leaves the selection as it was, a sound is not copied. False when no drag is on. */
     bool cancelDrag();
     bool isDraggingSound() const { return drag == Drag::Sound && moved; }
+    juce::String soundLabel() const { return soundAll ? "copy all" : "copy sound"; }   // next to the pointer
     bool isDragging() const { return drag != Drag::None; }
     void cloneSelected();                  // the context menu's "clone spin(s)"
     /** Audio files dragged from outside over spin `id` (-1 = none): the spins that will get the sound are ringed. */
@@ -66,6 +67,7 @@ private:
     void endDrag();
     void showSpinMenu (int id);
     void paintSoundDrag (juce::Graphics&);
+    void updateSoundAll (bool shift);
     void paintTargets (juce::Graphics&, const std::vector<int>& ids);
 
     Model& model;
@@ -76,6 +78,7 @@ private:
     // Sound: the right button pressed on a spin; a click opens its menu, a drag copies its sound (guide §3)
     enum class Drag { None, Spins, Box, Sound } drag = Drag::None;
     static constexpr float SOUND_DRAG_PX = 4.0f;           // less than this is a click (the menu)
+    bool soundAll = false;                                 // Shift (or no sound to give): copies every setting too
     juce::Point<float> soundPointer;                       // px, where the dragged sound is
     int soundTarget = -1;                                  // the spin under it (never the source)
     int buttonsUpTicks = 0;

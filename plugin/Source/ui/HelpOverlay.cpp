@@ -29,8 +29,8 @@ SPINS
 - Shape 1-10 (or the number keys) = squares on the ring. Volume -60 to +6 dB (A / W: +1 / -1 dB); bigger = louder.
 - Mute (Z): it keeps turning in silence (its sounding hits fade out); muted spins are pale.
 - Reverse (SPIN card): the sound plays backwards, from the end of its region to its start.
-- Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, reverse sound, import sound, sound, copy sound to; restart, stop sounds, squares, turn, full region, clone, delete; then stop or play.
-- Drag a spin with the right button (Ctrl + drag on a Mac) onto another spin: that spin gets its sound (sample, region and reverse). Dropped on a selected spin, the whole selection gets it. Dropped on the field, or Esc: nothing.
+- Right-click a spin: its menu (it acts on the selection when the spin is part of it): mute, reverse sound, import sound, sound, copy sound to, copy all to; restart, stop sounds, squares, turn, full region, clone, delete; then stop or play.
+- Drag a spin with the right button (Ctrl + drag on a Mac) onto another spin: that spin gets its sound (sample, region and reverse). Dropped on a selected spin, the whole selection gets it. Dropped on the field, or Esc: nothing. With Shift it gets everything: the sound, the shape, the turn and the volume; it keeps its place, angle and mute (and its own sound, if the first spin has none). The label next to the pointer says which: copy sound or copy all.
 - Clone (in the menu) makes a copy of the selected spins next to them, with the same sound and pitch.
 - Stop sounds (S) fades out the hits of the selected spins, or of all of them with nothing selected. The spins go on turning; to silence everything, Stop (Space).
 - Esc never stops the sound. Each press does one thing: it cancels a drag, closes a menu or this help, leaves full screen, or else deselects the spins.
@@ -78,7 +78,7 @@ Q ..................... Restart on the next beat
 E (held) .............. Hold the spins
 Z ..................... Mute / unmute
 Right-click a spin .... Its menu
-Right-drag a spin ..... Copy its sound to another
+Right-drag a spin ..... Copy its sound to another (Shift: all)
 S ..................... Stop the sounds of the spins
 Space ................. Play / Stop
 Del / Backspace ....... Delete the selected spins

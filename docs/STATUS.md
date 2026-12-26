@@ -163,13 +163,15 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   owner: OK; ASan + UBSan clean): after Esc the shortcuts go on working (they did nothing until the next
   click; guide §10, SYNC row 19), and Region says "Select a spin" when none is selected (guide §3, row 20). Tests 5/5 on Linux; Esc tried with real
   keys in the Standalone, before and after.
-- (2026-12-26) `esc-stops` (from `next`), local, not pushed: Esc never stops the sound (guide §3, e1d73c7, SYNC row 21; DECISIONS.md "Esc never
+- (2026-12-26) `esc-stops` (from `next`), pushed on the owner's word to try it: Esc never stops the sound (guide §3, e1d73c7, SYNC row 21; DECISIONS.md "Esc never
   stops the sound"). Tests 5/5 on Linux; tried with real keys and mouse in the Standalone under openbox: menu, drag, full screen (also with Esc
   held), deselect, and the shortcuts after it. Not tried: macOS, Windows, inside a DAW.
   Also there: Panel and Full Screen are icons without text (guide ac33e4d, row 22), with the guide's new `IxiUiKit.h`; clicked in the Standalone.
   And Play / Stop in the top bar (guide b91be1b, row 23; DECISIONS.md "Play / Stop"): button and Space tried in the Standalone, which had no sound card
   here, so the silence and the fade are only seen in the tests. The bar now fits from 820 px. docs/screenshot.png still shows the old bar.
-- **Guide: 11bae64** (ixi-juce-guide `main`, 2026-12-26): all of it in `main` but rows 21, 22 and 23, which are in `esc-stops`. Every file copied from `templates/` is identical.
+  And "copy all" (guide e0eb980, row 24; DECISIONS.md "Copy sound and copy all"), with the spin's menu in the app's colours. Tests 5/5; the menu and the drag
+  with Shift tried with a real mouse in the Standalone.
+- **Guide: 93ff5d6** (ixi-juce-guide `main`, 2026-12-26): all of it in `main` but rows 21 to 24, which are in `esc-stops`.
 - Next work on `next`, from `main`.
 
 ## Pending

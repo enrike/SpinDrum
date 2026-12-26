@@ -735,6 +735,40 @@ struct Runner : private Timer
                 field.mouseUp (mouseAt (field, pc, right));
                 check (sameSound (b) && sameSound (c) && toasts.last.contains ("copied to 2 spins"),
                        "sound drag onto a selected spin: the selection gets it: " + toasts.last);
+                // with Shift, all: the settings too; the place, the angle, the mute and the selection stay
+                {
+                    const ModifierKeys rightShift (ModifierKeys::rightButtonModifier | ModifierKeys::shiftModifier);
+                    const Spin keepA = spin (a), keepB = spin (b), keepC = spin (c);
+                    spin (a).gainDb = -11.0f; spin (a).beats = 6.0f; m.spinChanged (spin (a));
+                    spin (b).sampleId = 0; spin (b).mute = true; m.spinChanged (spin (b));
+                    m.setSelection ({ c });
+                    render (2, *proc);
+                    const float angle = m.phaseOf (spin (b));
+                    field.mouseDown (mouseAt (field, pa, right));
+                    field.mouseDrag (mouseAt (field, (pa + pb) * 0.5f, right));
+                    const bool plain = field.soundLabel() == "copy sound";
+                    field.mouseDrag (mouseAt (field, pb, rightShift));
+                    check (plain && field.soundLabel() == "copy all", "sound drag: the label follows Shift");
+                    snapshot ("editor_copy_all.png", 2.0f);
+                    field.mouseUp (mouseAt (field, pb, right));       // what the label said counts
+                    const auto& t = spin (b);
+                    check (sameSound (b) && t.squares == 3 && std::abs (t.gainDb + 11.0f) < 1e-4f && std::abs (t.beats - 6.0f) < 1e-4f,
+                           "copy all: the sound, squares, volume and turn: " + toasts.last);
+                    check (std::abs (t.x - keepB.x) < 1e-6f && std::abs (t.y - keepB.y) < 1e-6f && t.mute && m.selected == std::set<int> { c },
+                           "copy all: the place, the mute and the selection stay");
+                    render (1, *proc);
+                    const float turned = std::abs (m.phaseOf (t) - angle);
+                    check (std::min (turned, 1.0f - turned) < 0.02f, "copy all: the angle stays");
+                    check (toasts.last == "Spin " + String (m.spinNumber (a)) + " copied to spin " + String (m.spinNumber (b)) + ".", "copy all: the toast");
+                    // from a spin without a sound: always "copy all", and the other keeps its own
+                    spin (a).sampleId = 0;
+                    field.mouseDown (mouseAt (field, pa, right));
+                    check (field.soundLabel() == "copy all", "no sound to give: the label says copy all");
+                    field.mouseUp (mouseAt (field, pc, right));
+                    check (spin (c).sampleId == keepC.sampleId && spin (c).sampleId != 0 && spin (c).squares == 3, "and the other spin keeps its sound");
+                    spin (a) = keepA; spin (b) = keepB; spin (c) = keepC;
+                    m.pushAll();
+                }
                 // a spin with no sound has none to give
                 spin (b).sampleId = 0;
                 spin (c).sampleId = m.library[0]->id;
