@@ -181,6 +181,8 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   limiter at the output, Pitch Range dragged by its middle, the wheel changes no value, the system's sound card (JACK), recordings that end when the sample
   rate changes, two fixes of threads (plugin state, SAMPLING), the AU signed on macOS, the CI's group. Not tried: the sound card part (no card nor JACK
   here), the macOS signing, the limiter by ear.
+  Tests on Linux: engine at 44.1 / 48 / 96 kHz, plugin, host (VST3 and LV2), pluginval level 5: all pass; the new checks of SAMPLING, `R`, state, wheel and
+  NaN fail with the old code. Ardour 8.4 headless export: every hit is there, 3 ms late (DECISIONS.md).
 - **Guide: dae6e22** (ixi-juce-guide `main`, 2026-12-27), on `guide-27-dec`, but for row 26 (below). Every file copied from `templates/` is identical.
 
 ## Pending

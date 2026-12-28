@@ -51,7 +51,7 @@ PITCH AND PAN
 - Amount is how much of the image is seen over the background colour (double-click: 35 %). Fit: Stretch shows the whole image, and each spin stays on the same point of it when the window changes size; Crop fills the field and keeps the proportions of the image. The image stays with the guides hidden and in full screen, and the sessions remember where its file is, as they do with the samples: to open one on another computer, take the image too, next to the session file.
 
 LIMITER
-- Limiter (SETTINGS card, on at first): when many hits sound at once and the output goes over 0 dB, it turns the volume down for a moment instead of distorting. Under 0 dB the sound is the same. While it works, an amber label next to its name says how much it turns down (-3.2 dB); a lower Vol makes it go. The meters show what comes out after it, so with it on they never go over 0 dB. Everything comes out 3 ms late, with it on or off; a DAW makes up for it.
+- Limiter (SETTINGS card, on at first): when many hits sound at once and the output goes over 0 dB, it turns the volume down for a moment instead of distorting. Under 0 dB the sound is the same. While it works, an amber label next to its name says how much it turns down (-3.2 dB); a lower Vol makes it go. The meters show what comes out after it, so with it on they never go over 0 dB. Everything comes out 3 ms late, with it on or off.
 
 SAMPLING
 - Records a sound into the library. Source: Input 1, Input 2, Input 1+2 (stereo), SpinDrum output (after the master Vol) or Input + SpinDrum output. Inputs 1 and 2 make mono samples, the rest stereo.

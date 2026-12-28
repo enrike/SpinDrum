@@ -363,7 +363,11 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - **Limiter** (guide §6, `ixi/source/Limiter.h`): after Vol and before the meters, Rec WAV and SAMPLING. `Limiter` ON | OFF is the last row of SETTINGS, over
   `reset to default`; an amber label says how much it turns down. On by default, also for older sessions and states: only those that went over 0 dBFS
   sound different. The meters are now computed after it (`SpinEngine::meter`).
-- Everything comes out 3 ms late, on or off, and the plugin tells the host (`setLatencySamples`), which makes up for it. In the Standalone nobody does.
+- Everything comes out 3 ms late, on or off, and the plugin tells the host (`setLatencySamples`). In the Standalone nobody makes up for it.
+- **In Ardour the synced hits come 3 ms after the beat** (8.4, exported next to a reference click: 144 samples in LV2, 138 to 151 in VST3; every hit is there, also with a
+  tempo change and reversed). Ardour knows the latency and moves audio and MIDI ahead, but it gives a plugin the song position of its output, not of its input
+  (`Route::process_output_buffers`), so what a plugin places by that position is late by its own latency. Left as it is: 3 ms are not heard, and other hosts
+  may give the other position.
 - The four presets carry `"limiter": true`. The test of their level turns it off, or it would always pass.
 - **Pitch Range**: the guide's `RangeSlider`. Dragging between the thumbs moves the whole range.
 - **The mouse wheel** changes no value: over a slider or a menu it scrolls the panel.
