@@ -6,7 +6,7 @@ How the original's spins and sound process (`docs/ORIGINAL.md`) fit in the commo
 ## 1. Project
 
 - Same skeleton as Lauki: `CMakeLists.txt` (JUCE 9.0.6 FetchContent, C++17 as the guide, Standalone + VST3 + LV2, AU on
-  macOS, `JUCE_JACK=1` on Linux), `plugin/Source/` (`dsp/`, `ui/`), `plugin/Resources/` (ixi logo),
+  macOS, `JUCE_JACK=1` on Linux), `plugin/Source/` (`dsp/`, `ui/`), `plugin/Resources/` (ixi logo, the sound for the first start),
   `plugin/tests/`, `packaging/`, `docs/`, `.github/workflows/build.yml` from the guide's templates.
 - `PRODUCT_NAME "SpinDrum"`, `BUNDLE_ID net.ixi-audio.spindrum`, `PLUGIN_CODE Spdr`,
   `LV2URI https://www.ixi-audio.net/plugins/spindrum`, `project(SpinDrum VERSION 0.1.0)`.

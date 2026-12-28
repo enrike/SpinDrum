@@ -376,3 +376,11 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - **Two fixes of threads**: a host that asks for the state while a new one is being applied gets the new one; SAMPLING stopped just when the sound starts it stays stopped.
 - `R` held counts once. A value that is not a number, from a host, takes the parameter's default: in Vol it left the engine silent for ever.
 - 0 is written without a sign in dB and semitones: the value is rounded first.
+
+## The sound inside the app (2026-12-28)
+
+- `plasma`, given by the owner for this, who confirmed that it may be distributed (guide §4, SYNC row 26). `plugin/Resources/plasma.flac`: 1.54 s, stereo, 44.1 kHz, 16 bits. The owner's file was an ADPCM WAV
+  with its peak at -5 dB; raised 2 dB, to -3, the peak of `Rided0` (owner: "normalise it if needed"). Nothing else was changed.
+- As in Lauki and StockSynth: only at the first start (a state without it does not get it); in the sessions its path is `builtin:plasma`; deleted, it does not come back.
+- It is the current sound, and the field stays empty: SpinDrum still starts in silence, and the first spin, or a preset, sounds.
+- A version before this one opens a session with it as one with a missing sample.

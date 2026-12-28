@@ -68,7 +68,14 @@ set(SPINDRUM_SOURCES
 target_sources(SpinDrum PRIVATE ${SPINDRUM_SOURCES} plugin/Source/StandaloneApp.cpp)
 target_include_directories(SpinDrum PRIVATE plugin/Source)
 
-juce_add_binary_data(SpinDrumAssets SOURCES plugin/Resources/ixi_logo.png
+# JUCE's FLAC decoder shifts negative values left (harmless): scripts/asan-build.sh would stop there, at the sound inside the app
+if(UNIX AND NOT APPLE)
+    get_target_property(SPINDRUM_JUCE_FORMATS juce::juce_audio_formats INTERFACE_SOURCES)
+    list(FILTER SPINDRUM_JUCE_FORMATS INCLUDE REGEX "juce_audio_formats\\.cpp$")
+    set_source_files_properties(${SPINDRUM_JUCE_FORMATS} PROPERTIES COMPILE_OPTIONS -fno-sanitize=shift)
+endif()
+
+juce_add_binary_data(SpinDrumAssets SOURCES plugin/Resources/ixi_logo.png plugin/Resources/plasma.flac
     "presets/1 Calm.json" "presets/2 Rhythm.json" "presets/3 Melody.json" "presets/4 Extreme.json")
 
 set(SPINDRUM_DEFINITIONS

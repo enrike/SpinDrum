@@ -117,11 +117,74 @@ struct Runner : private Timer
         proc->prepareToPlay (48000, 512);
         proc->model.recordingsDir = dir.getChildFile ("recordings");
         proc->recordDir = dir.getChildFile ("rec");
+        builtInSound();
+        proc->model.deleteAllSamples();   // the tests bring their own
         proc->model.addListener (&toasts);
         editor.reset (static_cast<SpinDrumEditor*> (proc->createEditor()));
         editor->setSize (1280, 990);
         proc->model.importAudioFiles ({ tone, rided });
         startTimer (20);
+    }
+
+    /** The sound inside the app (ixi guide §4, SYNC row 26). */
+    void builtInSound()
+    {
+        auto has = [] (Model& mm) { return std::any_of (mm.library.begin(), mm.library.end(), [] (auto& s) { return Model::isBuiltIn (s->path); }); };
+        {
+            // the presets with it, at the first start and with the limiter off
+            SpinDrumProcessor other;
+            other.prepareToPlay (48000, 512);
+            auto& mm = other.model;
+            StringArray levels;
+            bool sounds = true, clean = true;
+            for (int i = 0; i < 4; ++i)
+            {
+                mm.selectSession (i);
+                mm.setParam ("limiter", 0.0f);
+                float peak = 0;
+                for (int k = 0; k < 940; ++k) { render (1, other); peak = std::max (peak, buf.getMagnitude (0, 512)); }
+                levels.add (String (Decibels::gainToDecibels (peak), 1));
+                sounds = sounds && peak > 0.05f;
+                clean = clean && peak < 1.0f;
+            }
+            check (sounds && clean, "first start: the four presets play with it, under 0 dB (" + levels.joinIntoString (", ") + " dB)");
+        }
+        auto& m = proc->model;
+        check (m.library.size() == 1 && m.library[0]->name == "plasma" && Model::isBuiltIn (m.library[0]->path) && m.current.sampleId == m.library[0]->id
+               && std::abs (m.library[0]->duration - 1.535) < 0.001 && m.library[0]->data->stereo, "first start: the sound inside the app is the current one");
+        check (m.spins.empty() && render (20, *proc) < 1.0e-9f, "and nothing sounds until there is a spin");
+        m.createSpin (4, 0.5f, 0.5f);
+        float peak = 0;
+        for (int k = 0; k < 400; ++k) { render (1, *proc); peak = std::max (peak, buf.getMagnitude (0, 512)); }
+        check (m.spins.size() == 1 && m.spins[0].sampleId == m.library[0]->id && peak > 0.1f && peak < 0.7f,
+               "the first spin sounds, at a moderate level (" + String (Decibels::gainToDecibels (peak), 1) + " dB)");
+        const var session = JSON::parse (JSON::toString (m.toSessionJson()));
+        check (session["samples"][0]["path"].toString() == "builtin:plasma" && session["samples"][0]["name"].toString() == "plasma", "a session writes it as built in");
+        MemoryBlock with, without;
+        proc->getStateInformation (with);
+        m.deleteSample (m.library[0]->id);
+        check (! has (m) && m.spins[0].sampleId == 0 && m.current.sampleId == 0, "it can be deleted");
+        proc->getStateInformation (without);
+        {
+            SpinDrumProcessor other;
+            other.setStateInformation (without.getData(), (int) without.getSize());
+            check (other.model.library.empty() && other.model.current.sampleId == 0 && other.model.spins.size() == 1 && other.model.spins[0].sampleId == 0,
+                   "opened again after deleting it, or with a state from before it: not there");
+            other.setStateInformation (with.getData(), (int) with.getSize());
+            check (other.model.library.size() == 1 && has (other.model) && other.model.spins.size() == 1 && other.model.spins[0].sampleId == other.model.library[0]->id,
+                   "a state with it: found in the app, with no file");
+        }
+        check (m.applySessionJson (session, {}) && has (m) && m.spins.size() == 1 && m.spins[0].sampleId == m.library[0]->id && ! m.isLoading(),
+               "a session with it: found in the app");
+        {
+            // an older version sees a path that is no file: like this one, that is not known here either
+            SpinDrumProcessor other;
+            const var odd = JSON::parse (JSON::toString (session).replace ("builtin:plasma", "builtin:another"));
+            other.model.deleteAllSamples();
+            other.model.applySessionJson (odd, {});
+            check (other.model.library.empty() && other.model.spins.size() == 1 && other.model.spins[0].sampleId == 0, "one that it does not know: missing, and it does not fail");
+        }
+        m.newSession();
     }
 
     static int indexOfSession (Model& m, const String& key)
@@ -1540,6 +1603,7 @@ struct Runner : private Timer
                 proc2 = std::make_unique<SpinDrumProcessor>();
                 proc2->prepareToPlay (48000, 512);
                 auto& m2 = proc2->model;
+                m2.deleteAllSamples();   // without the sound inside the app
                 m2.addListener (&toasts);
                 check (m2.store.displayNames() == StringArray { "1 Calm", "2 Rhythm", "3 Melody", "4 Extreme" } && m2.store.selectedIndex() < 0,
                        "a new app: the four presets, none selected");

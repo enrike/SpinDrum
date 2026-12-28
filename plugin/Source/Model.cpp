@@ -1,5 +1,6 @@
 // SpinDrum — model. SPDX-License-Identifier: GPL-3.0-or-later
 #include "Model.h"
+#include "BinaryData.h"
 
 #include <cmath>
 
@@ -113,6 +114,8 @@ Model::Model (SpinEngine& e, AudioProcessorValueTreeState& a) : engine (e), apvt
 {
     formats.registerBasicFormats();
     for (int s = MAX_SAMPLES - 1; s >= 0; --s) freeSampleSlots.push_back (s);
+    // The first start: a sound for the first spins. A saved state comes after this and has its own library (fromValueTree)
+    if (auto* item = addBuiltInSound()) current.sampleId = item->id;
     store.snapshot = [this] { return toSessionJson(); };
     store.apply = [this] (const var& data, const File& f) { return applySessionJson (data, f); };
     store.looksValid = [] (const var& v) { return v["spins"].isArray(); };
@@ -726,6 +729,67 @@ void Model::importAudioFiles (const Array<File>& in, std::vector<int> toSpins)
     loadFilesAsync (files, LoadKind::User, {}, std::move (toSpins));
 }
 
+/** The whole of it, in float, with its peaks; no name or path. nullptr: unreadable, or asked to stop. Throws bad_alloc. Any thread. */
+static std::unique_ptr<SampleItem> decodeSample (AudioFormatReader& reader, const std::function<bool()>& stop)
+{
+    const int len = (int) reader.lengthInSamples;
+    const int nch = std::min (2, (int) reader.numChannels);
+    auto d = std::make_unique<SampleData>();
+    d->len = len; d->sr = reader.sampleRate; d->stereo = nch > 1;
+    d->c0.resize ((size_t) len);
+    if (nch > 1) d->c1.resize ((size_t) len);
+    for (int pos = 0; pos < len; pos += LOAD_CHUNK_FRAMES)   // in chunks, so a close does not wait
+    {
+        if (stop()) return nullptr;
+        float* dest[2] = { d->c0.data() + pos, nch > 1 ? d->c1.data() + pos : nullptr };
+        if (! reader.read (dest, nch, (int64) pos, std::min (LOAD_CHUNK_FRAMES, len - pos))) return nullptr;
+    }
+    auto item = std::make_unique<SampleItem>();
+    item->duration = len / reader.sampleRate;
+    const int block = std::max (1, len / NUM_PEAKS);
+    for (int i = 0; i < NUM_PEAKS; ++i)
+    {
+        float mx = 0;
+        for (int j = i * block, e = std::min (len, j + block); j < e; ++j)
+        {
+            mx = std::max (mx, std::abs (d->c0[(size_t) j]));
+            if (nch > 1) mx = std::max (mx, std::abs (d->c1[(size_t) j]));
+        }
+        item->peaks[(size_t) i] = mx;
+    }
+    item->data = std::move (d);
+    return item;
+}
+
+// ---------------------------------------------------------------- the sound inside the app (ixi guide §4, as in Lauki)
+static const char* const BUILT_IN_NAME = "plasma";       // written in the sessions: do not change it after a release
+static const char* const BUILT_IN_PREFIX = "builtin:";
+
+bool Model::isBuiltIn (const String& path) { return path == String (BUILT_IN_PREFIX) + BUILT_IN_NAME; }
+
+/** The name kept in the sessions: the file's, or the sound's own when it is inside the app. */
+static String fileNameOf (const SampleItem& s) { return Model::isBuiltIn (s.path) ? s.name : File (s.path).getFileName(); }
+
+SampleItem* Model::addBuiltInSound()
+{
+    for (auto& it : library) if (isBuiltIn (it->path)) return it.get();
+    if (freeSampleSlots.empty()) return nullptr;
+    std::unique_ptr<AudioFormatReader> reader (formats.createReaderFor (std::make_unique<MemoryInputStream> (BinaryData::plasma_flac, (size_t) BinaryData::plasma_flacSize, false)));
+    if (reader == nullptr) return nullptr;
+    std::unique_ptr<SampleItem> item;
+    try { item = decodeSample (*reader, [] { return false; }); } catch (const std::bad_alloc&) {}
+    if (item == nullptr) return nullptr;
+    item->name = BUILT_IN_NAME;
+    item->path = String (BUILT_IN_PREFIX) + BUILT_IN_NAME;
+    item->id = nextSampleId++;
+    item->engineSlot = freeSampleSlots.back();
+    freeSampleSlots.pop_back();
+    engine.samples[(size_t) item->engineSlot].store (item->data.get(), std::memory_order_release);
+    library.push_back (std::move (item));
+    listeners.call ([] (Listener& l) { l.libraryChanged(); });
+    return library.back().get();
+}
+
 void Model::loadFilesAsync (Array<File> files, LoadKind kind, String activePath, std::vector<int> toSpins)
 {
     WeakReference<Model> weak (this);
@@ -748,45 +812,16 @@ void Model::loadFilesAsync (Array<File> files, LoadKind kind, String activePath,
                 problems->add (f.getFileName() + " is longer than " + String (MAX_SAMPLE_MINUTES) + " minutes");
                 continue;
             }
-            const int len = (int) reader->lengthInSamples;
-            const int nch = std::min (2, (int) reader->numChannels);
-            auto d = std::make_unique<SampleData>();
-            try
-            {
-                d->c0.resize ((size_t) len);
-                if (nch > 1) d->c1.resize ((size_t) len);
-            }
+            std::unique_ptr<SampleItem> item;
+            try { item = decodeSample (*reader, stopping); }
             catch (const std::bad_alloc&)   // an exception here would end the app (or the host)
             {
                 problems->add (f.getFileName() + ": not enough memory");
                 continue;
             }
-            bool ok = true;
-            for (int pos = 0; ok && pos < len; pos += LOAD_CHUNK_FRAMES)   // in chunks, so a close does not wait
-            {
-                if (stopping()) return;
-                const int m = std::min (LOAD_CHUNK_FRAMES, len - pos);
-                float* dest[2] = { d->c0.data() + pos, nch > 1 ? d->c1.data() + pos : nullptr };
-                ok = reader->read (dest, nch, (int64) pos, m);
-            }
-            if (! ok) continue;
-            auto item = std::make_unique<SampleItem>();
+            if (item == nullptr) continue;
             item->name = f.getFileNameWithoutExtension();
             item->path = f.getFullPathName();
-            item->duration = len / reader->sampleRate;
-            d->len = len; d->sr = reader->sampleRate; d->stereo = nch > 1;
-            const int block = std::max (1, len / NUM_PEAKS);
-            for (int i = 0; i < NUM_PEAKS; ++i)
-            {
-                float mx = 0;
-                for (int j = i * block, e = std::min (len, j + block); j < e; ++j)
-                {
-                    mx = std::max (mx, std::abs (d->c0[(size_t) j]));
-                    if (nch > 1) mx = std::max (mx, std::abs (d->c1[(size_t) j]));
-                }
-                item->peaks[(size_t) i] = mx;
-            }
-            item->data = std::move (d);
             items->push_back (std::move (item));
         }
         MessageManager::callAsync ([weak, items, problems, kind, activePath, toSpins]
@@ -898,7 +933,7 @@ SampleItem* Model::findSample (const SampleRef& ref)
     for (auto& s : library) if (ref.path.isNotEmpty() && s->path == ref.path) return s.get();
     const String fileName = ref.name;
     for (auto& s : library)
-        if (fileName.isNotEmpty() && (File (s->path).getFileName().equalsIgnoreCase (fileName) || s->name.equalsIgnoreCase (fileName)))
+        if (fileName.isNotEmpty() && (fileNameOf (*s).equalsIgnoreCase (fileName) || s->name.equalsIgnoreCase (fileName)))
             return s.get();
     return nullptr;
 }
@@ -936,9 +971,22 @@ void Model::retire (std::unique_ptr<SampleItem> item)
 
 void Model::deleteSample (int sampleId)
 {
+    const auto* item = getSample (sampleId);
+    if (item == nullptr) return;
+    const String name = item->name;
+    const int users = removeSample (sampleId);
+    listeners.call ([] (Listener& l) { l.libraryChanged(); });
+    notifySpins();
+    notifySelection();
+    notifyToast ("Deleted \"" + name + "\" from the library"
+                 + (users > 0 ? String::fromUTF8 (" \xc2\xb7 ") + String (users) + " spin" + (users == 1 ? "" : "s") + " now silent" : String()) + ".");
+}
+
+/** Out of the library, telling nobody. Returns how many spins had it. */
+int Model::removeSample (int sampleId)
+{
     auto it = std::find_if (library.begin(), library.end(), [sampleId] (auto& s) { return s->id == sampleId; });
-    if (it == library.end()) return;
-    const String name = (*it)->name;
+    if (it == library.end()) return 0;
     int users = 0;
     for (auto& s : spins) if (s.sampleId == sampleId) { s.sampleId = 0; ++users; spinChanged (s); }
     engine.samples[(size_t) (*it)->engineSlot].store (nullptr, std::memory_order_release);
@@ -946,11 +994,7 @@ void Model::deleteSample (int sampleId)
     retire (std::move (*it));
     library.erase (it);
     if (current.sampleId == sampleId) current.sampleId = library.empty() ? 0 : library.front()->id;
-    listeners.call ([] (Listener& l) { l.libraryChanged(); });
-    notifySpins();
-    notifySelection();
-    notifyToast ("Deleted \"" + name + "\" from the library"
-                 + (users > 0 ? String::fromUTF8 (" \xc2\xb7 ") + String (users) + " spin" + (users == 1 ? "" : "s") + " now silent" : String()) + ".");
+    return users;
 }
 
 void Model::deleteAllSamples()
@@ -1047,8 +1091,8 @@ bool Model::stopRecorderIfRateChanged()
 // ---------------------------------------------------------------- sessions
 String Model::currentSampleName() const
 {
-    if (const auto* s = getSample (current.sampleId)) return File (s->path).getFileName();
-    return library.empty() ? String() : File (library.front()->path).getFileName();
+    if (const auto* s = getSample (current.sampleId)) return fileNameOf (*s);
+    return library.empty() ? String() : fileNameOf (*library.front());
 }
 
 // ---------------------------------------------------------------- the image behind the field (guide §3)
@@ -1189,7 +1233,7 @@ var Model::toSessionJson() const
         o->setProperty ("name", name);
         samples.add (var (o.release()));
     };
-    for (auto& s : library) addPath (s->path, File (s->path).getFileName());
+    for (auto& s : library) addPath (s->path, fileNameOf (*s));
     for (auto& s : spins) if (s.pending) addPath (s.pending->path, s.pending->name);
     auto indexOf = [&] (const Spin& s) -> int
     {
@@ -1268,6 +1312,7 @@ std::vector<Model::SpinRecord> Model::parseSpins (const var& arrVar, const var& 
         {
             SampleRef ref { s["name"].toString(), s["path"].toString() };
             if (ref.name.isEmpty()) ref.name = ref.path.fromLastOccurrenceOf ("/", false, false).fromLastOccurrenceOf ("\\", false, false);
+            if (isBuiltIn (ref.path) && addBuiltInSound() != nullptr) { refs.push_back (ref); continue; }
             File f;
             if (File::isAbsolutePath (ref.path) && File (ref.path).existsAsFile()) f = File (ref.path);
             else if (sessionFile != File() && ref.name.isNotEmpty() && sessionFile.getSiblingFile (ref.name).existsAsFile())
@@ -1517,6 +1562,12 @@ void Model::fromValueTree (const ValueTree& v)
     notifySessions();
     if (data.isObject() && data["spins"].isArray())
     {
+        // the sound inside the app is only for the first start: a state without it (deleted, or older) does not get it
+        bool hasBuiltIn = false;
+        if (const auto* sa = data["samples"].getArray()) for (const auto& e : *sa) hasBuiltIn |= isBuiltIn (e["path"].toString());
+        if (! hasBuiltIn)
+            for (auto& it : library)
+                if (isBuiltIn (it->path)) { removeSample (it->id); listeners.call ([] (Listener& l) { l.libraryChanged(); }); break; }
         restoringState = true;
         applySessionJson (data, {});
         restoringState = false;
