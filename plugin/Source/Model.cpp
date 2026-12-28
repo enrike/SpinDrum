@@ -64,13 +64,14 @@ Colour shapeColour (int squares)
 String formatDb (float db)
 {
     if (db <= MIN_DB) return String::fromUTF8 ("-\xe2\x88\x9e dB");
-    return (db > 0 ? "+" : "") + String (db, 1) + " dB";
+    const int tenths = roundToInt (db * 10.0f);   // rounded first: 1e-17 is 0.0, not +0.0 (arm64, guide §10)
+    return (tenths > 0 ? "+" : "") + String (tenths / 10.0, 1) + " dB";
 }
 
 String formatPitch (double st)
 {
     const int cents = (int) std::lround (st * 100.0);
-    return (st > 0.005 ? "+" : "") + String (st, 2) + " st (" + (cents > 0 ? "+" : "") + String (cents) + " ct)";
+    return (cents > 0 ? "+" : "") + String (cents / 100.0, 2) + " st (" + (cents > 0 ? "+" : "") + String (cents) + " ct)";
 }
 
 String formatPan (float pan)
@@ -191,7 +192,13 @@ int Model::spinNumber (int id) const
 }
 
 // ---------------------------------------------------------------- parameters
-float Model::param (const char* id) const { return apvts.getRawParameterValue (id)->load(); }
+float Model::param (const char* id) const
+{
+    const float v = apvts.getRawParameterValue (id)->load();
+    if (std::isfinite (v)) return v;
+    const auto* p = apvts.getParameter (id);          // not a number, from a host: the default, as in the engine
+    return p->convertFrom0to1 (p->getDefaultValue());
+}
 
 void Model::setParam (const char* id, float value)
 {
@@ -793,6 +800,7 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
                            const StringArray& problems, const std::vector<int>& toSpins)
 {
     loadingJobs = std::max (0, loadingJobs - 1);
+    const bool cut = kind == LoadKind::Recording && std::exchange (recordingCut, false);
     const String notLoaded = problems.isEmpty() ? String() : String::fromUTF8 (" \xc2\xb7 not loaded: ") + problems.joinIntoString (", ");
     if (items.empty())
     {
@@ -881,7 +889,8 @@ void Model::onFilesLoaded (std::vector<std::unique_ptr<SampleItem>> items, LoadK
     }
     if (relinked > 0) msg << String::fromUTF8 (" \xc2\xb7 ") << relinked << " spin" << (relinked == 1 ? "" : "s") << " linked";
     if (full > 0) msg << String::fromUTF8 (" \xc2\xb7 library full, ") << full << " not loaded";
-    notifyToast (msg + notLoaded + ".", full > 0 || notLoaded.isNotEmpty());
+    if (cut) msg << String::fromUTF8 (" \xc2\xb7 ") << "it stopped because the sample rate changed";
+    notifyToast (msg + notLoaded + ".", cut || full > 0 || notLoaded.isNotEmpty());
 }
 
 SampleItem* Model::findSample (const SampleRef& ref)
@@ -1025,6 +1034,16 @@ void Model::stopRecorder()
     else if (wasWaiting) notifyToast ("Nothing recorded: the signal never reached the Start at level.");
 }
 
+bool Model::stopRecorderIfRateChanged()
+{
+    if (! recorder.rateChanged()) return false;
+    const File f = recorder.stop();
+    notifyRecorder();
+    notifyToast ("Sampling stopped: the sample rate changed.", true);
+    if (f.existsAsFile()) { recordingCut = true; loadFilesAsync ({ f }, LoadKind::Recording); }   // it says so again when it is in the library
+    return true;
+}
+
 // ---------------------------------------------------------------- sessions
 String Model::currentSampleName() const
 {
@@ -1152,6 +1171,7 @@ var Model::toSessionJson() const
     settings->setProperty ("scale", kScales[clampScale ((int) std::lround (param ("scale")))].id);
     settings->setProperty ("pitchOn", param ("pitchOn") >= 0.5f);
     settings->setProperty ("panOn", param ("panOn") >= 0.5f);
+    settings->setProperty ("limiter", param ("limiter") >= 0.5f);
     settings->setProperty ("background", colourToHex (background));
     settings->setProperty ("guides", guidesVisible);
     if (hasFieldImage()) settings->setProperty ("image", imageToJson());
@@ -1232,6 +1252,7 @@ void Model::applySettingsJson (const var& g, const File& sessionFile, bool image
     setParam ("scale", (float) scale);
     setParam ("pitchOn", g["pitchOn"].isVoid() || (bool) g["pitchOn"] ? 1.0f : 0.0f);
     setParam ("panOn", g["panOn"].isVoid() || (bool) g["panOn"] ? 1.0f : 0.0f);
+    setParam ("limiter", g["limiter"].isVoid() || (bool) g["limiter"] ? 1.0f : 0.0f);   // older sessions: on
     background = hexToColour (g["background"].toString(), DEFAULT_BACKGROUND);
     guidesVisible = g["guides"].isVoid() || (bool) g["guides"];
     if (image) imageFromJson (g["image"], sessionFile);

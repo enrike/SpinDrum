@@ -136,6 +136,7 @@ struct Runner : private Timer
 
     TestPlayHead head;
     double rate = 48000;
+    static constexpr int limiterLate = 143;   // the output comes 3 ms late (ixi::Limiter::latency at 48 kHz); a DAW makes up for it
     float run (int blocks, int bs, MidiBuffer* first = nullptr, bool* finite = nullptr, std::vector<float>* out = nullptr)
     {
         AudioBuffer<float> buf (std::max (2, inst->getTotalNumOutputChannels()), bs);
@@ -205,7 +206,10 @@ struct Runner : private Timer
             {
                 check (inst->acceptsMidi(), "accepts MIDI");
                 check (inst->getTotalNumOutputChannels() == 2, "stereo output");
-                check (inst->getParameters().size() >= 4, String (inst->getParameters().size()) + " parameters exposed");
+                // VST3 has no CC: JUCE adds one parameter for each controller and channel (2080). They are not the app's
+                std::vector<AudioProcessorParameter*> params;
+                for (auto* p : inst->getParameters()) if (! p->getName (64).startsWith ("MIDI CC ")) params.push_back (p);
+                check (params.size() >= 10, String ((int) params.size()) + " parameters exposed");
                 bool finite = true;
                 for (double sr : { 44100.0, 96000.0, 48000.0 })
                     for (int bs : { 64, 1023, 512 })
@@ -218,7 +222,9 @@ struct Runner : private Timer
                     }
                 check (finite, "silence without NaN at 44.1/96/48 kHz and blocks 64/1023/512");
                 // parameters through the host
-                for (auto* p : inst->getParameters()) { p->setValueNotifyingHost (1.0f); p->setValueNotifyingHost (p->getDefaultValue()); }
+                for (auto* p : params) { p->setValueNotifyingHost (1.0f); p->setValueNotifyingHost (p->getDefaultValue()); }
+                run (1, 512);   // JUCE's LV2 host sends those changes with the next block: before the state, or they overwrite it
+                check (inst->getLatencySamples() == limiterLate, "latency told to the host: " + String (inst->getLatencySamples()) + " samples");
                 MemoryBlock hosted;
                 inst->getStateInformation (hosted);
                 MemoryBlock st = injectState (hosted, makeState (tone));
@@ -257,7 +263,7 @@ struct Runner : private Timer
                 // the hit lands on beat 0: 0.5 beat (0.25 s) after the start
                 size_t first = 0;
                 while (first < a.size() && std::abs (a[first]) < 1.0e-6f) ++first;
-                const double expect = 0.5 * 60.0 / head.bpm * rate;
+                const double expect = 0.5 * 60.0 / head.bpm * rate + limiterLate;
                 check (std::abs ((double) first - expect) < 2.0, "the hit falls on the beat (sample " + String ((int) first) + ", expected " + String (expect, 1) + ")");
                 head.playing = false;
                 ++step; return;
@@ -300,7 +306,7 @@ struct Runner : private Timer
                     if (o < 168000 + 1000) continue;
                     ++after;
                     got << o << " ";
-                    const double k = (o - 168000) / 57600.0;
+                    const double k = (o - limiterLate - 168000) / 57600.0;
                     if (std::abs (k - std::round (k)) * 57600.0 < 3.0) ++onGrid;
                 }
                 check (after == 3 && onGrid == 3, "tempo change 120 -> 100: the hits stay on the beat grid (" + got.trim() + ")");

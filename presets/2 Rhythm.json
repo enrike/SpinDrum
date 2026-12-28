@@ -12,6 +12,7 @@
     "scale": "minpenta",
     "pitchOn": true,
     "panOn": true,
+    "limiter": true,
     "background": "#dde1e7",
     "guides": true
   },

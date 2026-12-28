@@ -42,6 +42,8 @@ DAW, on Windows, macOS and Linux.
 - **Full Screen** (V or F11) leaves only the field, for playing live or recording video; Esc comes back.
 - **Sampling** records an audio input, SpinDrum's own output or both into a new sample (up to 1 minute), which is
   added to the library and given to the selected spins. **Start at** waits for the sound before recording.
+- **Limiter** (SETTINGS, on at first): when many hits together go over 0 dB, it turns the volume down for a moment instead of
+  distorting.
 - **Rec WAV** records what you hear to a WAV file. In a DAW, the main settings are automatable parameters.
 
 Press **Help** in the app for the full description of every control and the shortcuts.

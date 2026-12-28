@@ -70,7 +70,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
 - New spins take the panel's current values (sound, region, volume, turn), as the original.
 - Presets: `presets/*.json`, inside the binary (`SessionStore::addPreset`); sessions without the `samples` key (DECISIONS.md "Presets").
 - Parameters (APVTS, automatable): master volume, pitchMin, pitchMax, pitchGrid, scale, pan on/off,
-  pitch on/off, tempo, sync. Spins are state, not parameters (guide §6).
+  pitch on/off, tempo, sync, limiter. Spins are state, not parameters (guide §6).
 
 ## 5. UI
 
@@ -89,7 +89,7 @@ As Lauki's `Model`: the state and the logic, owned by the processor (survives cl
   - **SAMPLING** (guide, R).
   - **SESSIONS**: the Session rows.
   - **SETTINGS** (guide §3 order; `reset to default` at the end): Pitch Range (min/max, default ±12) + Grid / Scale;
-    Background | Hide Guides (G). (Pitch Range, Grid and Background were in GENERAL until 2026-12-17.)
+    Background | Hide Guides (G); Image; Limiter. (Pitch Range, Grid and Background were in GENERAL until 2026-12-17.)
 - **Mouse** (original): number key held + click on empty space = new spin; click = select (Shift adds);
   drag = move (the group if several are selected); drag on empty space = box selection.
 - **Keys**: original meaning where it does not clash with the guide:

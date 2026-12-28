@@ -37,6 +37,7 @@ inline constexpr ParamDef PARAMS[] = {
     { "scale",        "Scale",           0.0f,   (float) (kNumScales - 1), (float) kDefaultScale, 1.0f, "", ParamDef::Choice },
     { "pitchOn",      "Pitch",           0.0f,   1.0f,   1.0f,   1.0f, "",    ParamDef::Bool },
     { "panOn",        "Pan",             0.0f,   1.0f,   1.0f,   1.0f, "",    ParamDef::Bool },
+    { "limiter",      "Limiter",         0.0f,   1.0f,   1.0f,   1.0f, "",    ParamDef::Bool },
 };
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
@@ -212,6 +213,7 @@ public:
     bool restartPending (const Spin& s) const;
     void takePeaks (float& l, float& r);
     int voices() const { return engine.status.voices.load (std::memory_order_relaxed); }
+    std::function<float()> takeLimiterDb;          // how much the limiter has turned down since the last call, 0 or less (set by the processor; only the panel asks)
     double currentBpm() const { return engine.status.bpm.load (std::memory_order_relaxed); }   // the host's or ours
     bool isSynced() const { return engine.status.synced.load (std::memory_order_relaxed) != 0; }
 
@@ -244,6 +246,7 @@ public:
     void toggleRecorder();
     void startRecorder();
     void stopRecorder();
+    bool stopRecorderIfRateChanged();              // saves what there was until then; the owner of the audio calls it (message thread)
     juce::File recordingsDir;                      // empty = Music/SpinDrum/recordings (tests use another)
     juce::File recordingsFolder() const;
     juce::File nextRecordingFile() const;
@@ -305,6 +308,7 @@ private:
     std::vector<int> freeSampleSlots;
     bool keyHold = false, restoringState = false;
     int loadingJobs = 0;
+    bool recordingCut = false;                     // the recording being loaded ended because the sample rate changed
 
     int imageJobs = 0, imageRequest = 0;
     void setImage (const ixi::BackImage::Picture&);

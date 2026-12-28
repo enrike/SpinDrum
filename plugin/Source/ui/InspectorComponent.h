@@ -121,12 +121,15 @@ public:   // the cards' controls: the tests read them
     juce::Slider tempoSlider { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     ToggleRow syncRow { juce::Colour (0xff2563eb) };
     Txt pitchLbl, pitchVal { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight }, pitchScale;
-    juce::Slider pitchRange { juce::Slider::TwoValueHorizontal, juce::Slider::NoTextBox };
+    ixi::ui::RangeSlider pitchRange;
     Txt gridLbl;
     juce::ComboBox gridBox, scaleBox;
     ToggleRow pitchRow { juce::Colour (0xff059669) }, panRow { juce::Colour (0xff059669) };
     Txt bgLbl;
     Btn bgBtn { {}, Btn::normal(), 10.0f }, guidesBtn { "Hide Guides (G)", Btn::normal(), 11.0f };
+
+    ToggleRow limiterRow { juce::Colour (0xff059669) };   // it is about the sound, as Pitch and Pan
+    ixi::ui::Badge limiterBadge;       // how much it turns down, while it does
 
     // SAMPLING
     RecMeter recMeter;
@@ -139,6 +142,9 @@ public:   // the cards' controls: the tests read them
 
 private:
     double lastRecTick = 0;
+    float shownReduction = 0;          // dB, 0 or less: the most of the last second
+    double shownReductionAt = 0;
+    bool limiterWorks() const { return shownReduction <= -0.1f; }
     bool recBlink = false;
 
     std::array<bool, Model::kNumFoldCards> shownOpen { true, true, true };

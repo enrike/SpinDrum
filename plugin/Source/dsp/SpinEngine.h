@@ -138,7 +138,7 @@ struct Status
     std::array<std::atomic<uint8_t>, MAX_SPINS> restartPending {};
     std::array<std::atomic<double>, MAX_SPINS> offset {};         // u = beat / B - offset (saved in the state)
     std::atomic<int32_t> voices { 0 };                           // voices sounding (top bar meter)
-    std::atomic<float> peakL { 0.0f }, peakR { 0.0f };           // max since the last read (post-master)
+    std::atomic<float> peakL { 0.0f }, peakR { 0.0f };           // max since the last read (what goes out, see meter)
     std::atomic<int32_t> retiredRefs { 0 };                      // voices still using retired samples
     std::atomic<double> beat { 0.0 };                            // beat clock at the end of the block
     std::atomic<double> bpm { 120.0 };                           // tempo in use (host's or own)
@@ -164,6 +164,8 @@ public:
     // --- audio thread ---
     void prepare (double sampleRate) noexcept;
     void process (float* outL, float* outR, int n, const Params& p) noexcept;
+    /** The L/R meters: call it with what goes out, after the limiter. R = nullptr: mono. */
+    void meter (const float* L, const float* R, int n) noexcept;
     void reset() noexcept;                       // cuts every voice (no fade)
 
     /** The pitch (semitones) a spin at height y (0..1) plays with these parameters. Shared with the UI. */
