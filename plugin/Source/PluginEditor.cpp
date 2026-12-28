@@ -52,6 +52,7 @@ SpinDrumEditor::SpinDrumEditor (SpinDrumProcessor& p)
         h = jmin (h, (int) d->userBounds.getHeight() - 60);
     }
     setSize (jmax (820, w), jmax (560, h));
+    ixi::ui::wheelOnlyScrolls (*this);
     startTimerHz (15);
 }
 
@@ -185,6 +186,7 @@ void SpinDrumEditor::checkHeldKeys()
     }
     if (eDown && ! isKeyReallyDown ('e')) { eDown = false; model.setKeyHold (false); }
     if (spaceDown && ! isKeyReallyDown (' ')) spaceDown = false;
+    if (rDown && ! isKeyReallyDown ('r')) rDown = false;
     if (escDown && ! isKeyReallyDown (escapeSym)) escDown = false;
 }
 
@@ -267,7 +269,7 @@ bool SpinDrumEditor::keyPressed (const KeyPress& k)
             inspector.content.syncParams();
             return true;
         case 'g': toggleGuides(); return true;
-        case 'r': model.toggleRecorder(); return true;
+        case 'r': if (! rDown) { rDown = true; model.toggleRecorder(); } return true;   // auto-repeat does not start and stop again
         default: break;
     }
     return false;

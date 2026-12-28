@@ -220,7 +220,7 @@ void TopBar::resized()
 {
     auto r = getLocalBounds().reduced (14, 0).withTrimmedBottom (1);
     auto place = [&] (Component& c, int w, int ch = 26) { c.setBounds (r.removeFromRight (w).withSizeKeepingCentre (w, ch)); r.removeFromRight (8); };
-    int mw = 66 + 124 + 2 * 66 + 22 + 76 + 54 + 7 * 6;
+    int mw = 66 + 124 + 2 * 66 + 22 + 76 + 54 + 8 * 6;
     // in a narrow window the buttons stay and the numbers go, one after the other: the peaks, the Vol value, the voices
     const int room = getWidth() - (134 + logo.idealWidth() + 8 + 78 + 128 + 52 + 2 * kIconButtonWidth + 6 * 8 + 14);
     auto showIfRoom = [&] (int w, std::initializer_list<Component*> cs)

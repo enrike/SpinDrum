@@ -173,15 +173,20 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   with Shift tried with a real mouse in the Standalone.
 - (2026-12-26) Merged with v0.3.0: the guide's `IxiUiKit.h` with the colour of the menu header (e719c1b); SpinDrum's own line for it is gone. Tests 5/5.
 - (2026-12-26) Branch `release-0.3.0` merged into `main` (enrike/SpinDrum#23, 53d59bd). **v0.3.0 released**: tag on 53d59bd, run 51923866310 green on the three platforms (tests, pluginval),
-  the three packages in https://github.com/enrike/SpinDrum/releases/tag/v0.3.0. The owner still has to paste the notes and mark it as pre-release. `project(SpinDrum VERSION 0.3.0)`, README screenshot renewed (Play / Stop, icons). Built with GCC 11 (the CI's).
+  the three packages in https://github.com/enrike/SpinDrum/releases/tag/v0.3.0. Notes and pre-release set by the owner. `project(SpinDrum VERSION 0.3.0)`, README screenshot renewed (Play / Stop, icons). Built with GCC 11 (the CI's).
   Tests all pass (engine at 44.1 / 48 / 96 kHz, plugin, host with the VST3 and the LV2) and pluginval level 5 on the VST3. Ardour 8.4 headless export again, 4 squares, a turn of
   4 beats, 14 s at 48 kHz (LV2 and VST3; one tempo and 120 -> 100 BPM at beat 8; forwards and reversed): every hit is there. LV2 exact with one tempo, 153 samples (3 ms) early after
   the tempo change, as in v0.2.0; VST3 within 8 samples. Not tried: the plugin's window in Ardour, loops there.
-- **Guide: 25180a6** (ixi-juce-guide `main`, 2026-12-26), all of it in `main`. Every file copied from `templates/` is identical.
-- Next work on `next`, from `main`.
+- (2026-12-28) Branch `guide-27-dec` (from `next`), **local, not pushed**: the guide's rows 27 to 36 (DECISIONS.md "The guide's rows of 26 and 27 December"):
+  limiter at the output, Pitch Range dragged by its middle, the wheel changes no value, the system's sound card (JACK), recordings that end when the sample
+  rate changes, two fixes of threads (plugin state, SAMPLING), the AU signed on macOS, the CI's group. Not tried: the sound card part (no card nor JACK
+  here), the macOS signing, the limiter by ear.
+- **Guide: dae6e22** (ixi-juce-guide `main`, 2026-12-27), on `guide-27-dec`, but for row 26 (below). Every file copied from `templates/` is identical.
 
 ## Pending
 
+- **Row 26 of the guide: a sound inside the app** for the first start (guide §4). The owner has to choose it and confirm that it may be distributed.
+  `plugin/tests/data/Rided0.wav` (100 KB) is only a candidate. Code to follow: StockSynth's `Model.cpp` (`addBuiltInSound`, `isBuiltIn`).
 - The three platforms are built only for a release (owner, 2026-12-26). The last one: v0.3.0.
 - See the badge "FREE (HOST STOPPED)" in a real DAW: with the plugins of v0.3.0.
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply

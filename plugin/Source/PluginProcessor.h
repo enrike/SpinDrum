@@ -6,6 +6,7 @@
 
 #include "dsp/SpinEngine.h"
 #include "Model.h"
+#include "ixi/source/Limiter.h"
 #include "ixi/snippets/TimedMessageLock.h"
 
 class SpinDrumProcessor : public juce::AudioProcessor,
@@ -53,6 +54,7 @@ public:
     std::unique_ptr<ixi::TimedMessageLock> destructionLock;
 
     spindrum::SpinEngine engine;
+    ixi::Limiter limiter;                    // at the output (ixi guide §6)
     juce::AudioProcessorValueTreeState apvts;
     spindrum::Model model { engine, apvts };
 
@@ -63,10 +65,12 @@ private:
     void readState (const void* data, int size);
     void refreshStateCache();
     void handleAsyncUpdate() override;
-    void timerCallback() override { refreshStateCache(); }
+    void forgetPendingState (juce::uint32 applied);
+    void timerCallback() override { endRecordingsOfAnotherRate(); refreshStateCache(); }
     juce::CriticalSection stateCacheLock;
     juce::MemoryBlock stateCache, pendingState;
     bool hasPendingState = false;
+    juce::uint32 stateCounter = 0;           // one more with every setState, also under stateCacheLock
 
     std::atomic<float>* pMaster = nullptr;
     std::atomic<float>* pTempo = nullptr;
@@ -77,8 +81,10 @@ private:
     std::atomic<float>* pScale = nullptr;
     std::atomic<float>* pPitchOn = nullptr;
     std::atomic<float>* pPanOn = nullptr;
+    std::atomic<float>* pLimiter = nullptr;
 
-    double currentSampleRate = 44100.0;
+    void endRecordingsOfAnotherRate();       // SAMPLING and Rec WAV (ixi guide §6); message thread
+    std::atomic<double> currentSampleRate { 44100.0 }, recordingRate { 44100.0 };
     juce::AudioBuffer<float> monoScratch;
     // Hosts that give the song position in samples but no beats (JUCE's LV2 wrapper): while the song plays on
     // without a jump, the beats are added up block by block at each block's tempo, so tempo changes in the

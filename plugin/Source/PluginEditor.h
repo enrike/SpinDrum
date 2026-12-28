@@ -78,7 +78,7 @@ private:
     bool inspectorVisible = true, dragging = false, draggingImage = false, focusedOnce = false;
     int digitDown = 0;                 // number key held (1..10), 0 = none
     bool digitCreated = false;         // a spin was created while it was held: its release changes nothing
-    bool eDown = false, spaceDown = false;
+    bool eDown = false, spaceDown = false, rDown = false;
     bool escDown = false;              // Esc held: one press does one thing
     int escTicks = 0;                  // timer ticks with an Esc down that did not come here
 

@@ -184,7 +184,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     pitchScale.setFont (mono (9.0f));
     pitchScale.setColour (muted);
     pitchRange.setRange (-36, 36, 1);
-    pitchRange.setTooltip ("Bottom = minimum, top = maximum (-36 to +36 st). Double-click: reset to +/-12 st");
+    pitchRange.setTooltip ("Bottom = minimum, top = maximum (-36 to +36 st). Drag between the two thumbs (or Shift + drag one) to move the whole range. Double-click: reset to +/-12 st");
     pitchRange.onValueChange = [this]
     {
         if (updating) return;
@@ -233,6 +233,7 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
         auto cs = std::make_unique<ColourSelector> (ColourSelector::showColourspace | ColourSelector::showSliders);
         cs->setCurrentColour (model.background, dontSendNotification);
         cs->setSize (240, 260);
+        ixi::ui::wheelOnlyScrolls (*cs);
         struct L : ChangeListener
         {
             Model& m;
@@ -251,6 +252,12 @@ InspectorContent::InspectorContent (Model& m, AudioProcessorValueTreeState& a, b
     guidesBtn.setTooltip ("Show or hide the pitch lines, the pan centre and their labels (G)");
     guidesBtn.onClick = [this] { if (onToggleGuides) onToggleGuides(); };
     add ({ &bgLbl, &bgBtn, &guidesBtn });
+
+    initRow (limiterRow, "Limiter", "On: when the output goes over 0 dB it is turned down for a moment, so it does not distort. Under 0 dB it changes nothing");
+    limiterRow.seg.onChange = [this] (bool on) { if (! updating) setParam ("limiter", on ? 1.0f : 0.0f); syncParams(); };
+    addChildComponent (limiterBadge);
+    if (model.takeLimiterDb != nullptr) model.takeLimiterDb();   // what it did before the window was open says nothing
+    limiterBadge.setTooltip ("The limiter is working: this is how much it turns the output down. Lower Vol, or the volume of the spins, and it goes");
 
     imageLbl.setText ("Image");
     imageBtn.onClick = [this] { if (onLoadImage) onLoadImage(); };
@@ -496,6 +503,7 @@ void InspectorContent::syncParams()
     scaleBox.setEnabled (g == (int) PitchGrid::Scale);
     pitchRow.seg.setState (model.param ("pitchOn") >= 0.5f);
     panRow.seg.setState (model.param ("panOn") >= 0.5f);
+    limiterRow.seg.setState (model.param ("limiter") >= 0.5f);
     turnVal.setText (shownBeats > 0 ? turnSeconds (shownBeats, bpm) : String());
     syncFoldBadges();
 }
@@ -529,6 +537,15 @@ void InspectorContent::syncRecorder()
 void InspectorContent::tick()
 {
     const double now = Time::getMillisecondCounterHiRes();
+    // the limiter: how much it takes off, the most of the last second, so that it can be read
+    const float reduction = model.takeLimiterDb != nullptr ? model.takeLimiterDb() : 0.0f;
+    if (reduction <= shownReduction || now - shownReductionAt > 1000.0)
+    {
+        shownReduction = reduction;
+        shownReductionAt = now;
+        limiterBadge.setVisible (limiterWorks() && shownOpen[(size_t) Model::FoldSettings]);
+        if (limiterWorks()) limiterBadge.set (String (reduction, 1) + " dB", Badge::Tone::warn);
+    }
     float l = 0, r = 0;
     model.recorder.takePeaks (l, r);
     recMeter.update (l, r, model.recorder.sourceIsStereo (model.recSource()), model.recThresholdDb(), 1.0 / 15.0);
@@ -725,7 +742,7 @@ void InspectorContent::resized()
 
     // ---- SETTINGS
     if (fold (settingsHead, Model::FoldSettings, { &pitchLbl, &pitchVal, &pitchRange, &pitchScale, &gridLbl, &gridBox, &scaleBox,
-                                                   &bgLbl, &bgBtn, &guidesBtn, &imageLbl, &imageBtn, &resetBtn }))
+                                                   &bgLbl, &bgBtn, &guidesBtn, &imageLbl, &imageBtn, &limiterRow.name, &limiterRow.seg, &resetBtn }))
     {
         pitchLbl.setBounds (ix, y, iw - 100, 16);
         pitchVal.setBounds (ix + iw - 100, y, 100, 16);
@@ -769,6 +786,10 @@ void InspectorContent::resized()
             imageFit.setBounds (ix + iw - 120, y, 120, 20);
             y += 20;
         }
+        y += 2;
+        limiterBadge.setBounds (ix + 50, y + 4, 58, 16);
+        row (limiterRow);
+        y -= 2;
         sep();
         resetBtn.setBounds (ix + iw - 104, y, 104, 20);
         y += 20 + cardPad;
@@ -776,6 +797,7 @@ void InspectorContent::resized()
     endCard();
     for (auto* c : std::initializer_list<Component*> { &imageXBtn, &amountLbl, &imageAmount, &amountVal, &fitLbl, &imageFit })
         c->setVisible (shownImage && shownOpen[(size_t) Model::FoldSettings]);
+    limiterBadge.setVisible (limiterWorks() && shownOpen[(size_t) Model::FoldSettings]);
     contentHeight = y;
     syncImage();
     syncFoldBadges();

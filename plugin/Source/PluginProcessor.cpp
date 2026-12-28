@@ -28,6 +28,8 @@ SpinDrumProcessor::SpinDrumProcessor()
     pScale = apvts.getRawParameterValue ("scale");
     pPitchOn = apvts.getRawParameterValue ("pitchOn");
     pPanOn = apvts.getRawParameterValue ("panOn");
+    pLimiter = apvts.getRawParameterValue ("limiter");
+    model.takeLimiterDb = [this] { return limiter.takeReductionDb(); };
     writerThread.startThread();
     if (auto* mm = MessageManager::getInstanceWithoutCreating(); mm != nullptr && mm->isThisTheMessageThread())
         refreshStateCache();
@@ -47,11 +49,15 @@ SpinDrumProcessor::~SpinDrumProcessor()
 
 void SpinDrumProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    currentSampleRate = sampleRate;
+    sampleRate = sampleRate > 0 ? sampleRate : 44100.0;   // as the recorder does
+    const bool another = ! exactlyEqual (currentSampleRate.exchange (sampleRate), sampleRate);
     monoScratch.setSize (2, std::max (1, samplesPerBlock) * 2, false, true, false);
     engine.prepare (sampleRate);
+    limiter.prepare (sampleRate);
+    setLatencySamples (ixi::Limiter::latency (sampleRate));   // the same with the limiter off
     framesNextSample = -1;
     model.recorder.prepare (sampleRate, samplesPerBlock);
+    if (another && (recording.load() || model.recorder.rateChanged())) triggerAsyncUpdate();   // maybe not the message thread
 }
 
 bool SpinDrumProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -126,9 +132,13 @@ void SpinDrumProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& mi
         engine.process (sL, sR, n, p);
         for (int i = 0; i < n; ++i) L[i] = 0.5f * (sL[i] + sR[i]);
     }
+    limiter.on.store (pLimiter->load (std::memory_order_relaxed) >= 0.5f, std::memory_order_relaxed);
+    limiter.process (L, R, n);   // after Vol, before the meters, SAMPLING and Rec WAV
+    engine.meter (L, R, n);
     model.recorder.process (L, R, n);
 
-    if (recording.load (std::memory_order_relaxed))
+    // a file goes on only at the rate of its header, or it would play at another pitch
+    if (recording.load (std::memory_order_relaxed) && exactlyEqual (recordingRate.load (std::memory_order_relaxed), currentSampleRate.load (std::memory_order_relaxed)))
     {
         const SpinLock::ScopedTryLockType lock (writerLock);
         if (lock.isLocked() && threadedWriter != nullptr)
@@ -156,9 +166,10 @@ bool SpinDrumProcessor::startRecording (File& fileOut, String& error)
     fileOut = dir.getChildFile ("spindrum_" + Time::getCurrentTime().formatted ("%Y_%m_%d_%H_%M_%S") + ".wav").getNonexistentSibling();
     std::unique_ptr<OutputStream> stream = std::make_unique<FileOutputStream> (fileOut);
     if (static_cast<FileOutputStream*> (stream.get())->failedToOpen()) { error = "Cannot write " + fileOut.getFullPathName(); return false; }
+    const double rate = currentSampleRate.load();
     WavAudioFormat wav;
     auto writer = wav.createWriterFor (stream, AudioFormatWriterOptions {}
-                                                   .withSampleRate (currentSampleRate)
+                                                   .withSampleRate (rate)
                                                    .withNumChannels (2)
                                                    .withBitsPerSample (24));
     if (writer == nullptr) { error = "Cannot create the WAV writer"; return false; }
@@ -169,6 +180,7 @@ bool SpinDrumProcessor::startRecording (File& fileOut, String& error)
     }
     recordedSamples = 0;
     recordFile = fileOut;
+    recordingRate = rate;
     recording = true;
     return true;
 }
@@ -189,7 +201,15 @@ bool SpinDrumProcessor::stopRecording()
     return true;
 }
 
-double SpinDrumProcessor::recordingSeconds() const { return (double) recordedSamples.load() / currentSampleRate; }
+double SpinDrumProcessor::recordingSeconds() const { return (double) recordedSamples.load() / recordingRate.load(); }
+
+void SpinDrumProcessor::endRecordingsOfAnotherRate()
+{
+    model.stopRecorderIfRateChanged();
+    if (! recording.load() || exactlyEqual (recordingRate.load(), currentSampleRate.load())) return;
+    const auto name = recordFile.getFileName();
+    model.notifyToast (stopRecording() ? "Rec WAV stopped: the sample rate changed. Saved: " + name : String ("Rec WAV stopped: the sample rate changed."), true);
+}
 
 // ---------------------------------------------------------------- state (ixi-juce-guide §6, TimedMessageLock.h)
 void SpinDrumProcessor::writeState (MemoryBlock& destData)
@@ -242,24 +262,42 @@ void SpinDrumProcessor::setStateInformation (const void* data, int sizeInBytes)
     const auto mm = ixi::TimedMessageLock::ifNeeded();
     if (mm == nullptr || mm->isLocked())
     {
-        { const ScopedLock sl (stateCacheLock); hasPendingState = false; pendingState.reset(); }
+        uint32 mine;
+        {   // pending while it is applied, here too: another thread that asks meanwhile must not get the old cache
+            const ScopedLock sl (stateCacheLock);
+            mine = ++stateCounter; pendingState.replaceAll (data, (size_t) sizeInBytes); hasPendingState = true;
+        }
         readState (data, sizeInBytes);
         refreshStateCache();
+        forgetPendingState (mine);
         return;
     }
-    { const ScopedLock sl (stateCacheLock); pendingState.replaceAll (data, (size_t) sizeInBytes); hasPendingState = true; }
+    { const ScopedLock sl (stateCacheLock); ++stateCounter; pendingState.replaceAll (data, (size_t) sizeInBytes); hasPendingState = true; }
     triggerAsyncUpdate();
 }
 
 void SpinDrumProcessor::handleAsyncUpdate()
 {
+    endRecordingsOfAnotherRate();
     MemoryBlock mb;
+    uint32 mine = 0;
+    bool pending = false;
     {
         const ScopedLock sl (stateCacheLock);
-        if (hasPendingState) { mb = std::move (pendingState); pendingState.reset(); hasPendingState = false; }
+        pending = hasPendingState;
+        if (pending) { mb = pendingState; mine = stateCounter; }   // a copy: until the cache is new, getState needs it
     }
-    if (mb.getSize() > 0) readState (mb.getData(), (int) mb.getSize());
-    refreshStateCache();
+    if (pending) readState (mb.getData(), (int) mb.getSize());
+    refreshStateCache();                                           // also asked for by a constructor off the message thread
+    if (pending) forgetPendingState (mine);
+}
+
+void SpinDrumProcessor::forgetPendingState (uint32 applied)      // only after refreshStateCache()
+{
+    const ScopedLock sl (stateCacheLock);
+    if (applied != stateCounter) return;                           // another state came meanwhile, with its own async update
+    hasPendingState = false;
+    pendingState.reset();
 }
 
 AudioProcessorEditor* SpinDrumProcessor::createEditor() { return new SpinDrumEditor (*this); }

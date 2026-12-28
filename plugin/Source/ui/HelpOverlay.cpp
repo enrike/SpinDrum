@@ -43,19 +43,22 @@ SAMPLE AND REGION
 - Region: the part of the sample each hit plays. Drag the dark handles for Start and End (a click outside the band moves the nearest edge there), drag the band to move it; Full or a double-click = the whole sample. Under it: In, Dur and Out in seconds.
 
 PITCH AND PAN
-- Pitch Range (SETTINGS card) sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-12); the numbers on the left of the field are semitones, closer together when the range is narrow, so some are always in view. Pitch (X, GENERAL card) off: every sample plays as it is.
+- Pitch Range (SETTINGS card) sets the pitch at the bottom and top of the field (-36 to +36 st; double-click: +/-12). Drag between its two thumbs (or Shift + drag one) to move the whole range with its width unchanged. The numbers on the left of the field are semitones, closer together when the range is narrow, so some are always in view. Pitch (X, GENERAL card) off: every sample plays as it is.
 - Grid (under Pitch Range) sets what a dragged spin sticks to (pitch only): Off = free, Cents = the cent marks on the left (10 or 50 cents, by the size of the window), Scale = the notes of the chosen scale, Harmonic = the harmonic series (h1, h2, h3...) of the lowest pitch of the range. With Scale and Harmonic every spin also plays on the grid wherever it is (the scale's root is each sample's own pitch). Pelog has the tuning of a Javanese gamelan, so its notes fall between the semitones.
 - Pan (P, GENERAL card) off: every spin in the centre.
 - Background (SETTINGS card) changes the field colour; Guides (G) shows or hides the pitch lines and the pan centre.
 - Image (SETTINGS card) puts a picture of yours (PNG or JPG) behind the field, to play over it: a score, a graphic score, a map, a photo, a drawing. Load Image chooses it, or drop the file on the window; the x removes it. It is only seen: it never changes the sound.
 - Amount is how much of the image is seen over the background colour (double-click: 35 %). Fit: Stretch shows the whole image, and each spin stays on the same point of it when the window changes size; Crop fills the field and keeps the proportions of the image. The image stays with the guides hidden and in full screen, and the sessions remember where its file is, as they do with the samples: to open one on another computer, take the image too, next to the session file.
 
+LIMITER
+- Limiter (SETTINGS card, on at first): when many hits sound at once and the output goes over 0 dB, it turns the volume down for a moment instead of distorting. Under 0 dB the sound is the same. While it works, an amber label next to its name says how much it turns down (-3.2 dB); a lower Vol makes it go. The meters show what comes out after it, so with it on they never go over 0 dB. Everything comes out 3 ms late, with it on or off; a DAW makes up for it.
+
 SAMPLING
 - Records a sound into the library. Source: Input 1, Input 2, Input 1+2 (stereo), SpinDrum output (after the master Vol) or Input + SpinDrum output. Inputs 1 and 2 make mono samples, the rest stereo.
 - The inputs are the ones chosen in Options > Audio/MIDI Settings. In a plugin the host has to give SpinDrum an audio input (not every host does it for an instrument); SpinDrum output can always be recorded. The input is never heard through SpinDrum.
 - Gain (-24 to +24 dB, one per source; double-click: its default) is applied before the meter and Start at, so the meter shows what is recorded. The inputs start at 0 dB; the SpinDrum output at +6 dB, because a spin plays its sound at -6 dB by default: so a recording of the output plays as loud as what was sampled, also when you sample it again and again.
 - Start at (off when all the way left) waits until the sound reaches that level (the amber mark on the meter).
-- Sample (or R) starts, and again stops. Each recording is saved at once as Music/SpinDrum/recordings/rec-001.wav, rec-002.wav... (32-bit float), added to the library and given to the selected spins. Recordings stop by themselves after 1 minute.
+- Sample (or R) starts, and again stops. Each recording is saved at once as Music/SpinDrum/recordings/rec-001.wav, rec-002.wav... (32-bit float), added to the library and given to the selected spins. Recordings stop by themselves after 1 minute, and, as Rec WAV, when the sample rate changes: what there was until then is saved.
 
 SESSIONS, SETTINGS, TOP BAR
 - SAMPLING, SESSIONS and SETTINGS open and close with a click on their title line, and stay as you leave them. Closed, SAMPLING still shows its meter and state (R samples anyway), SESSIONS the name of the session and SETTINGS the grid.

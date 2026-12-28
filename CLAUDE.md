@@ -6,7 +6,7 @@
 - CI on demand (same rule in every ixi app). Push the branch only when the owner wants to try a build: a branch
   push builds the Linux Standalone only (no plugins, tests, pluginval or other platforms; the full tests run here).
   Pushes to `main` and pull requests build nothing. The full build (three platforms, every format, tests,
-  pluginval) runs only for a release on GitHub, with its `v*` tag (owner, 2026-12-26): do not offer it at other times. Cosmetic and minor changes are not
+  pluginval) runs only for a release on GitHub: a manual run on the release branch, and its `v*` tag (owner, 2026-12-26): do not offer it at other times. Cosmetic and minor changes are not
   pushed just to build them: build and test them here, show a screenshot crop, and let them go with the next batch
   worth trying or with the merge. Give the owner the direct artifact link of the run when it finishes.
 - Merge only when the owner asks for it, after testing: open and merge the PR with the REST API (`gh api
@@ -32,6 +32,9 @@
 - Pushing a `v*` tag on `main` runs the CI, which builds the three platforms and creates the GitHub Release with
   the packages and generated notes (`.github/workflows/build.yml`, job `release`). This tag build is the release
   check: the Release is created only if every build passes (merging no longer builds `main`).
+- **Before the merge of the release branch, a manual full build of it** (owner, 26 Dec 2026; `gh api -X POST
+  repos/enrike/SpinDrum/actions/workflows/build.yml/dispatches -f ref=<branch>`); nobody has to ask for it. Until it passes: no merge, and no
+  "now you can tag". Check that the run was not cancelled.
 - Before tagging, the version in `CMakeLists.txt` (`project(SpinDrum VERSION ...)`, what DAWs show) must match the tag;
   change it on a branch and merge it first.
 - Versions (same scheme in every ixi app): `vX.Y.Z`, semantic versioning, v0.x.y until the owner considers the app finished
@@ -43,7 +46,7 @@
 - When the version bump is merged, always give the owner (owner's rule, 2026-12-17): the GitHub link that creates
   the tag and the Release on `main`, filled in
   (`https://github.com/enrike/SpinDrum/releases/new?tag=vX.Y.Z&target=main&title=SpinDrum%20vX.Y.Z&prerelease=1`),
-  and the Release notes ready to paste: the changes since the last version and the macOS note, the guide's §8
+  and, in that same message, the whole description of the Release, in English, in one block ready to paste: the changes since the last version and the macOS note, the guide's §8
   text with `SpinDrum` in it (not signed or notarized; app: right-click → Open, and on macOS 15 Sequoia and later
   *Privacy & Security → Open Anyway*; plugins: the `xattr -dr com.apple.quarantine …` command from the README's
   Install section, VST3, AU and LV2, then rescan them). Check that every name in it is SpinDrum.

@@ -308,7 +308,7 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - They start a tenth of a beat before the first hits, so that something sounds as soon as they load.
 - The owner listened to the four with Rided0 (25 Dec 2026): all OK, only a little loud; every spin is 3 dB lower since.
 - Levels: with one second of sine at full scale, all under 0 dBFS (tested, 20 s each). A long and loud sample overlaps with itself
-  more and can go over: there is no limiter, as with any session.
+  more and can go over: there was no limiter then (since 2026-12-28 there is one, at the end of this file).
 
 ## Errors in red (2026-12-25)
 
@@ -357,3 +357,18 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - The label next to the pointer follows Shift during the drag, also with the mouse still; what it says at the release is what is done.
 - "delete spin" in rose. The spin's menu now has the app's colours (white, guide §3): it was dark, JUCE's default, because a menu does not take the look
   of the component that opens it.
+
+## The guide's rows of 26 and 27 December (2026-12-28)
+
+- **Limiter** (guide §6, `ixi/source/Limiter.h`): after Vol and before the meters, Rec WAV and SAMPLING. `Limiter` ON | OFF is the last row of SETTINGS, over
+  `reset to default`; an amber label says how much it turns down. On by default, also for older sessions and states: only those that went over 0 dBFS
+  sound different. The meters are now computed after it (`SpinEngine::meter`).
+- Everything comes out 3 ms late, on or off, and the plugin tells the host (`setLatencySamples`), which makes up for it. In the Standalone nobody does.
+- The four presets carry `"limiter": true`. The test of their level turns it off, or it would always pass.
+- **Pitch Range**: the guide's `RangeSlider`. Dragging between the thumbs moves the whole range.
+- **The mouse wheel** changes no value: over a slider or a menu it scrolls the panel.
+- **Standalone on Linux with JACK**: the guide's `SystemSoundCard.h` in place of our `preferJack`: the system's default card at every start, until the user chooses one.
+- **Recordings end when the sample rate changes** (SAMPLING and Rec WAV); what there was is saved, and it is told in red.
+- **Two fixes of threads**: a host that asks for the state while a new one is being applied gets the new one; SAMPLING stopped just when the sound starts it stays stopped.
+- `R` held counts once. A value that is not a number, from a host, takes the parameter's default: in Vol it left the engine silent for ever.
+- 0 is written without a sign in dB and semitones: the value is rounded first.

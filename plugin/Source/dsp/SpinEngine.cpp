@@ -314,8 +314,20 @@ void SpinEngine::renderVoices (float* outL, float* outR, int n) noexcept
     }
 }
 
-void SpinEngine::process (float* outL, float* outR, int n, const Params& p) noexcept
+/** A host can send a value that is not a number. In the volume's glide it would stay for ever, so it takes the default instead. */
+static Params withNumbers (Params p) noexcept
 {
+    const Params d;
+    auto fix = [] (float& v, float def) { if (! std::isfinite (v)) v = def; };
+    fix (p.masterDb, d.masterDb);
+    fix (p.pitchMin, d.pitchMin);
+    fix (p.pitchMax, d.pitchMax);
+    return p;
+}
+
+void SpinEngine::process (float* outL, float* outR, int n, const Params& given) noexcept
+{
+    const Params p = withNumbers (given);
     for (int k = 0; k < n; ++k) { outL[k] = 0.0f; outR[k] = 0.0f; }
     if (n <= 0) return;
 
@@ -443,7 +455,7 @@ void SpinEngine::process (float* outL, float* outR, int n, const Params& p) noex
     primed = true;
     frameCounter += n;
 
-    // master volume (smoothed) and meters
+    // master volume (smoothed)
     const float target = dbToGain (std::clamp (p.masterDb, MIN_DB, MAX_DB));
     if (mGainSettled && ! (target < mGain || target > mGain))   // settled: one plain gain for the block
         for (int k = 0; k < n; ++k) { outL[k] *= target; outR[k] *= target; }
@@ -455,10 +467,6 @@ void SpinEngine::process (float* outL, float* outR, int n, const Params& p) noex
         mGainSettled = std::abs (target - mGain) <= 1.0e-4f * std::max (target, 1.0e-3f);
         if (mGainSettled) mGain = target;
     }
-    float pkL = 0, pkR = 0;
-    for (int k = 0; k < n; ++k) { pkL = std::max (pkL, std::abs (outL[k])); pkR = std::max (pkR, std::abs (outR[k])); }
-    if (pkL > status.peakL.load (relaxed)) status.peakL.store (pkL, relaxed);
-    if (pkR > status.peakR.load (relaxed)) status.peakR.store (pkR, relaxed);
 
     int voices = 0, retired = 0;
     for (int v = 0; v < VOICE_SLOTS; ++v)
@@ -480,6 +488,15 @@ void SpinEngine::process (float* outL, float* outR, int n, const Params& p) noex
     status.bpm.store (bpm, relaxed);
     status.synced.store (synced ? 1 : 0, relaxed);
     status.frames.store (frameCounter, std::memory_order_release);
+}
+
+void SpinEngine::meter (const float* L, const float* R, int n) noexcept
+{
+    float pkL = 0, pkR = 0;
+    for (int k = 0; k < n; ++k) { pkL = std::max (pkL, std::abs (L[k])); if (R != nullptr) pkR = std::max (pkR, std::abs (R[k])); }
+    if (R == nullptr) pkR = pkL;
+    if (pkL > status.peakL.load (relaxed)) status.peakL.store (pkL, relaxed);
+    if (pkR > status.peakR.load (relaxed)) status.peakR.store (pkR, relaxed);
 }
 
 } // namespace spindrum
