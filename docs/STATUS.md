@@ -183,7 +183,7 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   here), the macOS signing, the limiter by ear.
   Tests on Linux: engine at 44.1 / 48 / 96 kHz, plugin, host (VST3 and LV2), pluginval level 5: all pass; the new checks of SAMPLING, `R`, state, wheel and
   NaN fail with the old code. Ardour 8.4 headless export: every hit is there, 3 ms late (DECISIONS.md).
-- (2026-12-28) Branch `built-in-sound` (from `main`), pushed for the owner to try, not merged: row 26 of the guide, the sound `plasma` for the first start (DECISIONS.md).
+- (2026-12-28) Branch `built-in-sound` merged into `main` (enrike/SpinDrum#25) on the owner's word: row 26 of the guide, the sound `plasma` for the first start (DECISIONS.md).
   Owner's trial (run 52311433376): all OK but two things. Save gave no file name: JUCE gives zenity none when the folder does not exist (the trial's HOME had no
   Documents); it now starts in the home folder then. And the owner asked for "3 Melody" with a Pitch Range of +13 to +29 (done).
 - **Guide: dae6e22** (ixi-juce-guide `main`, 2026-12-27). Every file copied from `templates/` is identical.
