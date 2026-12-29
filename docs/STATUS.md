@@ -186,6 +186,9 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
 - (2026-12-28) Branch `built-in-sound` merged into `main` (enrike/SpinDrum#25) on the owner's word: row 26 of the guide, the sound `plasma` for the first start (DECISIONS.md).
   Owner's trial (run 52311433376): all OK but two things. Save gave no file name: JUCE gives zenity none when the folder does not exist (the trial's HOME had no
   Documents); it now starts in the home folder then. And the owner asked for "3 Melody" with a Pitch Range of +13 to +29 (done).
+- (2026-12-29) Branch `release-0.4.0` (from `main`, fd2ffd3), **local, not pushed**: `project(SpinDrum VERSION 0.4.0)`, README screenshot. Tests all pass on Linux
+  (engine at 44.1 / 48 / 96 kHz, plugin, host with the VST3 and the LV2), also with Address + UB sanitizer; pluginval level 5 on the VST3; Ardour 8.4 headless export: every hit is there, 3 ms late, as
+  in DECISIONS.md. Next: push, the manual full build of the branch, merge, and the owner's tag.
 - **Guide: dae6e22** (ixi-juce-guide `main`, 2026-12-27). Every file copied from `templates/` is identical.
 
 ## Pending
