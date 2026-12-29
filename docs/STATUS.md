@@ -185,8 +185,7 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   NaN fail with the old code. Ardour 8.4 headless export: every hit is there, 3 ms late (DECISIONS.md).
 - (2026-12-28) Branch `built-in-sound` (from `main`), pushed for the owner to try, not merged: row 26 of the guide, the sound `plasma` for the first start (DECISIONS.md).
   Owner's trial (run 52311433376): all OK but two things. Save gave no file name: JUCE gives zenity none when the folder does not exist (the trial's HOME had no
-  Documents); it now starts in the home folder then. And "3 Melody" set the Pitch Range to +13 to +29: not reproduced, the preset gives -18 to +18 (a test
-  covers it). A session saved as "3 Melody.json" takes the preset's place in the list (`SessionStore`, the guide's); to ask the owner if it was that.
+  Documents); it now starts in the home folder then. And the owner asked for "3 Melody" with a Pitch Range of +13 to +29 (done).
 - **Guide: dae6e22** (ixi-juce-guide `main`, 2026-12-27). Every file copied from `templates/` is identical.
 
 ## Pending

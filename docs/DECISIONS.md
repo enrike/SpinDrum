@@ -384,3 +384,5 @@ Points sent by the Slicer session (Slicer v0.4.1, guide §6, §10); the owner sa
 - As in Lauki and StockSynth: only at the first start (a state without it does not get it); in the sessions its path is `builtin:plasma`; deleted, it does not come back.
 - It is the current sound, and the field stays empty: SpinDrum still starts in silence, and the first spin, or a preset, sounds.
 - A version before this one opens a session with it as one with a missing sample.
+- **"3 Melody" goes from +13 to +29 st** (it was -18 to +18), so that the melody is heard better (owner, 2026-12-29). The spins keep their places on the field, so
+  the notes are others, closer together, still in the minor pentatonic.
