@@ -177,18 +177,19 @@ Updated at the end of each session. Read it after CLAUDE.md, docs/DECISIONS.md a
   Tests all pass (engine at 44.1 / 48 / 96 kHz, plugin, host with the VST3 and the LV2) and pluginval level 5 on the VST3. Ardour 8.4 headless export again, 4 squares, a turn of
   4 beats, 14 s at 48 kHz (LV2 and VST3; one tempo and 120 -> 100 BPM at beat 8; forwards and reversed): every hit is there. LV2 exact with one tempo, 153 samples (3 ms) early after
   the tempo change, as in v0.2.0; VST3 within 8 samples. Not tried: the plugin's window in Ardour, loops there.
-- (2026-12-28) Branch `guide-27-dec` (from `next`), **local, not pushed**: the guide's rows 27 to 36 (DECISIONS.md "The guide's rows of 26 and 27 December"):
+- (2026-12-28) Branch `guide-27-dec` merged into `main` (enrike/SpinDrum#24, cf1b760), after the owner tried the Linux Standalone (run 52286518220): "all OK". The guide's rows 27 to 36 (DECISIONS.md "The guide's rows of 26 and 27 December"):
   limiter at the output, Pitch Range dragged by its middle, the wheel changes no value, the system's sound card (JACK), recordings that end when the sample
   rate changes, two fixes of threads (plugin state, SAMPLING), the AU signed on macOS, the CI's group. Not tried: the sound card part (no card nor JACK
   here), the macOS signing, the limiter by ear.
   Tests on Linux: engine at 44.1 / 48 / 96 kHz, plugin, host (VST3 and LV2), pluginval level 5: all pass; the new checks of SAMPLING, `R`, state, wheel and
   NaN fail with the old code. Ardour 8.4 headless export: every hit is there, 3 ms late (DECISIONS.md).
-- **Guide: dae6e22** (ixi-juce-guide `main`, 2026-12-27), on `guide-27-dec`, but for row 26 (below). Every file copied from `templates/` is identical.
+- (2026-12-28) Branch `built-in-sound` merged into `main` (enrike/SpinDrum#25) on the owner's word: row 26 of the guide, the sound `plasma` for the first start (DECISIONS.md).
+  Owner's trial (run 52311433376): all OK but two things. Save gave no file name: JUCE gives zenity none when the folder does not exist (the trial's HOME had no
+  Documents); it now starts in the home folder then. And the owner asked for "3 Melody" with a Pitch Range of +13 to +29 (done).
+- **Guide: dae6e22** (ixi-juce-guide `main`, 2026-12-27). Every file copied from `templates/` is identical.
 
 ## Pending
 
-- **Row 26 of the guide: a sound inside the app** for the first start (guide §4). The owner has to choose it and confirm that it may be distributed.
-  `plugin/tests/data/Rided0.wav` (100 KB) is only a candidate. Code to follow: StockSynth's `Model.cpp` (`addBuiltInSound`, `isBuiltIn`).
 - The three platforms are built only for a release (owner, 2026-12-26). The last one: v0.3.0.
 - See the badge "FREE (HOST STOPPED)" in a real DAW: with the plugins of v0.3.0.
 - Guide fixes (owner's OK, 2026-12-22): no app uses Alt + drag (Shell: M + drag), and the item rules do not apply

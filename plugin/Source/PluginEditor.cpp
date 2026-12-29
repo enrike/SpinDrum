@@ -386,6 +386,8 @@ void SpinDrumEditor::chooseImage()
 void SpinDrumEditor::saveSession()
 {
     SafePointer<SpinDrumEditor> safe (this);
+    // Linux: in a folder that is not there (no Documents yet), JUCE gives the dialog no name at all
+    if (! lastSessionDir.isDirectory()) lastSessionDir = File::getSpecialLocation (File::userHomeDirectory);
     proc.model.store.saveWithDialog (chooser, lastSessionDir, proc.model.currentSampleName(), [safe] (const String& msg)
     {
         if (safe == nullptr) return;

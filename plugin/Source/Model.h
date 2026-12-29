@@ -225,6 +225,7 @@ public:
     std::vector<int> dropTargets (int id) const;
     void deleteSample (int sampleId);
     void deleteAllSamples();
+    static bool isBuiltIn (const juce::String& path);   // the sound inside the app: "builtin:plasma"
     bool isLoading() const { return loadingJobs > 0; }
 
     // ---- SAMPLING card (SampleRecorder.h) ----
@@ -292,6 +293,8 @@ private:
                         const juce::StringArray& problems = {}, const std::vector<int>& toSpins = {});
     SampleItem* findSample (const SampleRef& ref);
     int relinkPending();
+    SampleItem* addBuiltInSound();                 // the one there is, or a new one; nullptr: no room
+    int removeSample (int sampleId);
     int soundForSilentSpins();                     // after a preset with nothing loaded: its spins take the current sound
     void retire (std::unique_ptr<SampleItem> item);
     struct SpinRecord { Spin spin; double phase = 0; };
