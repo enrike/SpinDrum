@@ -1623,6 +1623,26 @@ struct Runner : private Timer
                 }
                 check (clean, "the presets carry no samples, paths nor image");
                 check (exact, "the presets apply exactly as written");
+                {
+                    // whatever the Pitch Range was, also with the panel open: the parameters and what the slider shows
+                    bool same = true;
+                    auto& mm = proc->model;
+                    auto& slider = editor->getInspector().content.pitchRange;
+                    for (auto range : { std::pair<int, int> { 13, 29 }, { -36, -30 }, { 35, 36 }, { -36, 36 } })
+                        for (const auto& [name, data] : m2.store.sessions)
+                        {
+                            const int at = indexOfSession (mm, name);
+                            if (at < 0) continue;
+                            slider.setMinAndMaxValues (range.first, range.second, sendNotificationSync);
+                            same = same && (int) mm.param ("pitchMin") == range.first && (int) mm.param ("pitchMax") == range.second;
+                            mm.selectSession (at);
+                            const int lo = data.data["settings"]["pitchMin"], hi = data.data["settings"]["pitchMax"];
+                            same = same && (int) mm.param ("pitchMin") == lo && (int) mm.param ("pitchMax") == hi
+                                   && (int) slider.getMinValue() == lo && (int) slider.getMaxValue() == hi;
+                        }
+                    check (same && indexOfSession (mm, "3 Melody.json") >= 0, "every preset sets its Pitch Range, whatever it was");
+                    mm.newSession();
+                }
                 const auto msg = m2.selectSession (0);
                 bool silent = ! m2.spins.empty();
                 for (auto& s : m2.spins) silent = silent && s.sampleId == 0;
